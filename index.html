@@ -1,0 +1,3140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kimber Elevation C — 3D Walkthrough &amp; Interior Design Studio</title>
+  <style>
+    /* Zero external dependencies — works offline, on GitHub Pages, Google Drive, or embedded */
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0; height: 100%; width: 100%; overflow: hidden;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+      font-size: 13px; line-height: 1.4;
+      background: var(--background); color: var(--foreground);
+      -webkit-font-smoothing: antialiased;
+      user-select: none;
+    }
+    .app { display: flex; flex-direction: column; height: 100%; width: 100%; overflow: hidden; }
+    .topbar {
+      flex: 0 0 auto; display: flex; align-items: center; justify-content: space-between;
+      gap: 8px; padding: 7px 12px;
+      background: var(--card); border-bottom: 1px solid var(--border); z-index: 30;
+    }
+    .brand { display: flex; align-items: center; gap: 8px; min-width: 0; }
+    .title-wrap { min-width: 0; }
+    .title-row { display: flex; align-items: center; gap: 7px; }
+    .title { font-size: 14px; font-weight: 700; margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .badge {
+      font-size: 11px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      padding: 1px 6px; border-radius: 5px; background: var(--secondary); color: var(--muted-foreground);
+      white-space: nowrap;
+    }
+    .subtitle { font-size: 11.5px; color: var(--muted-foreground); margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .seg-group {
+      display: flex; align-items: center; gap: 3px; padding: 3px;
+      background: var(--background); border: 1px solid var(--border); border-radius: 8px;
+      overflow-x: auto; max-width: 100%;
+    }
+    .btn {
+      appearance: none; border: 1px solid var(--border); background: var(--background);
+      color: var(--foreground); border-radius: 6px; padding: 5px 9px; font-size: 12px; font-weight: 500;
+      cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+      white-space: nowrap; transition: background 0.12s, border-color 0.12s, color 0.12s;
+    }
+    .btn:hover { background: var(--secondary); }
+    .btn.seg { border-color: transparent; background: transparent; color: var(--muted-foreground); padding: 4px 9px; }
+    .btn.seg:hover { color: var(--foreground); background: var(--secondary); }
+    .btn.active, .btn.primary {
+      background: var(--primary); color: var(--primary-foreground); border-color: var(--primary);
+    }
+    .btn.primary:hover, .btn.active:hover { filter: brightness(1.06); }
+    .btn.danger { color: var(--error); }
+    .btn.pin-active { background: #d97706; color: #ffffff; border-color: #d97706; }
+    .btn-icon { width: 32px; height: 32px; padding: 0; border-radius: 8px; }
+    .top-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+
+    .workspace { flex: 1 1 0; display: flex; min-height: 0; position: relative; overflow: hidden; }
+    .sidebar {
+      width: 332px; max-width: 88vw; flex: 0 0 auto;
+      background: var(--card); border-right: 1px solid var(--border);
+      display: flex; flex-direction: column; min-height: 0; z-index: 25;
+      transition: transform 0.18s ease, width 0.18s ease;
+    }
+    .sidebar.collapsed { display: none; }
+    @media (max-width: 720px) {
+      .sidebar { position: absolute; inset: 0 auto 0 0; box-shadow: 4px 0 24px rgba(0,0,0,0.22); }
+      .subtitle, .hide-sm { display: none !important; }
+    }
+    @media (max-width: 1080px) {
+      .hide-md { display: none !important; }
+    }
+
+    .tabs {
+      display: grid; grid-template-columns: repeat(5, 1fr);
+      border-bottom: 1px solid var(--border); background: var(--background); flex: 0 0 auto;
+    }
+    .tab-btn {
+      appearance: none; background: transparent; border: none; border-bottom: 2px solid transparent;
+      padding: 9px 2px; font-size: 11.5px; font-weight: 600; color: var(--muted-foreground);
+      cursor: pointer; text-align: center;
+    }
+    .tab-btn:hover { color: var(--foreground); }
+    .tab-btn.active { color: var(--foreground); border-bottom-color: var(--primary); background: var(--card); }
+
+    .tab-body { flex: 1 1 0; overflow-y: auto; padding: 12px; display: flex; flex-direction: column; gap: 14px; }
+    .tab-body::-webkit-scrollbar { width: 6px; }
+    .tab-body::-webkit-scrollbar-thumb { background: var(--border); border-radius: 99px; }
+    .panel { display: none; flex-direction: column; gap: 13px; }
+    .panel.active { display: flex; }
+
+    .sec-head { display: flex; align-items: center; justify-content: space-between; font-size: 12px; font-weight: 700; margin-bottom: 6px; }
+    .muted { color: var(--muted-foreground); font-size: 11.5px; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+    .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+    .grid3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 5px; }
+    .grid4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; }
+    .card-box {
+      padding: 10px; border-radius: 8px; border: 1px solid var(--border);
+      background: var(--background); display: flex; flex-direction: column; gap: 6px;
+    }
+    .card-box.highlight { border-color: var(--primary); }
+    .chk-row {
+      display: flex; align-items: flex-start; gap: 8px; padding: 8px;
+      border-radius: 7px; border: 1px solid var(--border); background: var(--background);
+      cursor: pointer;
+    }
+    .chk-row:hover { background: var(--secondary); }
+    .chk-row input { margin-top: 2px; accent-color: var(--primary); flex-shrink: 0; }
+    .chk-title { font-weight: 600; font-size: 12px; line-height: 1.25; }
+    .chk-desc { font-size: 11.5px; color: var(--muted-foreground); line-height: 1.3; margin-top: 1px; }
+
+    .swatch-row { display: flex; flex-wrap: wrap; gap: 7px; }
+    .swatch {
+      width: 26px; height: 26px; border-radius: 999px; border: 1px solid var(--border);
+      cursor: pointer; transition: transform 0.12s; padding: 0;
+    }
+    .swatch:hover { transform: scale(1.12); }
+    .swatch.active { box-shadow: 0 0 0 2px var(--card), 0 0 0 4px var(--primary); }
+
+    input[type="range"] { width: 100%; accent-color: var(--primary); }
+    input[type="text"], textarea, select {
+      width: 100%; padding: 6px 8px; border-radius: 6px;
+      border: 1px solid var(--border); background: var(--card); color: var(--foreground);
+      font-size: 12px; font-family: inherit;
+    }
+    textarea { resize: vertical; min-height: 54px; }
+
+    .viewport { flex: 1 1 0; min-width: 0; min-height: 0; position: relative; overflow: hidden; }
+    canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+    .overlay-layer { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+    .room-label {
+      position: absolute; transform: translate(-50%, -50%); pointer-events: none;
+      white-space: nowrap; text-align: center;
+      padding: 2px 7px; border-radius: 6px;
+      background: var(--card); border: 1px solid var(--border);
+      box-shadow: 0 2px 8px rgba(0,0,0,0.12); opacity: 0.94;
+    }
+    .room-label .rl-name { font-size: 11.5px; font-weight: 700; line-height: 1.2; }
+    .room-label .rl-dim { font-size: 10.5px; font-family: ui-monospace, monospace; color: var(--muted-foreground); line-height: 1.2; }
+
+    .pin-marker {
+      position: absolute; transform: translate(-50%, -100%); pointer-events: auto; cursor: pointer;
+      display: flex; align-items: center; gap: 4px;
+      padding: 3px 8px; border-radius: 999px;
+      background: #d97706; color: #ffffff; border: 2px solid #ffffff;
+      font-size: 11.5px; font-weight: 700; box-shadow: 0 4px 12px rgba(0,0,0,0.28);
+      white-space: nowrap;
+    }
+    .pin-marker:hover { transform: translate(-50%, -105%) scale(1.04); }
+
+    .hud-pill {
+      position: absolute; top: 10px; left: 50%; transform: translateX(-50%);
+      padding: 6px 14px; border-radius: 999px;
+      background: var(--card); border: 1px solid var(--border);
+      box-shadow: 0 4px 16px rgba(0,0,0,0.16);
+      font-size: 12px; display: none; align-items: center; gap: 10px; z-index: 15;
+      white-space: nowrap;
+    }
+    .hud-pill.show { display: flex; }
+    .fab-stack { position: absolute; bottom: 12px; right: 12px; display: flex; flex-direction: column; gap: 6px; z-index: 15; }
+    .hint-bar {
+      position: absolute; bottom: 12px; left: 12px;
+      padding: 5px 10px; border-radius: 7px;
+      background: var(--card); border: 1px solid var(--border); opacity: 0.94;
+      font-size: 11.5px; color: var(--muted-foreground); z-index: 15;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.10);
+    }
+    .toast {
+      position: absolute; top: 12px; right: 12px; z-index: 40;
+      padding: 7px 12px; border-radius: 8px;
+      background: var(--card); border: 1px solid var(--primary);
+      font-size: 12px; font-weight: 600; box-shadow: 0 6px 20px rgba(0,0,0,0.2);
+      display: none;
+    }
+    .toast.show { display: block; }
+    .cat-btn {
+      display: flex; flex-direction: column; align-items: flex-start; gap: 1px;
+      padding: 7px 8px; text-align: left;
+    }
+    .cat-btn .sub { font-size: 10.5px; font-family: ui-monospace, monospace; color: var(--muted-foreground); }
+    .divider { height: 1px; background: var(--border); margin: 2px 0; }
+    .pin-item {
+      padding: 8px; border-radius: 7px; border: 1px solid var(--border);
+      background: var(--background); display: flex; flex-direction: column; gap: 4px;
+    }
+    .pin-badge {
+      display: inline-flex; align-items: center; justify-content: center;
+      width: 20px; height: 20px; border-radius: 999px; background: #d97706; color: #fff;
+      font-size: 11px; font-weight: 700; flex-shrink: 0;
+    }
+  </style>
+</head>
+<body>
+<div class="app" id="app-root">
+  <!-- Top Toolbar -->
+  <header class="topbar">
+    <div class="brand">
+      <button id="btn-sidebar" class="btn" title="Toggle Design Studio Panel">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h10"/></svg>
+        <span class="hide-sm">Studio</span>
+      </button>
+      <div class="title-wrap">
+        <div class="title-row">
+          <h1 class="title">Kimber Elevation C — 3D Studio</h1>
+          <span class="badge hide-sm">4,948 sq ft</span>
+        </div>
+        <p class="subtitle">Foyer Flex Entry • 2-Story Great Room • 9' Unfinished Basement w/ Garage-Side Entry</p>
+      </div>
+    </div>
+
+    <!-- Floor Switcher -->
+    <div class="seg-group" aria-label="Floor Level">
+      <button data-level="all" class="btn seg lvl-btn">Full House</button>
+      <button data-level="second" class="btn seg lvl-btn">2nd Floor</button>
+      <button data-level="main" class="btn seg lvl-btn">Main Floor</button>
+      <button data-level="basement" class="btn seg lvl-btn">9' Basement</button>
+    </div>
+
+    <!-- Right Actions: Camera, Pin Change, Theme, Download, Fullscreen -->
+    <div class="top-actions">
+      <div class="seg-group hide-md" aria-label="Camera Mode">
+        <button data-cam="orbit" class="btn seg cam-btn">3D Orbit</button>
+        <button data-cam="walk" class="btn seg cam-btn">Walk</button>
+        <button data-cam="plan" class="btn seg cam-btn">2D Plan</button>
+      </div>
+      <button id="btn-pin-mode" class="btn" title="Drop a numbered 3D pin to reference layout edits">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 21s-6-5.3-6-10a6 6 0 1 1 12 0c0 4.7-6 10-6 10z"/><circle cx="12" cy="11" r="2.2"/></svg>
+        <span class="hide-sm">Pin Edit</span>
+      </button>
+      <button id="btn-theme" class="btn btn-icon hide-sm" title="Switch Light / Dark UI Theme" style="display:none">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32 1.41-1.41"/></svg>
+      </button>
+      <button id="btn-download-html" class="btn hide-sm" title="Download standalone offline HTML file">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        <span class="hide-md">HTML</span>
+      </button>
+      <button id="btn-fullscreen" class="btn btn-icon" title="Toggle Fullscreen (F)">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <div class="workspace">
+    <!-- Left Design Studio Sidebar -->
+    <aside id="sidebar" class="sidebar">
+      <nav class="tabs">
+        <button data-tab="views" class="tab-btn active">Views</button>
+        <button data-tab="paint" class="tab-btn">Paint</button>
+        <button data-tab="options" class="tab-btn">Options</button>
+        <button data-tab="decor" class="tab-btn">Decor</button>
+        <button data-tab="pins" class="tab-btn">Edits <span id="pin-count-badge" class="mono"></span></button>
+      </nav>
+
+      <div class="tab-body">
+        <!-- TAB 1: VIEWS & LIGHTING -->
+        <section id="panel-views" class="panel active">
+          <div>
+            <div class="sec-head">
+              <span>Camera Mode</span>
+              <button id="btn-reset-cam" class="btn seg" style="padding:2px 6px;color:var(--link)">Reset</button>
+            </div>
+            <div class="grid3">
+              <button data-cam="orbit" class="btn cam-btn-side">3D Orbit</button>
+              <button data-cam="walk" class="btn cam-btn-side">Walkthrough</button>
+              <button data-cam="plan" class="btn cam-btn-side">Top Plan</button>
+            </div>
+          </div>
+
+          <div>
+            <div class="sec-head"><span>Wall Cutaway &amp; Display</span></div>
+            <div class="grid3" style="margin-bottom:6px">
+              <button data-wall="cutaway" class="btn wall-btn">Cutaway 4'</button>
+              <button data-wall="full" class="btn wall-btn">Full Height</button>
+              <button data-wall="low" class="btn wall-btn">Plan 1.5'</button>
+            </div>
+            <div class="grid2">
+              <label class="chk-row"><input id="chk-roof" type="checkbox" /><div><div class="chk-title">Roof &amp; Exterior</div></div></label>
+              <label class="chk-row"><input id="chk-labels" type="checkbox" checked /><div><div class="chk-title">Room Labels</div></div></label>
+              <label class="chk-row"><input id="chk-shadows" type="checkbox" checked /><div><div class="chk-title">Soft Shadows</div></div></label>
+              <label class="chk-row"><input id="chk-furn" type="checkbox" checked /><div><div class="chk-title">Furniture/Decor</div></div></label>
+            </div>
+          </div>
+
+          <div class="card-box">
+            <div class="sec-head" style="margin-bottom:2px">
+              <span>Lighting &amp; Sun</span>
+              <span id="sun-readout" class="mono muted">10:30 AM</span>
+            </div>
+            <input id="slider-sun" type="range" min="6" max="21" step="0.5" value="10.5" />
+            <div class="grid4">
+              <button data-light="morning" class="btn light-btn" style="padding:4px 2px;font-size:11px">Morning</button>
+              <button data-light="noon" class="btn light-btn" style="padding:4px 2px;font-size:11px">Midday</button>
+              <button data-light="golden" class="btn light-btn" style="padding:4px 2px;font-size:11px">Golden</button>
+              <button data-light="evening" class="btn light-btn" style="padding:4px 2px;font-size:11px">Evening</button>
+            </div>
+          </div>
+
+          <div>
+            <div class="sec-head"><span>Jump to Space</span></div>
+            <div id="preset-grid" class="grid2"></div>
+          </div>
+
+          <div class="card-box" id="room-inspector">
+            <div class="sec-head" style="margin-bottom:0">
+              <span id="insp-name">Kimber Elevation C</span>
+              <span id="insp-dims-short" class="mono muted">4,948 sq ft</span>
+            </div>
+            <div id="insp-note" class="muted">Click any wall to paint it individually, click any room floor to inspect dimensions, or click Walkthrough to step inside.</div>
+          </div>
+
+          <div class="divider"></div>
+          <div>
+            <div class="sec-head"><span>Export &amp; Share Design</span></div>
+            <div class="grid2">
+              <button id="btn-snapshot" class="btn">Save PNG Render</button>
+              <button id="btn-export-obj" class="btn">Export .OBJ 3D</button>
+              <button id="btn-save-json" class="btn">Export JSON</button>
+              <label class="btn" style="margin:0">
+                Import JSON
+                <input id="input-import-json" type="file" accept=".json" style="display:none" />
+              </label>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 2: CLICK-ANY-WALL PAINT & FINISHES -->
+        <section id="panel-paint" class="panel">
+          <!-- Selected Individual Wall Card -->
+          <div id="wall-editor-card" class="card-box highlight">
+            <div class="sec-head" style="margin-bottom:0">
+              <span id="sel-wall-name">Click Any Wall in 3D</span>
+              <button id="btn-reset-wall" class="btn seg" style="padding:2px 6px;display:none">Reset Wall</button>
+            </div>
+            <div id="sel-wall-hint" class="muted">
+              Click directly on any interior or exterior wall in 3D Orbit or Walkthrough mode to customize just that wall's paint color or accent material (shiplap, wood slats, stone, brick).
+            </div>
+            <div id="sel-wall-controls" style="display:none;flex-direction:column;gap:8px;margin-top:4px">
+              <div>
+                <div class="muted" style="margin-bottom:4px">Accent Paint Color (Sherwin-Williams)</div>
+                <div id="wall-swatches" class="swatch-row"></div>
+              </div>
+              <div style="display:flex;align-items:center;gap:8px">
+                <span class="muted">Custom Hex:</span>
+                <input id="wall-custom-color" type="color" value="#f0ece4" style="width:40px;height:26px;padding:1px;border:1px solid var(--border);border-radius:5px;cursor:pointer" />
+              </div>
+              <div>
+                <div class="muted" style="margin-bottom:4px">Wall Texture / Accent Treatment</div>
+                <div class="grid3" id="wall-tex-btns">
+                  <button data-wtex="drywall" class="btn wtex-btn" style="font-size:11px;padding:4px">Drywall</button>
+                  <button data-wtex="shiplap" class="btn wtex-btn" style="font-size:11px;padding:4px">Shiplap</button>
+                  <button data-wtex="wood" class="btn wtex-btn" style="font-size:11px;padding:4px">Wood Slats</button>
+                  <button data-wtex="brick" class="btn wtex-btn" style="font-size:11px;padding:4px">Brick</button>
+                  <button data-wtex="stone" class="btn wtex-btn" style="font-size:11px;padding:4px">Stone</button>
+                  <button data-wtex="tile" class="btn wtex-btn" style="font-size:11px;padding:4px">Tile</button>
+                </div>
+              </div>
+              <button id="btn-clear-all-walls" class="btn" style="font-size:11px">Reset All Custom Wall Accents</button>
+            </div>
+          </div>
+
+          <div id="finishes-container" style="display:flex;flex-direction:column;gap:12px"></div>
+        </section>
+
+        <!-- TAB 3: BUILDER OPTIONS -->
+        <section id="panel-options" class="panel">
+          <div class="card-box">
+            <div class="muted">Toggle Holmes Homes Kimber Elevation C &amp; Lot 177 Spec options live. Everything updates in 3D immediately.</div>
+          </div>
+          <div id="options-list" style="display:flex;flex-direction:column;gap:7px"></div>
+        </section>
+
+        <!-- TAB 4: FURNITURE & DECORATIONS -->
+        <section id="panel-decor" class="panel">
+          <div class="card-box">
+            <div style="display:flex;align-items:center;gap:8px">
+              <span class="muted" style="white-space:nowrap">Place on Floor:</span>
+              <select id="furn-floor-select">
+                <option value="main">Main Floor (0')</option>
+                <option value="second">Second Floor (+10')</option>
+                <option value="basement">9' Basement (-10')</option>
+              </select>
+            </div>
+            <div class="grid2" style="margin-top:4px">
+              <button id="btn-stage-default" class="btn">Reset Staged</button>
+              <button id="btn-clear-furn" class="btn">Empty Shell</button>
+            </div>
+          </div>
+
+          <!-- Selected Item Inspector -->
+          <div id="sel-furn-box" class="card-box highlight" style="display:none">
+            <div class="sec-head" style="margin-bottom:0">
+              <span id="sel-furn-title">Selected Item</span>
+              <button id="btn-deselect-furn" class="btn seg" style="padding:2px 6px">Done</button>
+            </div>
+            <div id="sel-furn-pos" class="mono muted">X: 0' Z: 0' • 0°</div>
+            <div class="grid4">
+              <button id="btn-rot-l" class="btn">-45°</button>
+              <button id="btn-rot-r" class="btn">+45°</button>
+              <button id="btn-dup-furn" class="btn">Copy</button>
+              <button id="btn-del-furn" class="btn danger">Del</button>
+            </div>
+            <div>
+              <div class="muted" style="margin-bottom:4px">Finish / Upholstery Color</div>
+              <div id="sel-furn-colors" class="swatch-row"></div>
+            </div>
+            <div class="muted">Drag item in 3D to move • Press <b>R</b> to rotate • <b>Del</b> to remove.</div>
+          </div>
+
+          <div>
+            <div class="sec-head"><span>Decorations &amp; Lighting</span></div>
+            <div id="decor-catalog" class="grid2"></div>
+          </div>
+          <div>
+            <div class="sec-head"><span>Furniture &amp; Spaces</span></div>
+            <div id="furn-catalog" class="grid2"></div>
+          </div>
+        </section>
+
+        <!-- TAB 5: LAYOUT CHANGE PINS (COLLABORATIVE EDIT LOOP) -->
+        <section id="panel-pins" class="panel">
+          <div class="card-box">
+            <div class="chk-title">Reference Exact Layout Changes</div>
+            <div class="muted">
+              Click <b>Pin Edit</b> (top bar or below), click any wall, door, or room in 3D, and type what you want changed. Then copy the list into Antigravity so I can update the plan, preview it, and refresh this live page.
+            </div>
+            <div class="grid2" style="margin-top:4px">
+              <button id="btn-pin-mode-2" class="btn primary">+ Drop 3D Pin</button>
+              <button id="btn-copy-pins" class="btn">Copy Change List</button>
+            </div>
+          </div>
+
+          <div id="pin-editor-box" class="card-box highlight" style="display:none">
+            <div class="sec-head" style="margin-bottom:0">
+              <span id="pin-ed-title">Pin #1</span>
+              <button id="btn-pin-del" class="btn seg danger" style="padding:2px 6px">Delete</button>
+            </div>
+            <div id="pin-ed-loc" class="mono muted"></div>
+            <textarea id="pin-ed-note" placeholder="Describe the layout change you want here (e.g., Widen Flex doorway to 6', shift basement entry closer to garage...)"></textarea>
+            <button id="btn-pin-save" class="btn primary">Save Pin Note</button>
+          </div>
+
+          <div id="pins-list" style="display:flex;flex-direction:column;gap:7px"></div>
+        </section>
+      </div>
+    </aside>
+
+    <!-- 3D WebGL Viewport -->
+    <main id="viewport-wrap" class="viewport">
+      <canvas id="gl-canvas"></canvas>
+      <div id="labels-layer" class="overlay-layer"></div>
+      <div id="pins-layer" class="overlay-layer"></div>
+
+      <!-- Walkthrough HUD -->
+      <div id="walk-hud" class="hud-pill">
+        <span><b>WASD / Arrows</b> Walk • <b>Drag</b> Look • <b>Click Wall</b> Paint</span>
+        <span style="color:var(--border)">|</span>
+        <button data-walk-floor="basement" class="btn seg walk-fl-btn" style="padding:2px 7px">9' Bsmt</button>
+        <button data-walk-floor="main" class="btn seg walk-fl-btn active" style="padding:2px 7px">Main</button>
+        <button data-walk-floor="second" class="btn seg walk-fl-btn" style="padding:2px 7px">2nd</button>
+      </div>
+
+      <!-- Pin Mode Banner -->
+      <div id="pin-hud" class="hud-pill" style="border-color:#d97706">
+        <span style="color:#d97706;font-weight:700">Pin Edit Mode:</span>
+        <span>Click any wall, door, or floor spot in 3D to drop a layout change pin</span>
+        <button id="btn-pin-cancel" class="btn" style="padding:2px 8px">Cancel</button>
+      </div>
+
+      <!-- Floating Zoom / Roof / Fullscreen Controls -->
+      <div class="fab-stack">
+        <button id="btn-zoom-in" class="btn btn-icon" title="Zoom In">+</button>
+        <button id="btn-zoom-out" class="btn btn-icon" title="Zoom Out">−</button>
+        <button id="btn-roof-fab" class="btn btn-icon" title="Toggle Exterior Roof Shell">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12l9-9 9 9M5 10v10h14V10"/></svg>
+        </button>
+      </div>
+
+      <div class="hint-bar hide-sm">
+        Left-drag: Orbit • Right-drag / Shift+drag: Pan • Scroll: Zoom • Click wall to paint • Click item to move
+      </div>
+
+      <div id="toast" class="toast"></div>
+    </main>
+  </div>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  // =========================================================================
+  // 0. STANDALONE VS EMBEDDED THEME SETUP (NO :root FALLBACKS IN CSS!)
+  // =========================================================================
+  const STANDALONE_THEMES = {
+    light: {
+      '--background': '#f4f6f9', '--card': '#ffffff', '--border': '#dce1e8',
+      '--foreground': '#111827', '--muted-foreground': '#5b6472',
+      '--primary': '#2563eb', '--primary-foreground': '#ffffff',
+      '--secondary': '#e9edf3', '--link': '#2563eb', '--error': '#dc2626'
+    },
+    dark: {
+      '--background': '#0f131a', '--card': '#171c26', '--border': '#293242',
+      '--foreground': '#f1f5f9', '--muted-foreground': '#94a3b8',
+      '--primary': '#3b82f6', '--primary-foreground': '#ffffff',
+      '--secondary': '#232b3a', '--link': '#60a5fa', '--error': '#f87171'
+    }
+  };
+  let isStandalone = !getComputedStyle(document.documentElement).getPropertyValue('--background').trim();
+  let standaloneDark = false;
+  function applyStandaloneTheme() {
+    if (!isStandalone) return;
+    const t = standaloneDark ? STANDALONE_THEMES.dark : STANDALONE_THEMES.light;
+    for (const [k, v] of Object.entries(t)) document.documentElement.style.setProperty(k, v);
+    document.documentElement.classList.toggle('light', !standaloneDark);
+    document.getElementById('btn-theme').style.display = 'inline-flex';
+  }
+  applyStandaloneTheme();
+
+  // =========================================================================
+  // 1. PARAMETRIC KIMBER ELEVATION C STATE (PERSISTED IN LOCALSTORAGE)
+  // =========================================================================
+  const STORAGE_KEY = 'kimber_c_3d_studio_v2';
+  const state = {
+    level: 'main',
+    camMode: 'orbit',
+    wallMode: 'cutaway',
+    showRoof: false,
+    showLabels: true,
+    showShadows: true,
+    showSite: true,
+    showFurniture: true,
+    sunHour: 10.5,
+    interiorBoost: 0.38,
+    activeFurnFloor: 'main',
+    selectedFurnId: null,
+    selectedWallId: null,
+    pinMode: false,
+    selectedPinId: null,
+    options: {
+      flexFrenchDoors: true,
+      garageSideBsmtEntry: true,
+      fireplaceBumpIn: true,
+      greatRoomBeams: true,
+      chefKitchen: true,
+      archedHallway: true,
+      openLoftRailing: false,
+      homeworkStation: true,
+      courtyardPadFirepit: true,
+      removeHallCloset: false,
+      ghostFutureBasement: false,
+    },
+    finishes: {
+      wallPaint: '#f0ece4',        // SW 7636 Origami White
+      lvpWood: '#b9966c',          // COREtec Shoreline Maple
+      carpet: '#c8bfb2',           // Tuftex Caramelo
+      cabinets: '#6c7378',         // Smoke Maple (Perimeter)
+      islandCabinets: '#596168',   // Separate Island Finish!
+      countertop: '#e2dcd2',       // Crema Atlantico Granite
+      exteriorSiding: '#4b656b',   // Kimber C Slate Teal
+      exteriorBrick: '#8b6855',    // Daybreak Warm Brick
+    },
+    wallOverrides: {}, // wallId -> { color: '#hex', tex: 'drywall'|'shiplap'|'wood'|'brick'|'stone'|'tile' }
+    furniture: [],
+    pins: [],
+  };
+
+  const Y_BSMT = -10.0, H_BSMT = 9.0;
+  const Y_MAIN = 0.0,   H_MAIN = 9.0;
+  const Y_SEC  = 10.0,  H_SEC  = 8.0;
+  const H_GREAT = 18.08;
+
+  const ROOMS = [
+    { id: 'flex', level: 'main', name: 'Flex Room', dims: "12'-5\" × 11'-1\"", ceil: "9'-0\"", sqft: 138,
+      x1: 6.0, z1: 68.8, x2: 18.2, z2: 79.8, note: 'Kimber C Foyer entrance (separated from kitchen) with front brick bay windows.' },
+    { id: 'foyer', level: 'main', name: 'Foyer', dims: "7'-0\" × 10'-6\"", ceil: "9'-0\"", sqft: 74,
+      x1: 18.2, z1: 68.8, x2: 25.8, z2: 79.8, note: 'Recessed entry from Covered Porch opening into Flex Room & Dining.' },
+    { id: 'porch', level: 'main', name: 'Covered Porch', dims: "15'-0\" × 9'-0\"", ceil: "9'-0\"", sqft: 135,
+      x1: 25.8, z1: 68.8, x2: 41.0, z2: 77.8, note: 'Front Craftsman porch with 3 bracketed white columns & shed roof.' },
+    { id: 'kitchen', level: 'main', name: 'Kitchen', dims: "10'-5\" × 17'-3\"", ceil: "9'-0\"", sqft: 180,
+      x1: 0.5, z1: 50.8, x2: 11.2, z2: 68.8, note: '4×8 shaker island w/ sink & pendants, walk-in corner pantry, Chef layout option.' },
+    { id: 'pantry', level: 'main', name: 'Walk-In Pantry', dims: "5'-3\" × 9'-0\"", ceil: "9'-0\"", sqft: 47,
+      x1: 0.5, z1: 68.8, x2: 5.8, z2: 77.6, note: 'Wrap-around pantry beside Flex Room.' },
+    { id: 'dining', level: 'main', name: 'Dining', dims: "14'-11\" × 14'-7\"", ceil: "9'-0\"", sqft: 218,
+      x1: 11.2, z1: 50.8, x2: 25.8, z2: 68.8, note: 'Open dining bridging Kitchen, Foyer, Covered Patio, and Great Room.' },
+    { id: 'great', level: 'main', name: 'Great Room', dims: "15'-0\" × 18'-0\"", ceil: "18'-1\" (2-Story)", sqft: 270,
+      x1: 25.8, z1: 50.8, x2: 40.8, z2: 68.8, note: 'Two-story 18\'-1" volume with ceiling beams, Loft overlook & gas fireplace bump-in.' },
+    { id: 'patio', level: 'main', name: 'Covered Patio', dims: "17'-7\" × 7'-11\"", ceil: "9'-0\"", sqft: 139,
+      x1: 23.2, z1: 43.0, x2: 40.8, z2: 50.8, note: 'Sheltered patio opening onto the private courtyard & 12×12 firepit pad.' },
+    { id: 'owner', level: 'main', name: "Owner's Suite", dims: "17'-5\" × 14'-8\"", ceil: "9'-0\"", sqft: 255,
+      x1: 0.5, z1: 23.0, x2: 18.0, z2: 37.8, note: 'Main-level primary bedroom suite with WIC & luxury bath.' },
+    { id: 'wic', level: 'main', name: "Owner's W.I.C.", dims: "11'-9\" × 8'-6\"", ceil: "9'-0\"", sqft: 100,
+      x1: 0.5, z1: 38.0, x2: 12.4, z2: 46.6, note: 'Walk-in closet off Owner’s Suite.' },
+    { id: 'ownerbath', level: 'main', name: "Owner's Bath", dims: "12'-8\" × 15'-3\"", ceil: "9'-0\"", sqft: 193,
+      x1: 0.5, z1: 7.4, x2: 13.2, z2: 22.8, note: 'Freestanding oval tub, tiled walk-in shower, double vanity, WC & linen.' },
+    { id: 'pwdr', level: 'main', name: 'Powder', dims: "5'-3\" × 5'-3\"", ceil: "9'-0\"", sqft: 28,
+      x1: 12.6, z1: 41.2, x2: 18.0, z2: 46.6, note: 'Guest half-bath off gallery hall.' },
+    { id: 'mudroom', level: 'main', name: 'Mudroom', dims: "6'-9\" × 6'-8\"", ceil: "9'-0\"", sqft: 45,
+      x1: 23.2, z1: 23.0, x2: 30.0, z2: 29.6, note: 'Garage drop zone with built-in bench.' },
+    { id: 'laundry', level: 'main', name: 'Laundry', dims: "10'-3\" × 6'-8\"", ceil: "9'-0\"", sqft: 68,
+      x1: 30.2, z1: 23.0, x2: 40.6, z2: 29.6, note: 'Main-floor laundry w/ cabinets, counter & courtyard window.' },
+    { id: 'garage', level: 'main', name: '3-Car Garage', dims: "30'-11\" × 22'-1\"", ceil: "9'-0\"", sqft: 683,
+      x1: 13.6, z1: 0.5, x2: 44.5, z2: 22.6, note: 'Alley-loaded 3-car garage with 8\' doors & side man-door.' },
+
+    { id: 'loft', level: 'second', name: 'Loft', dims: "11'-3\" × 15'-4\"", ceil: "8'-0\"", sqft: 173,
+      x1: 14.5, z1: 50.8, x2: 25.8, z2: 66.2, note: 'Upper lounge overlooking 2-story Great Room w/ optional Homework Station.' },
+    { id: 'bed2', level: 'second', name: 'Bedroom 2', dims: "12'-5\" × 10'-7\"", ceil: "8'-0\"", sqft: 131,
+      x1: 6.0, z1: 69.0, x2: 18.2, z2: 79.8, note: 'Front upper bedroom over Flex Room.' },
+    { id: 'bed3', level: 'second', name: 'Bedroom 3', dims: "11'-0\" × 11'-7\"", ceil: "8'-0\"", sqft: 127,
+      x1: 0.5, z1: 50.8, x2: 11.5, z2: 62.4, note: 'Upper bedroom sharing Bath 2.' },
+    { id: 'bed4', level: 'second', name: 'Bedroom 4', dims: "14'-6\" × 11'-6\"", ceil: "8'-0\"", sqft: 167,
+      x1: 8.5, z1: 35.7, x2: 22.8, z2: 46.8, note: 'Private rear upper bedroom with ensuite Bath 3.' },
+    { id: 'bath2', level: 'second', name: 'Bath 2', dims: "5'-3\" × 14'-10\"", ceil: "8'-0\"", sqft: 78,
+      x1: 0.5, z1: 62.6, x2: 5.8, z2: 77.6, note: 'Full bath w/ tub/shower combo & linen.' },
+    { id: 'bath3', level: 'second', name: 'Bath 3', dims: "5'-3\" × 11'-3\"", ceil: "8'-0\"", sqft: 59,
+      x1: 0.5, z1: 35.7, x2: 5.8, z2: 46.8, note: 'Ensuite bath for Bed 4 with 5\' walk-in shower.' },
+
+    { id: 'bsmt_main', level: 'basement', name: 'Unfinished Basement (South)', dims: "40' × 18' + 25' × 11'", ceil: "9'-0\" Unfinished", sqft: 1020,
+      x1: 0.5, z1: 50.8, x2: 40.5, z2: 68.8, note: 'Open 9\' concrete basement under Kitchen/Dining/Great Room/Flex.' },
+    { id: 'bsmt_north', level: 'basement', name: 'Unfinished Basement (North)', dims: "22'-6\" × 28'", ceil: "9'-0\" Unfinished", sqft: 790,
+      x1: 0.5, z1: 23.0, x2: 22.8, z2: 46.6, note: 'Open 9\' concrete basement w/ exterior walk-down entry back by the garage.' },
+    { id: 'bsmt_storage', level: 'basement', name: 'Garage-Side Storage', dims: "17'-6\" × 6'-8\"", ceil: "9'-0\" Unfinished", sqft: 117,
+      x1: 23.0, z1: 23.0, x2: 40.5, z2: 29.6, note: 'Unfinished storage beneath Mudroom/Laundry next to exterior stairs.' },
+    { id: 'bsmt_mech', level: 'basement', name: 'Mechanical Area', dims: "5'-0\" × 8'-6\"", ceil: "9'-0\" Unfinished", sqft: 43,
+      x1: 0.5, z1: 38.0, x2: 5.5, z2: 46.6, note: 'Dual furnaces, tankless water heater & floor drain.' },
+  ];
+
+  // Furniture + Decorations Catalog
+  const CATALOG = [
+    // Decorations & Lighting
+    { type: 'wallart',   group: 'decor', label: 'Framed Wall Art',  w: 4.0, d: 0.35, h: 2.8, elev: 4.2, defaultColor: '#4c6670' },
+    { type: 'mirror',    group: 'decor', label: 'Arch Wall Mirror', w: 2.6, d: 0.25, h: 4.0, elev: 3.4, defaultColor: '#b9975b' },
+    { type: 'floorlamp', group: 'decor', label: 'Arc Floor Lamp',   w: 1.8, d: 1.8,  h: 6.2, elev: 0,   defaultColor: '#25272b' },
+    { type: 'console',   group: 'decor', label: 'Entry Console',    w: 4.4, d: 1.4,  h: 2.8, elev: 0,   defaultColor: '#7a5c41' },
+    { type: 'plant',     group: 'decor', label: 'Olive / Fig Tree', w: 2.0, d: 2.0,  h: 5.6, elev: 0,   defaultColor: '#4e7248' },
+    { type: 'curtain',   group: 'decor', label: 'Window Drapes',    w: 4.6, d: 0.45, h: 7.8, elev: 0.2, defaultColor: '#ebe6dc' },
+    { type: 'ottoman',   group: 'decor', label: 'Accent Ottoman',   w: 2.6, d: 2.6,  h: 1.5, elev: 0,   defaultColor: '#a67b5b' },
+    { type: 'rug',       group: 'decor', label: 'Area Rug (8×10)',  w: 8.0, d: 10.0, h: 0.06,elev: 0,   defaultColor: '#d8d2c6' },
+    // Furniture
+    { type: 'sectional', group: 'furn',  label: 'Sectional Sofa',   w: 9.2, d: 6.5,  h: 2.8, elev: 0,   defaultColor: '#d5cec3' },
+    { type: 'sofa',      group: 'furn',  label: '3-Seat Sofa',      w: 7.5, d: 3.1,  h: 2.8, elev: 0,   defaultColor: '#c7bfb3' },
+    { type: 'chair',     group: 'furn',  label: 'Accent Chair',     w: 2.8, d: 2.8,  h: 2.8, elev: 0,   defaultColor: '#6f807c' },
+    { type: 'coffee',    group: 'furn',  label: 'Coffee Table',     w: 4.2, d: 2.4,  h: 1.4, elev: 0,   defaultColor: '#8d6b4c' },
+    { type: 'tvconsole', group: 'furn',  label: 'Media Console+TV', w: 6.5, d: 1.6,  h: 4.8, elev: 0,   defaultColor: '#5c493a' },
+    { type: 'dining',    group: 'furn',  label: 'Dining (6-Seat)',  w: 7.0, d: 3.5,  h: 2.6, elev: 0,   defaultColor: '#8c6b4e' },
+    { type: 'stool',     group: 'furn',  label: 'Island Bar Stool', w: 1.5, d: 1.5,  h: 2.7, elev: 0,   defaultColor: '#404347' },
+    { type: 'kingbed',   group: 'furn',  label: 'King Bed + Night', w: 9.5, d: 7.0,  h: 3.8, elev: 0,   defaultColor: '#e5e0d8' },
+    { type: 'queenbed',  group: 'furn',  label: 'Queen Bed Set',    w: 7.2, d: 6.8,  h: 3.5, elev: 0,   defaultColor: '#dcd9d2' },
+    { type: 'desk',      group: 'furn',  label: 'Office Desk Set',  w: 5.2, d: 2.8,  h: 2.6, elev: 0,   defaultColor: '#785a40' },
+    { type: 'bookshelf', group: 'furn',  label: 'Built-In Bookcase',w: 4.5, d: 1.3,  h: 6.6, elev: 0,   defaultColor: '#6b533e' },
+    { type: 'patioset',  group: 'furn',  label: 'Patio Lounge Set', w: 6.5, d: 4.5,  h: 2.5, elev: 0,   defaultColor: '#8b8378' },
+    { type: 'car',       group: 'furn',  label: 'Garage SUV / Car', w: 6.4, d: 15.2, h: 5.3, elev: 0,   defaultColor: '#485866' },
+    { type: 'workbench', group: 'furn',  label: 'Bsmt Workbench',   w: 6.0, d: 2.4,  h: 3.1, elev: 0,   defaultColor: '#7c6248' },
+    { type: 'shelving',  group: 'furn',  label: 'Storage Rack',     w: 5.0, d: 1.8,  h: 6.5, elev: 0,   defaultColor: '#555b62' },
+    { type: 'gymrack',   group: 'furn',  label: 'Home Gym Rack',    w: 4.5, d: 4.5,  h: 7.2, elev: 0,   defaultColor: '#36393e' },
+  ];
+
+  const ITEM_SWATCHES = ['#d5cec3','#ebe6dc','#6f807c','#4c6670','#8d6b4c','#5c493a','#36393e','#a67b5b','#5b7455','#b9975b'];
+  const SW_WALL_SWATCHES = [
+    { name: 'Origami White', hex: '#f0ece4' },
+    { name: 'Shoji White',   hex: '#e7e0d2' },
+    { name: 'Alabaster',     hex: '#f4f0e6' },
+    { name: 'Agreeable Gray',hex: '#d2cdc4' },
+    { name: 'Accessible Beige',hex:'#d4c9b8' },
+    { name: 'Evergreen Fog', hex: '#8b9484' },
+    { name: 'Pewter Green',  hex: '#5d675c' },
+    { name: 'Naval',         hex: '#314254' },
+    { name: 'Iron Ore',      hex: '#3f4144' },
+    { name: 'Urbane Bronze', hex: '#55504a' },
+    { name: 'Warm Terracotta',hex:'#b47a5e' },
+    { name: 'Soft Slate',    hex: '#7e8f96' },
+  ];
+
+  let nextFurnId = 1;
+  let nextPinId = 1;
+  function getDefaultFurniture() {
+    nextFurnId = 1;
+    const mk = (floor, type, x, z, rot, color) => {
+      const cat = CATALOG.find(c => c.type === type);
+      return { id: nextFurnId++, floor, type, x, z, rot: rot || 0, color: color || cat.defaultColor };
+    };
+    return [
+      // Great Room + Decor
+      mk('main', 'rug', 32.8, 60.0, 0, '#dcd5c9'),
+      mk('main', 'sectional', 31.6, 60.2, 90, '#d8d1c6'),
+      mk('main', 'coffee', 33.6, 59.8, 0, '#8d6b4c'),
+      mk('main', 'chair', 33.4, 53.7, 180, '#6a7c76'),
+      mk('main', 'floorlamp', 28.4, 54.0, 45, '#25272b'),
+      mk('main', 'plant', 39.0, 52.4, 0, '#4e7248'),
+      mk('main', 'wallart', 38.9, 59.8, 90, '#5a736e'), // Framed artwork above fireplace mantel!
+      // Dining & Kitchen
+      mk('main', 'dining', 18.2, 60.0, 90, '#8c6b4e'),
+      mk('main', 'stool', 11.4, 58.3, 270, '#3f4246'),
+      mk('main', 'stool', 11.4, 60.8, 270, '#3f4246'),
+      mk('main', 'stool', 11.4, 63.3, 270, '#3f4246'),
+      // Foyer + Flex Room (Home Office accessed from Foyer)
+      mk('main', 'console', 22.0, 78.6, 180, '#7a5c41'),
+      mk('main', 'mirror', 22.0, 79.2, 180, '#b9975b'),
+      mk('main', 'rug', 12.1, 74.2, 90, '#cfc8bc'),
+      mk('main', 'desk', 11.2, 74.0, 0, '#785a40'),
+      mk('main', 'bookshelf', 12.0, 69.8, 0, '#6b533e'),
+      mk('main', 'chair', 8.2, 77.5, 45, '#6a7c76'),
+      mk('main', 'plant', 16.8, 78.2, 0, '#4e7248'),
+      // Owner's Suite
+      mk('main', 'rug', 9.2, 30.4, 90, '#d5cec3'),
+      mk('main', 'kingbed', 5.2, 30.4, 90, '#ebe6dc'),
+      mk('main', 'wallart', 1.1, 30.4, 90, '#6d7f78'),
+      mk('main', 'chair', 15.2, 25.4, 225, '#6f807c'),
+      mk('main', 'floorlamp', 16.6, 24.4, 225, '#25272b'),
+      mk('main', 'tvconsole', 17.0, 30.4, 270, '#5c493a'),
+      // Covered Patio & Garage
+      mk('main', 'patioset', 32.5, 46.8, 0, '#8b8378'),
+      mk('main', 'car', 22.0, 11.0, 0, '#485866'),
+      mk('main', 'car', 38.6, 11.2, 0, '#8c949c'),
+      // Second Floor Loft & Bedrooms
+      mk('second', 'sofa', 18.4, 57.6, 90, '#c8c0b4'),
+      mk('second', 'coffee', 21.8, 57.6, 90, '#8d6b4c'),
+      mk('second', 'plant', 16.0, 64.8, 0, '#4e7248'),
+      mk('second', 'queenbed', 12.2, 74.5, 180, '#e3ded6'),
+      mk('second', 'queenbed', 5.4, 56.2, 90, '#dcd8d0'),
+      mk('second', 'queenbed', 16.0, 40.5, 0, '#e5e0d8'),
+      // Unfinished 9' Basement
+      mk('basement', 'shelving', 34.0, 24.3, 0, '#555b62'),
+      mk('basement', 'shelving', 28.0, 24.3, 0, '#555b62'),
+      mk('basement', 'workbench', 3.5, 56.0, 90, '#7c6248'),
+      mk('basement', 'gymrack', 35.5, 58.0, 0, '#36393e'),
+    ];
+  }
+
+  function loadPersisted() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) { state.furniture = getDefaultFurniture(); return; }
+      const d = JSON.parse(raw);
+      if (d.options) Object.assign(state.options, d.options);
+      if (d.finishes) Object.assign(state.finishes, d.finishes);
+      if (d.wallOverrides) state.wallOverrides = d.wallOverrides;
+      if (Array.isArray(d.furniture)) {
+        state.furniture = d.furniture;
+        nextFurnId = state.furniture.reduce((m, f) => Math.max(m, f.id || 0), 0) + 1;
+      } else {
+        state.furniture = getDefaultFurniture();
+      }
+      if (Array.isArray(d.pins)) {
+        state.pins = d.pins;
+        nextPinId = state.pins.reduce((m, p) => Math.max(m, p.id || 0), 0) + 1;
+      }
+    } catch {
+      state.furniture = getDefaultFurniture();
+    }
+  }
+  function savePersisted() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({
+        options: state.options,
+        finishes: state.finishes,
+        wallOverrides: state.wallOverrides,
+        furniture: state.furniture,
+        pins: state.pins
+      }));
+    } catch {}
+  }
+  loadPersisted();
+
+  // =========================================================================
+  // 2. WEBGL RENDERER WITH 2048x2048 PCF SOFT SHADOWS + WARM INTERIOR LIGHTS
+  // =========================================================================
+  const canvas = document.getElementById('gl-canvas');
+  const gl = canvas.getContext('webgl', { antialias: true, preserveDrawingBuffer: true, alpha: false })
+          || canvas.getContext('experimental-webgl', { antialias: true, preserveDrawingBuffer: true });
+  if (!gl) {
+    document.getElementById('viewport-wrap').innerHTML =
+      '<div style="padding:24px;color:var(--error)">WebGL is unavailable in this browser.</div>';
+    return;
+  }
+
+  // 4x2 Procedural Texture Atlas (2048x1024 -> 512x512 per material)
+  const TEX = { FLAT: 0, LVP: 1, CARPET: 2, TILE: 3, CONCRETE: 4, BRICK: 5, SIDING: 6, SHINGLE: 7 };
+
+  function buildTextureAtlas() {
+    const W = 2048, H = 1024, T = 512;
+    const c = document.createElement('canvas');
+    c.width = W; c.height = H;
+    const ctx = c.getContext('2d');
+    const org = (i) => [(i % 4) * T, Math.floor(i / 4) * T];
+    let seed = 4219;
+    const rand = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
+
+    // 0: Skip-trowel plaster / matte drywall
+    {
+      const [ox, oy] = org(TEX.FLAT);
+      ctx.fillStyle = '#f5f5f5'; ctx.fillRect(ox, oy, T, T);
+      for (let i = 0; i < 4200; i++) {
+        const g = 236 + Math.floor(rand() * 18);
+        ctx.fillStyle = `rgb(${g},${g},${g})`;
+        ctx.fillRect(ox + rand() * T, oy + rand() * T, 3 + rand() * 9, 3 + rand() * 7);
+      }
+    }
+    // 1: LVP / Hardwood planks (rich directional wood grain)
+    {
+      const [ox, oy] = org(TEX.LVP);
+      ctx.fillStyle = '#d9d9d9'; ctx.fillRect(ox, oy, T, T);
+      const rows = 8, rh = T / rows;
+      for (let r = 0; r < rows; r++) {
+        const off = (r % 3) * 165;
+        for (let seg = -1; seg <= 2; seg++) {
+          const sx = Math.max(0, seg * 256 + off - 256);
+          const ex = Math.min(T, sx + 256);
+          if (ex <= sx) continue;
+          const tone = 202 + Math.floor(rand() * 42);
+          ctx.fillStyle = `rgb(${tone},${tone},${tone})`;
+          ctx.fillRect(ox + sx, oy + r * rh, ex - sx, rh);
+          for (let g = 0; g < 24; g++) {
+            const gt = tone - 18 + Math.floor(rand() * 28);
+            ctx.fillStyle = `rgba(${gt},${gt},${gt},0.34)`;
+            ctx.fillRect(ox + sx, oy + r * rh + rand() * rh, ex - sx, 1 + rand() * 2.2);
+          }
+          ctx.strokeStyle = 'rgba(55,45,35,0.32)'; ctx.lineWidth = 2;
+          ctx.strokeRect(ox + sx + 0.5, oy + r * rh + 0.5, ex - sx - 1, rh - 1);
+        }
+      }
+    }
+    // 2: Plush Carpet / Boucle Fabric
+    {
+      const [ox, oy] = org(TEX.CARPET);
+      ctx.fillStyle = '#dcdcdc'; ctx.fillRect(ox, oy, T, T);
+      for (let i = 0; i < 18000; i++) {
+        const g = 200 + Math.floor(rand() * 48);
+        ctx.fillStyle = `rgb(${g},${g},${g})`;
+        ctx.fillRect(ox + rand() * T, oy + rand() * T, 2.5, 2.5);
+      }
+    }
+    // 3: Matte Ceramic / Subway Tile
+    {
+      const [ox, oy] = org(TEX.TILE);
+      ctx.fillStyle = '#cfcfcf'; ctx.fillRect(ox, oy, T, T);
+      const N = 4, sz = T / N;
+      for (let r = 0; r < N; r++) for (let col = 0; col < N; col++) {
+        const g = 235 + Math.floor(rand() * 15);
+        ctx.fillStyle = `rgb(${g},${g},${g})`;
+        ctx.fillRect(ox + col * sz + 3, oy + r * sz + 3, sz - 6, sz - 6);
+      }
+    }
+    // 4: Concrete / Speckled Granite Counter
+    {
+      const [ox, oy] = org(TEX.CONCRETE);
+      ctx.fillStyle = '#cdcdcd'; ctx.fillRect(ox, oy, T, T);
+      for (let i = 0; i < 11000; i++) {
+        const g = 172 + Math.floor(rand() * 68);
+        ctx.fillStyle = `rgba(${g},${g},${g},0.35)`;
+        const r = 1.5 + rand() * 9;
+        ctx.fillRect(ox + rand() * T, oy + rand() * T, r, r);
+      }
+      ctx.strokeStyle = 'rgba(80,80,80,0.20)'; ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(ox, oy + T * 0.5); ctx.lineTo(ox + T, oy + T * 0.5);
+      ctx.moveTo(ox + T * 0.5, oy); ctx.lineTo(ox + T * 0.5, oy + T);
+      ctx.stroke();
+    }
+    // 5: Brick / Ledgestone Masonry
+    {
+      const [ox, oy] = org(TEX.BRICK);
+      ctx.fillStyle = '#bdb7ae'; ctx.fillRect(ox, oy, T, T);
+      const rows = 12, cols = 6, rh = T / rows, cw = T / cols;
+      for (let r = 0; r < rows; r++) {
+        const sh = (r % 2) * (cw * 0.5);
+        for (let col = -1; col <= cols; col++) {
+          const bx = col * cw + sh;
+          const v = 188 + Math.floor(rand() * 60);
+          const w = Math.floor(rand() * 22);
+          ctx.fillStyle = `rgb(${Math.min(255,v+w)},${v},${Math.max(0,v-w)})`;
+          const x0 = Math.max(0, bx + 3), x1 = Math.min(T, bx + cw - 3);
+          if (x1 > x0) ctx.fillRect(ox + x0, oy + r * rh + 3, x1 - x0, rh - 6);
+        }
+      }
+    }
+    // 6: Hardie Lap Siding / Shiplap
+    {
+      const [ox, oy] = org(TEX.SIDING);
+      const planks = 10, ph = T / planks;
+      for (let i = 0; i < planks; i++) {
+        const y = oy + i * ph;
+        const g = ctx.createLinearGradient(0, y, 0, y + ph);
+        g.addColorStop(0, '#f4f4f4'); g.addColorStop(0.84, '#dddddd'); g.addColorStop(1, '#9d9d9d');
+        ctx.fillStyle = g; ctx.fillRect(ox, y, T, ph);
+      }
+    }
+    // 7: Architectural Roof Shingles
+    {
+      const [ox, oy] = org(TEX.SHINGLE);
+      ctx.fillStyle = '#929292'; ctx.fillRect(ox, oy, T, T);
+      const rows = 12, rh = T / rows;
+      for (let r = 0; r < rows; r++) {
+        let x = -((r * 73) % 90);
+        while (x < T) {
+          const w = 64 + Math.floor(rand() * 48);
+          const g = 135 + Math.floor(rand() * 72);
+          ctx.fillStyle = `rgb(${g},${g},${g})`;
+          const x0 = Math.max(0, x), x1 = Math.min(T, x + w - 2);
+          if (x1 > x0) ctx.fillRect(ox + x0, oy + r * rh + 1, x1 - x0, rh - 3);
+          x += w;
+        }
+        ctx.fillStyle = 'rgba(15,15,15,0.40)';
+        ctx.fillRect(ox, oy + (r + 1) * rh - 3, T, 3);
+      }
+    }
+
+    const tex = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, tex);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    gl.generateMipmap(gl.TEXTURE_2D);
+    return tex;
+  }
+
+  // Shadow Map FBO (2048x2048 RGBA-packed depth — works universally on WebGL1 & WebGL2!)
+  const SHADOW_SIZE = 2048;
+  const shadowTex = gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D, shadowTex);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, SHADOW_SIZE, SHADOW_SIZE, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+
+  const shadowRB = gl.createRenderbuffer();
+  gl.bindRenderbuffer(gl.RENDERBUFFER, shadowRB);
+  gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT16, SHADOW_SIZE, SHADOW_SIZE);
+
+  const shadowFBO = gl.createFramebuffer();
+  gl.bindFramebuffer(gl.FRAMEBUFFER, shadowFBO);
+  gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, shadowTex, 0);
+  gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, shadowRB);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+
+  function createProg(vs, fs) {
+    const compile = (type, src) => {
+      const s = gl.createShader(type);
+      gl.shaderSource(s, src); gl.compileShader(s);
+      if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) console.error(gl.getShaderInfoLog(s));
+      return s;
+    };
+    const p = gl.createProgram();
+    gl.attachShader(p, compile(gl.VERTEX_SHADER, vs));
+    gl.attachShader(p, compile(gl.FRAGMENT_SHADER, fs));
+    gl.linkProgram(p);
+    return p;
+  }
+
+  // Pass 1: Shadow Depth Shader
+  const shadowProg = createProg(`
+    attribute vec3 aPos;
+    uniform mat4 uLightMVP;
+    void main() { gl_Position = uLightMVP * vec4(aPos, 1.0); }
+  `, `
+    precision highp float;
+    vec4 packDepth(float v) {
+      vec4 enc = vec4(1.0, 255.0, 65025.0, 16581375.0) * v;
+      enc = fract(enc);
+      enc -= enc.yzww * vec4(1.0/255.0, 1.0/255.0, 1.0/255.0, 0.0);
+      return enc;
+    }
+    void main() { gl_FragColor = packDepth(gl_FragCoord.z); }
+  `);
+  const SLOC = {
+    aPos: gl.getAttribLocation(shadowProg, 'aPos'),
+    uLightMVP: gl.getUniformLocation(shadowProg, 'uLightMVP'),
+  };
+
+  // Pass 2: Main PBR-style Architectural Shader (Soft PCF Shadows + 6 Interior Lights + Specular Fresnel)
+  const mainProg = createProg(`
+    attribute vec3 aPos;
+    attribute vec3 aNorm;
+    attribute vec4 aCol;
+    attribute vec2 aUV;
+    attribute vec2 aMat; // x = texId, y = specularity (0..1)
+
+    uniform mat4 uMVP;
+    uniform mat4 uLightMVP;
+    varying vec3 vPos;
+    varying vec3 vNorm;
+    varying vec4 vCol;
+    varying vec2 vUV;
+    varying vec2 vMat;
+    varying vec4 vShadowPos;
+
+    void main() {
+      vPos = aPos;
+      vNorm = aNorm;
+      vCol = aCol;
+      vUV = aUV;
+      vMat = aMat;
+      vShadowPos = uLightMVP * vec4(aPos + aNorm * 0.08, 1.0);
+      gl_Position = uMVP * vec4(aPos, 1.0);
+    }
+  `, `
+    precision highp float;
+    uniform sampler2D uAtlas;
+    uniform sampler2D uShadowMap;
+    uniform float uUseShadows;
+    uniform vec3 uSunDir;
+    uniform vec3 uSunCol;
+    uniform vec3 uSkyCol;
+    uniform vec3 uGroundCol;
+    uniform vec3 uCamPos;
+    uniform vec3 uFogCol;
+    uniform float uIntBoost;
+    uniform vec4 uLights[6]; // xyz = pos, w = radius
+
+    varying vec3 vPos;
+    varying vec3 vNorm;
+    varying vec4 vCol;
+    varying vec2 vUV;
+    varying vec2 vMat;
+    varying vec4 vShadowPos;
+
+    float unpackDepth(vec4 rgba) {
+      return dot(rgba, vec4(1.0, 1.0/255.0, 1.0/65025.0, 1.0/16581375.0));
+    }
+
+    float calcShadow(vec3 N, vec3 L) {
+      if (uUseShadows < 0.5) return 1.0;
+      vec3 sc = vShadowPos.xyz / vShadowPos.w * 0.5 + 0.5;
+      if (sc.x < 0.01 || sc.x > 0.99 || sc.y < 0.01 || sc.y > 0.99 || sc.z > 0.995) return 1.0;
+      float bias = max(0.0024 * (1.0 - max(dot(N, L), 0.0)), 0.0009);
+      float ts = 1.0 / 2048.0;
+      float lit = 0.0;
+      for (int dx = -1; dx <= 1; dx++) {
+        for (int dy = -1; dy <= 1; dy++) {
+          float d = unpackDepth(texture2D(uShadowMap, sc.xy + vec2(float(dx), float(dy)) * ts * 1.35));
+          lit += (sc.z - bias <= d) ? 1.0 : 0.0;
+        }
+      }
+      return mix(0.36, 1.0, lit / 9.0);
+    }
+
+    vec3 sampleAtlas(vec2 uv, float tid) {
+      float col = mod(tid, 4.0);
+      float row = floor(tid / 4.0);
+      vec2 tiled = fract(uv);
+      vec2 subUV = (vec2(col, row) + vec2(0.015) + tiled * 0.97) / vec2(4.0, 2.0);
+      return texture2D(uAtlas, subUV).rgb;
+    }
+
+    void main() {
+      vec3 N = normalize(vNorm);
+      float tid = floor(vMat.x + 0.5);
+      float specAmt = vMat.y;
+
+      vec3 texCol = sampleAtlas(vUV, tid);
+      // Subtle micro-bump variation from atlas texture contrast
+      float c0 = dot(texCol, vec3(0.333));
+      float cx = dot(sampleAtlas(vUV + vec2(0.012, 0.0), tid), vec3(0.333));
+      float cy = dot(sampleAtlas(vUV + vec2(0.0, 0.012), tid), vec3(0.333));
+      float bumpStrength = (tid > 0.5) ? 0.25 : 0.06;
+      N = normalize(N + vec3((c0 - cx) * bumpStrength, 0.0, (c0 - cy) * bumpStrength));
+
+      vec3 baseCol = vCol.rgb * texCol;
+      vec3 L = normalize(uSunDir);
+      vec3 V = normalize(uCamPos - vPos);
+
+      float ndl = dot(N, L);
+      float diff = max(ndl, 0.0);
+      float wrapDiff = max(ndl * 0.5 + 0.5, 0.0) * 0.16;
+      float shadow = calcShadow(N, L);
+
+      // Hemisphere sky/ground bounce
+      float hemi = N.y * 0.5 + 0.5;
+      vec3 amb = mix(uGroundCol, uSkyCol, hemi) * 0.52;
+
+      // Vertical architectural corner AO near floors & ceilings
+      float localY = mod(vPos.y + 100.0, 10.0);
+      float floorAO = mix(0.84, 1.0, smoothstep(0.0, 0.9, localY));
+
+      // Warm 3000K interior recessed & pendant point lights
+      vec3 intLight = vec3(0.0);
+      vec3 warmCol = vec3(1.0, 0.88, 0.72);
+      for (int i = 0; i < 6; i++) {
+        vec3 toL = uLights[i].xyz - vPos;
+        float dist = length(toL);
+        float rad = uLights[i].w;
+        if (dist < rad) {
+          vec3 lDir = toL / max(dist, 0.001);
+          float atten = pow(1.0 - dist / rad, 1.75);
+          float pDiff = max(dot(N, lDir), 0.18);
+          intLight += warmCol * pDiff * atten * uIntBoost;
+        }
+      }
+
+      // Blinn-Phong + Fresnel Specular Sheen (granite, hardwood, glass, fixtures)
+      vec3 H = normalize(L + V);
+      float fresnel = pow(1.0 - max(dot(N, V), 0.0), 3.0);
+      float spec = pow(max(dot(N, H), 0.0), 42.0) * specAmt * shadow;
+      vec3 envSheen = uSkyCol * fresnel * specAmt * 0.35;
+
+      vec3 lit = baseCol * (amb + uSunCol * (diff * 0.72 * shadow + wrapDiff) + intLight) * floorAO
+               + vec3(spec) * uSunCol + envSheen;
+
+      // Subtle ACES-like filmic tone curve for richer architectural contrast
+      lit = (lit * (2.51 * lit + 0.03)) / (lit * (2.43 * lit + 0.59) + 0.14);
+
+      float distCam = length(uCamPos - vPos);
+      float fog = smoothstep(145.0, 290.0, distCam);
+      vec3 finalCol = mix(lit, uFogCol, fog * 0.55);
+
+      gl_FragColor = vec4(finalCol, vCol.a);
+    }
+  `);
+
+  const LOC = {
+    aPos: gl.getAttribLocation(mainProg, 'aPos'),
+    aNorm: gl.getAttribLocation(mainProg, 'aNorm'),
+    aCol: gl.getAttribLocation(mainProg, 'aCol'),
+    aUV: gl.getAttribLocation(mainProg, 'aUV'),
+    aMat: gl.getAttribLocation(mainProg, 'aMat'),
+    uMVP: gl.getUniformLocation(mainProg, 'uMVP'),
+    uLightMVP: gl.getUniformLocation(mainProg, 'uLightMVP'),
+    uAtlas: gl.getUniformLocation(mainProg, 'uAtlas'),
+    uShadowMap: gl.getUniformLocation(mainProg, 'uShadowMap'),
+    uUseShadows: gl.getUniformLocation(mainProg, 'uUseShadows'),
+    uSunDir: gl.getUniformLocation(mainProg, 'uSunDir'),
+    uSunCol: gl.getUniformLocation(mainProg, 'uSunCol'),
+    uSkyCol: gl.getUniformLocation(mainProg, 'uSkyCol'),
+    uGroundCol: gl.getUniformLocation(mainProg, 'uGroundCol'),
+    uCamPos: gl.getUniformLocation(mainProg, 'uCamPos'),
+    uFogCol: gl.getUniformLocation(mainProg, 'uFogCol'),
+    uIntBoost: gl.getUniformLocation(mainProg, 'uIntBoost'),
+    uLights: gl.getUniformLocation(mainProg, 'uLights'),
+  };
+
+  const atlasTex = buildTextureAtlas();
+
+  // =========================================================================
+  // 3. MATH & GEOMETRY BUILDER (WITH PICKABLE WALLS + BASEBOARDS + MILLWORK)
+  // =========================================================================
+  function hexToRgb(hex) {
+    const h = (hex || '#cccccc').replace('#', '');
+    const n = parseInt(h, 16);
+    return [((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255];
+  }
+  function tintRgb(rgb, f) { return [Math.min(1, rgb[0]*f), Math.min(1, rgb[1]*f), Math.min(1, rgb[2]*f)]; }
+
+  function mat4Mul(a, b) {
+    const o = new Float32Array(16);
+    for (let c = 0; c < 4; c++) for (let r = 0; r < 4; r++) {
+      o[c*4+r] = a[r]*b[c*4] + a[4+r]*b[c*4+1] + a[8+r]*b[c*4+2] + a[12+r]*b[c*4+3];
+    }
+    return o;
+  }
+  function mat4Perspective(fov, asp, n, f) {
+    const k = 1 / Math.tan(fov / 2), nf = 1 / (n - f);
+    return new Float32Array([k/asp,0,0,0, 0,k,0,0, 0,0,(f+n)*nf,-1, 0,0,2*f*n*nf,0]);
+  }
+  function mat4Ortho(l, r, b, t, n, f) {
+    return new Float32Array([2/(r-l),0,0,0, 0,2/(t-b),0,0, 0,0,-2/(f-n),0, -(r+l)/(r-l),-(t+b)/(t-b),-(f+n)/(f-n),1]);
+  }
+  function mat4LookAt(eye, tgt, up) {
+    let zx=eye[0]-tgt[0], zy=eye[1]-tgt[1], zz=eye[2]-tgt[2];
+    const zl=Math.hypot(zx,zy,zz)||1; zx/=zl; zy/=zl; zz/=zl;
+    let xx=up[1]*zz-up[2]*zy, xy=up[2]*zx-up[0]*zz, xz=up[0]*zy-up[1]*zx;
+    const xl=Math.hypot(xx,xy,xz)||1; xx/=xl; xy/=xl; xz/=xl;
+    const yx=zy*xz-zz*xy, yy=zz*xx-zx*xz, yz=zx*xy-zy*xx;
+    return new Float32Array([
+      xx,yx,zx,0, xy,yy,zy,0, xz,yz,zz,0,
+      -(xx*eye[0]+xy*eye[1]+xz*eye[2]), -(yx*eye[0]+yy*eye[1]+yz*eye[2]), -(zx*eye[0]+zy*eye[1]+zz*eye[2]), 1
+    ]);
+  }
+  function mat4Invert(m) {
+    const i = new Float32Array(16);
+    i[0]=m[5]*m[10]*m[15]-m[5]*m[11]*m[14]-m[9]*m[6]*m[15]+m[9]*m[7]*m[14]+m[13]*m[6]*m[11]-m[13]*m[7]*m[10];
+    i[4]=-m[4]*m[10]*m[15]+m[4]*m[11]*m[14]+m[8]*m[6]*m[15]-m[8]*m[7]*m[14]-m[12]*m[6]*m[11]+m[12]*m[7]*m[10];
+    i[8]=m[4]*m[9]*m[15]-m[4]*m[11]*m[13]-m[8]*m[5]*m[15]+m[8]*m[7]*m[13]+m[12]*m[5]*m[11]-m[12]*m[7]*m[9];
+    i[12]=-m[4]*m[9]*m[14]+m[4]*m[10]*m[13]+m[8]*m[5]*m[14]-m[8]*m[6]*m[13]-m[12]*m[5]*m[10]+m[12]*m[6]*m[9];
+    i[1]=-m[1]*m[10]*m[15]+m[1]*m[11]*m[14]+m[9]*m[2]*m[15]-m[9]*m[3]*m[14]-m[13]*m[2]*m[11]+m[13]*m[3]*m[10];
+    i[5]=m[0]*m[10]*m[15]-m[0]*m[11]*m[14]-m[8]*m[2]*m[15]+m[8]*m[3]*m[14]+m[12]*m[2]*m[11]-m[12]*m[3]*m[10];
+    i[9]=-m[0]*m[9]*m[15]+m[0]*m[11]*m[13]+m[8]*m[1]*m[15]-m[8]*m[3]*m[13]-m[12]*m[1]*m[11]+m[12]*m[3]*m[9];
+    i[13]=m[0]*m[9]*m[14]-m[0]*m[10]*m[13]-m[8]*m[1]*m[14]+m[8]*m[2]*m[13]+m[12]*m[1]*m[10]-m[12]*m[2]*m[9];
+    i[2]=m[1]*m[6]*m[15]-m[1]*m[7]*m[14]-m[5]*m[2]*m[15]+m[5]*m[3]*m[14]+m[13]*m[2]*m[7]-m[13]*m[3]*m[6];
+    i[6]=-m[0]*m[6]*m[15]+m[0]*m[7]*m[14]+m[4]*m[2]*m[15]-m[4]*m[3]*m[14]-m[12]*m[2]*m[7]+m[12]*m[3]*m[6];
+    i[10]=m[0]*m[5]*m[15]-m[0]*m[7]*m[13]-m[4]*m[1]*m[15]+m[4]*m[3]*m[13]+m[12]*m[1]*m[7]-m[12]*m[3]*m[5];
+    i[14]=-m[0]*m[5]*m[14]+m[0]*m[6]*m[13]+m[4]*m[1]*m[14]-m[4]*m[2]*m[13]-m[12]*m[1]*m[6]+m[12]*m[2]*m[5];
+    i[3]=-m[1]*m[6]*m[11]+m[1]*m[7]*m[10]+m[5]*m[2]*m[11]-m[5]*m[3]*m[10]-m[9]*m[2]*m[7]+m[9]*m[3]*m[6];
+    i[7]=m[0]*m[6]*m[11]-m[0]*m[7]*m[10]-m[4]*m[2]*m[11]+m[4]*m[3]*m[10]+m[8]*m[2]*m[7]-m[8]*m[3]*m[6];
+    i[11]=-m[0]*m[5]*m[11]+m[0]*m[7]*m[9]+m[4]*m[1]*m[11]-m[4]*m[3]*m[9]-m[8]*m[1]*m[7]+m[8]*m[3]*m[5];
+    i[15]=m[0]*m[5]*m[10]-m[0]*m[6]*m[9]-m[4]*m[1]*m[10]+m[4]*m[2]*m[9]+m[8]*m[1]*m[6]-m[8]*m[2]*m[5];
+    let det = m[0]*i[0]+m[1]*i[4]+m[2]*i[8]+m[3]*i[12];
+    if (!det) return i;
+    det = 1/det; for (let k=0;k<16;k++) i[k]*=det;
+    return i;
+  }
+
+  // Pickable wall registry for click-any-wall-to-paint & 3D Pin placement
+  let pickableWalls = [];
+  const WTEX_MAP = { drywall: TEX.FLAT, shiplap: TEX.SIDING, wood: TEX.LVP, brick: TEX.BRICK, stone: TEX.CONCRETE, tile: TEX.TILE };
+
+  class MeshBuilder {
+    constructor() {
+      // Stride = 14 floats: pos(3), norm(3), col(4), uv(2), texId(1), spec(1)
+      this.opaque = [];
+      this.transparent = [];
+      this.objGroups = {};
+      this.curGroup = 'House';
+      this.collectObj = false;
+    }
+    group(name) { this.curGroup = name; if (!this.objGroups[name]) this.objGroups[name] = []; }
+
+    pushTri(arr, p0, p1, p2, n, col, uv0, uv1, uv2, texId, spec) {
+      arr.push(
+        p0[0],p0[1],p0[2], n[0],n[1],n[2], col[0],col[1],col[2],col[3], uv0[0],uv0[1], texId, spec,
+        p1[0],p1[1],p1[2], n[0],n[1],n[2], col[0],col[1],col[2],col[3], uv1[0],uv1[1], texId, spec,
+        p2[0],p2[1],p2[2], n[0],n[1],n[2], col[0],col[1],col[2],col[3], uv2[0],uv2[1], texId, spec
+      );
+      if (col[3] >= 0.99 && this.collectObj) this.objGroups[this.curGroup].push(p0, p1, p2);
+    }
+
+    quad(p0, p1, p2, p3, col, texId = TEX.FLAT, uvScale = 0.16, spec = 0.08) {
+      const ux=p1[0]-p0[0], uy=p1[1]-p0[1], uz=p1[2]-p0[2];
+      const vx=p3[0]-p0[0], vy=p3[1]-p0[1], vz=p3[2]-p0[2];
+      let nx=uy*vz-uz*vy, ny=uz*vx-ux*vz, nz=ux*vy-uy*vx;
+      const nl=Math.hypot(nx,ny,nz)||1; nx/=nl; ny/=nl; nz/=nl;
+      const wL=Math.hypot(ux,uy,uz)*uvScale, hL=Math.hypot(vx,vy,vz)*uvScale;
+      const c = col.length===4 ? col : [col[0],col[1],col[2],1.0];
+      const arr = c[3]<0.99 ? this.transparent : this.opaque;
+      const n=[nx,ny,nz];
+      this.pushTri(arr,p0,p1,p2,n,c,[0,0],[wL,0],[wL,hL],texId,spec);
+      this.pushTri(arr,p0,p2,p3,n,c,[0,0],[wL,hL],[0,hL],texId,spec);
+    }
+
+    tri(p0, p1, p2, col, texId = TEX.FLAT, uvScale = 0.16, spec = 0.08) {
+      const ux=p1[0]-p0[0], uy=p1[1]-p0[1], uz=p1[2]-p0[2];
+      const vx=p2[0]-p0[0], vy=p2[1]-p0[1], vz=p2[2]-p0[2];
+      let nx=uy*vz-uz*vy, ny=uz*vx-ux*vz, nz=ux*vy-uy*vx;
+      const nl=Math.hypot(nx,ny,nz)||1; nx/=nl; ny/=nl; nz/=nl;
+      const c = col.length===4 ? col : [col[0],col[1],col[2],1.0];
+      const arr = c[3]<0.99 ? this.transparent : this.opaque;
+      this.pushTri(arr,p0,p1,p2,[nx,ny,nz],c,[0,0],[Math.hypot(ux,uy,uz)*uvScale,0],[0,Math.hypot(vx,vy,vz)*uvScale],texId,spec);
+    }
+
+    box(x0, y0, z0, x1, y1, z1, col, texId = TEX.FLAT, uvScale = 0.16, spec = 0.08) {
+      if (x1<x0) [x0,x1]=[x1,x0];
+      if (y1<y0) [y0,y1]=[y1,y0];
+      if (z1<z0) [z0,z1]=[z1,z0];
+      if (x1-x0<0.001 || y1-y0<0.001 || z1-z0<0.001) return;
+      this.quad([x0,y1,z1],[x1,y1,z1],[x1,y1,z0],[x0,y1,z0],col,texId,uvScale,spec);
+      this.quad([x0,y0,z0],[x1,y0,z0],[x1,y0,z1],[x0,y0,z1],col,texId,uvScale,spec);
+      this.quad([x0,y0,z1],[x1,y0,z1],[x1,y1,z1],[x0,y1,z1],col,texId,uvScale,spec);
+      this.quad([x1,y0,z0],[x0,y0,z0],[x0,y1,z0],[x1,y1,z0],col,texId,uvScale,spec);
+      this.quad([x1,y0,z1],[x1,y0,z0],[x1,y1,z0],[x1,y1,z1],col,texId,uvScale,spec);
+      this.quad([x0,y0,z0],[x0,y0,z1],[x0,y1,z1],[x0,y1,z0],col,texId,uvScale,spec);
+    }
+
+    rotBox(cx, y0, cz, w, h, d, rotDeg, col, texId = TEX.FLAT, uvScale = 0.16, spec = 0.08) {
+      const r = rotDeg * Math.PI / 180, cs = Math.cos(r), sn = Math.sin(r);
+      const hw = w/2, hd = d/2, y1 = y0 + h;
+      const pt = (lx, y, lz) => [cx + lx*cs - lz*sn, y, cz + lx*sn + lz*cs];
+      const b0=pt(-hw,y0,hd), b1=pt(hw,y0,hd), b2=pt(hw,y0,-hd), b3=pt(-hw,y0,-hd);
+      const t0=pt(-hw,y1,hd), t1=pt(hw,y1,hd), t2=pt(hw,y1,-hd), t3=pt(-hw,y1,-hd);
+      this.quad(t0,t1,t2,t3,col,texId,uvScale,spec);
+      this.quad(b3,b2,b1,b0,col,texId,uvScale,spec);
+      this.quad(b0,b1,t1,t0,col,texId,uvScale,spec);
+      this.quad(b2,b3,t3,t2,col,texId,uvScale,spec);
+      this.quad(b1,b2,t2,t1,col,texId,uvScale,spec);
+      this.quad(b3,b0,t0,t3,col,texId,uvScale,spec);
+    }
+
+    // Wall builder with per-wall click ID, custom paint/texture override, 4" baseboards, real openings!
+    wall(x1, z1, x2, z2, y0, fullH, thick, openings, colIn, colOut, texOut = TEX.FLAT, isExterior = false, flipOut = false, meta = null) {
+      const dx = x2 - x1, dz = z2 - z1;
+      const len = Math.hypot(dx, dz);
+      if (len < 0.05) return;
+      const ux = dx / len, uz = dz / len;
+      const nx = -uz, nz = ux;
+      const outSign = flipOut ? -1 : 1;
+      const ht = thick / 2;
+
+      let maxH = fullH;
+      if (state.wallMode === 'cutaway' && !state.showRoof) maxH = Math.min(fullH, 4.1);
+      else if (state.wallMode === 'low' && !state.showRoof) maxH = Math.min(fullH, 1.4);
+
+      // Apply per-wall custom paint / accent texture if user clicked & painted this wall!
+      let effColIn = colIn;
+      let effTexIn = TEX.FLAT;
+      let effUvIn  = 0.18;
+      if (meta && meta.id) {
+        if (!this.collectObj) {
+          pickableWalls.push({
+            id: meta.id, label: meta.label, floor: meta.floor || 'main',
+            x1, z1, x2, z2, y0, y1: y0 + maxH, thick: thick + 0.15, isExterior
+          });
+        }
+        const ov = state.wallOverrides[meta.id];
+        if (ov) {
+          if (ov.color) effColIn = hexToRgb(ov.color);
+          if (ov.tex && WTEX_MAP[ov.tex] !== undefined) {
+            effTexIn = WTEX_MAP[ov.tex];
+            effUvIn = ov.tex === 'tile' ? 0.36 : 0.22;
+          }
+        }
+      }
+      const isSelected = meta && meta.id && meta.id === state.selectedWallId;
+      if (isSelected) {
+        // Subtle blue selection highlight cap on top of selected wall
+        this.box(
+          Math.min(x1, x2) - ht, y0 + maxH, Math.min(z1, z2) - ht,
+          Math.max(x1, x2) + ht, y0 + maxH + 0.12, Math.max(z1, z2) + ht,
+          [0.20, 0.56, 0.96]
+        );
+      }
+
+      const trimCol = [0.96, 0.95, 0.92, 1.0];
+      const frameCol = [0.15, 0.16, 0.18, 1.0];
+      const doorCol  = [0.94, 0.93, 0.90, 1.0];
+      const glassCol = [0.62, 0.81, 0.92, 0.34];
+      const hasBaseboard = !isExterior || (y0 >= -0.1);
+
+      const ops = (openings || []).slice().sort((a, b) => a.pos - b.pos);
+      const addSeg = (s0, s1, sy0, sy1, addBase = false) => {
+        if (s1 - s0 < 0.02 || sy1 - sy0 < 0.02) return;
+        const ax = x1 + ux * s0, az = z1 + uz * s0;
+        const bx = x1 + ux * s1, bz = z1 + uz * s1;
+        const pA0=[ax+nx*ht,sy0,az+nz*ht], pA1=[ax+nx*ht,sy1,az+nz*ht];
+        const pB0=[bx+nx*ht,sy0,bz+nz*ht], pB1=[bx+nx*ht,sy1,bz+nz*ht];
+        const qA0=[ax-nx*ht,sy0,az-nz*ht], qA1=[ax-nx*ht,sy1,az-nz*ht];
+        const qB0=[bx-nx*ht,sy0,bz-nz*ht], qB1=[bx-nx*ht,sy1,bz-nz*ht];
+
+        const cOut = colOut || effColIn;
+        const cCap = tintRgb(effColIn, 0.85);
+        const colPlus  = flipOut ? effColIn : cOut;
+        const texPlus  = (isExterior && !flipOut) ? texOut : effTexIn;
+        const uvPlus   = (isExterior && !flipOut) ? 0.14 : effUvIn;
+        const colMinus = flipOut ? cOut : effColIn;
+        const texMinus = (isExterior && flipOut) ? texOut : effTexIn;
+        const uvMinus  = (isExterior && flipOut) ? 0.14 : effUvIn;
+
+        this.quad(pB0, pA0, pA1, pB1, colPlus, texPlus, uvPlus, 0.06);
+        this.quad(qA0, qB0, qB1, qA1, colMinus, texMinus, uvMinus, 0.06);
+        this.quad(qA1, qB1, pB1, pA1, cCap, TEX.FLAT, 0.16, 0.05);
+        this.quad(pA0, qA0, qA1, pA1, cCap, TEX.FLAT, 0.16, 0.05);
+        this.quad(qB0, pB0, pB1, qB1, cCap, TEX.FLAT, 0.16, 0.05);
+
+        // 4" Flat Baseboard along interior faces (Standard Features List!)
+        if (addBase && hasBaseboard && y0 >= 0 && sy0 <= y0 + 0.05 && sy1 > y0 + 0.4) {
+          const bH = 0.36, bT = 0.05;
+          const mx = (ax + bx) / 2, mz = (az + bz) / 2, segL = s1 - s0;
+          const ang = -Math.atan2(dz, dx) * 180 / Math.PI;
+          if (!isExterior || flipOut) {
+            this.rotBox(mx + nx * (ht + bT*0.4), y0, mz + nz * (ht + bT*0.4), segL, bH, bT, ang, trimCol, TEX.FLAT, 0.2, 0.12);
+          }
+          if (!isExterior || !flipOut) {
+            this.rotBox(mx - nx * (ht + bT*0.4), y0, mz - nz * (ht + bT*0.4), segL, bH, bT, ang, trimCol, TEX.FLAT, 0.2, 0.12);
+          }
+        }
+      };
+
+      let cur = 0;
+      for (const op of ops) {
+        const s0 = Math.max(cur, op.pos - op.w / 2);
+        const s1 = Math.min(len, op.pos + op.w / 2);
+        if (s0 > cur + 0.02) addSeg(cur, s0, y0, y0 + maxH, true);
+
+        const sill = op.sill || 0, oh = op.h || 6.8;
+        const oy0 = y0 + sill, oy1 = Math.min(y0 + maxH, y0 + sill + oh);
+
+        if (sill > 0.05 && y0 + Math.min(sill, maxH) > y0) addSeg(s0, s1, y0, y0 + Math.min(sill, maxH), true);
+        if (y0 + sill + oh < y0 + maxH - 0.02) addSeg(s0, s1, y0 + sill + oh, y0 + maxH, false);
+
+        if (oy1 > oy0 + 0.1) {
+          const mx = x1 + ux * ((s0 + s1) / 2), mz = z1 + uz * ((s0 + s1) / 2);
+          const ow = s1 - s0, visH = oy1 - oy0;
+          const angle = Math.atan2(dz, dx) * 180 / Math.PI;
+
+          if (op.type === 'window') {
+            this.rotBox(mx, oy0, mz, ow, 0.14, thick + 0.06, -angle, frameCol, TEX.FLAT, 0.2, 0.25);
+            if (oy1 >= y0 + sill + oh - 0.05) {
+              this.rotBox(mx, oy1 - 0.14, mz, ow, 0.14, thick + 0.06, -angle, frameCol, TEX.FLAT, 0.2, 0.25);
+              if (isExterior) {
+                this.rotBox(mx + nx*outSign*(ht+0.05), oy1, mz + nz*outSign*(ht+0.05), ow + 0.45, 0.34, 0.12, -angle, trimCol);
+              }
+            }
+            this.rotBox(x1 + ux*(s0+0.07), oy0, z1 + uz*(s0+0.07), 0.14, visH, thick + 0.06, -angle, frameCol);
+            this.rotBox(x1 + ux*(s1-0.07), oy0, z1 + uz*(s1-0.07), 0.14, visH, thick + 0.06, -angle, frameCol);
+            if (ow > 3.2) this.rotBox(mx, oy0, mz, 0.10, visH, 0.14, -angle, frameCol);
+            if (visH > 2.2) this.rotBox(mx, oy0 + visH * 0.52, mz, ow - 0.2, 0.08, 0.10, -angle, frameCol);
+            this.rotBox(mx, oy0 + 0.12, mz, ow - 0.2, visH - 0.22, 0.06, -angle, glassCol, TEX.FLAT, 0.2, 0.85);
+          } else if (op.type === 'door' || op.type === 'extdoor') {
+            this.rotBox(x1 + ux*(s0+0.06), oy0, z1 + uz*(s0+0.06), 0.14, visH, thick + 0.10, -angle, trimCol);
+            this.rotBox(x1 + ux*(s1-0.06), oy0, z1 + uz*(s1-0.06), 0.14, visH, thick + 0.10, -angle, trimCol);
+            const dc = op.type === 'extdoor' ? [0.21, 0.23, 0.26, 1.0] : doorCol;
+            const swingDeg = (op.swing || 1) * 28;
+            const hx = x1 + ux*(s0+0.1), hz = z1 + uz*(s0+0.1);
+            const rad = (-angle + swingDeg) * Math.PI / 180;
+            const leafW = ow - 0.2;
+            const lcx = hx + Math.cos(rad) * (leafW/2), lcz = hz - Math.sin(rad) * (leafW/2);
+            this.rotBox(lcx, oy0 + 0.04, lcz, leafW, visH - 0.06, 0.14, -angle + swingDeg, dc, TEX.FLAT, 0.2, 0.18);
+            if (op.type === 'extdoor') {
+              this.rotBox(lcx, oy0 + 1.0, lcz, leafW * 0.62, Math.max(0.2, visH - 1.7), 0.16, -angle + swingDeg, glassCol, TEX.FLAT, 0.2, 0.85);
+            }
+          } else if (op.type === 'french') {
+            this.rotBox(x1 + ux*(s0+0.06), oy0, z1 + uz*(s0+0.06), 0.14, visH, thick + 0.10, -angle, trimCol);
+            this.rotBox(x1 + ux*(s1-0.06), oy0, z1 + uz*(s1-0.06), 0.14, visH, thick + 0.10, -angle, trimCol);
+            const leafW = (ow - 0.24) / 2;
+            for (const side of [-1, 1]) {
+              const hx = side < 0 ? x1 + ux*(s0+0.1) : x1 + ux*(s1-0.1);
+              const hz = side < 0 ? z1 + uz*(s0+0.1) : z1 + uz*(s1-0.1);
+              const sAng = -angle + (side < 0 ? -38 : 38);
+              const rad = sAng * Math.PI / 180, dir = side < 0 ? 1 : -1;
+              const lcx = hx + dir * Math.cos(rad) * (leafW/2), lcz = hz - dir * Math.sin(rad) * (leafW/2);
+              this.rotBox(lcx, oy0 + 0.04, lcz, leafW, visH - 0.08, 0.12, sAng, frameCol, TEX.FLAT, 0.2, 0.25);
+              this.rotBox(lcx, oy0 + 0.55, lcz, leafW - 0.36, Math.max(0.2, visH - 1.05), 0.14, sAng, glassCol, TEX.FLAT, 0.2, 0.85);
+            }
+          } else if (op.type === 'garage') {
+            this.rotBox(mx, oy0, mz, ow, visH, 0.22, -angle, [0.90, 0.89, 0.86, 1.0], TEX.SIDING, 0.25, 0.18);
+            if (visH > 6.2) this.rotBox(mx, oy0 + visH - 1.4, mz, ow - 0.8, 0.9, 0.25, -angle, [0.22, 0.26, 0.30, 1.0], TEX.FLAT, 0.2, 0.7);
+          } else if (op.type === 'arch' && state.options.archedHallway && oy1 >= y0 + oh - 0.2) {
+            const corner = Math.min(0.85, ow * 0.22);
+            this.rotBox(x1 + ux*(s0+corner*0.4), oy1 - corner*0.55, z1 + uz*(s0+corner*0.4), corner*0.8, corner*0.55, thick, -angle, effColIn);
+            this.rotBox(x1 + ux*(s1-corner*0.4), oy1 - corner*0.55, z1 + uz*(s1-corner*0.4), corner*0.8, corner*0.55, thick, -angle, effColIn);
+          }
+        }
+        cur = Math.max(cur, s1);
+      }
+      if (cur < len - 0.02) addSeg(cur, len, y0, y0 + maxH, true);
+    }
+
+    // Helper: Shaker cabinet block with recessed door trim & matte black pulls!
+    shakerCab(x0, y0, z0, x1, y1, z1, col, faceAxis) {
+      this.box(x0, y0, z0, x1, y1, z1, col, TEX.FLAT, 0.2, 0.16);
+      const dark = [0.14, 0.15, 0.17];
+      const trim = tintRgb(col, 0.84);
+      const h = y1 - y0;
+      if (faceAxis === '+x' || faceAxis === '-x') {
+        const fx = faceAxis === '+x' ? x1 + 0.02 : x0 - 0.02;
+        const doors = Math.max(1, Math.round((z1 - z0) / 1.8));
+        const dw = (z1 - z0) / doors;
+        for (let i = 0; i < doors; i++) {
+          const dz0 = z0 + i * dw + 0.08, dz1 = z0 + (i + 1) * dw - 0.08;
+          this.box(fx - 0.02, y0 + 0.32, dz0, fx + 0.02, y1 - 0.12, dz1, trim, TEX.FLAT, 0.2, 0.14);
+          // Matte black bar pull
+          const pz = dz0 + (dz1 - dz0) * 0.18;
+          this.box(fx - 0.06, y1 - 0.65, pz, fx + 0.06, y1 - 0.22, pz + 0.05, dark, TEX.FLAT, 0.2, 0.45);
+        }
+      } else {
+        const fz = faceAxis === '+z' ? z1 + 0.02 : z0 - 0.02;
+        const doors = Math.max(1, Math.round((x1 - x0) / 1.8));
+        const dw = (x1 - x0) / doors;
+        for (let i = 0; i < doors; i++) {
+          const dx0 = x0 + i * dw + 0.08, dx1 = x0 + (i + 1) * dw - 0.08;
+          this.box(dx0, y0 + 0.32, fz - 0.02, dx1, y1 - 0.12, fz + 0.02, trim, TEX.FLAT, 0.2, 0.14);
+          const px = dx0 + (dx1 - dx0) * 0.18;
+          this.box(px, y1 - 0.65, fz - 0.06, px + 0.05, y1 - 0.22, fz + 0.06, dark, TEX.FLAT, 0.2, 0.45);
+        }
+      }
+    }
+  }
+
+  // =========================================================================
+  // 4. COMPLETE KIMBER ELEVATION C 3D ARCHITECTURAL SCENE
+  // =========================================================================
+  function buildHouseMesh(collectObj = false) {
+    if (!collectObj) pickableWalls = [];
+    const mb = new MeshBuilder();
+    mb.collectObj = collectObj;
+
+    const wallIn  = hexToRgb(state.finishes.wallPaint);
+    const lvpCol  = hexToRgb(state.finishes.lvpWood);
+    const crpCol  = hexToRgb(state.finishes.carpet);
+    const cabCol  = hexToRgb(state.finishes.cabinets);
+    const islCol  = hexToRgb(state.finishes.islandCabinets);
+    const cntCol  = hexToRgb(state.finishes.countertop);
+    const sidCol  = hexToRgb(state.finishes.exteriorSiding);
+    const brkCol  = hexToRgb(state.finishes.exteriorBrick);
+    const concCol = [0.70, 0.69, 0.67];
+    const concWall= [0.62, 0.61, 0.59];
+    const tileCol = [0.92, 0.91, 0.89];
+    const trimCol = [0.96, 0.95, 0.92];
+    const roofCol = [0.27, 0.27, 0.29];
+    const darkMet = [0.14, 0.15, 0.18];
+    const steelCol= [0.78, 0.80, 0.82];
+    const glassCol= [0.62, 0.81, 0.92, 0.34];
+    const mirrorCol=[0.80, 0.88, 0.94];
+    const ghostCol= [0.35, 0.65, 0.95, 0.28];
+
+    const showBsmt = state.level === 'all' || state.level === 'basement';
+    const showMain = state.level === 'all' || state.level === 'main';
+    const showSec  = state.level === 'all' || state.level === 'second';
+
+    // A. SITE / 55x100 DAYBREAK LOT + LANDSCAPING
+    if (state.showSite && state.level !== 'basement') {
+      mb.group('SiteLot');
+      const gy = -0.55;
+      mb.box(-6.0, gy - 0.35, -11.0, 51.0, gy, 93.0, [0.46, 0.60, 0.37], TEX.CARPET, 0.08, 0.03);
+      mb.box(-6.0, gy - 0.1, 86.5, 51.0, gy + 0.04, 91.5, [0.81, 0.80, 0.77], TEX.CONCRETE, 0.12, 0.08);
+      mb.box(31.2, gy - 0.1, 77.8, 35.8, gy + 0.05, 86.6, [0.81, 0.80, 0.77], TEX.CONCRETE, 0.14, 0.08);
+      mb.box(13.2, gy - 0.1, -11.0, 45.2, gy + 0.06, 0.2, [0.74, 0.73, 0.71], TEX.CONCRETE, 0.10, 0.08);
+      mb.box(4.5, gy - 0.05, 79.8, 26.2, gy + 0.08, 83.6, [0.42, 0.31, 0.23], TEX.CARPET, 0.25, 0.03);
+      mb.box(26.2, gy - 0.05, 77.8, 41.5, gy + 0.08, 80.6, [0.42, 0.31, 0.23], TEX.CARPET, 0.25, 0.03);
+      // Ornamental landscaping shrubs along front bed (Kimber C exterior!)
+      for (const [sx, sz, sr, sh] of [[7.0,81.4,1.3,1.5],[17.8,81.2,1.1,2.2],[24.6,81.3,1.2,1.6],[28.8,79.2,1.1,1.3],[38.5,79.2,1.3,1.5]]) {
+        mb.box(sx-sr, gy+0.08, sz-sr, sx+sr, gy+0.08+sh, sz+sr, [0.35, 0.50, 0.31], TEX.CARPET, 0.35, 0.04);
+      }
+      mb.box(23.2, gy - 0.05, 29.8, 41.2, gy + 0.03, 43.2, [0.48, 0.62, 0.39], TEX.CARPET, 0.10, 0.03);
+      if (state.options.courtyardPadFirepit) {
+        mb.box(28.5, gy, 30.8, 40.5, gy + 0.14, 42.8, [0.80, 0.79, 0.76], TEX.CONCRETE, 0.14, 0.10);
+        mb.box(33.2, gy + 0.14, 35.5, 35.8, gy + 1.45, 38.1, [0.42, 0.41, 0.40], TEX.CONCRETE, 0.3, 0.12);
+        mb.box(33.6, gy + 1.45, 35.9, 35.4, gy + 1.62, 37.7, [0.98, 0.50, 0.14], TEX.FLAT, 0.2, 0.1);
+      }
+      mb.box(-4.8, gy, -4.0, -4.5, gy + 5.2, 78.0, [0.76, 0.71, 0.63], TEX.SIDING, 0.2, 0.05);
+      mb.box(46.8, gy, 24.0, 47.1, gy + 5.2, 78.0, [0.76, 0.71, 0.63], TEX.SIDING, 0.2, 0.05);
+    }
+
+    // B. UNFINISHED 9'-0" BASEMENT + GARAGE-SIDE EXTERIOR ENTRANCE
+    if (showBsmt) {
+      mb.group('Basement9ft');
+      const y = Y_BSMT, h = H_BSMT;
+      mb.box(0.0, y-0.45, 7.2, 13.4, y, 23.0, concCol, TEX.CONCRETE, 0.10, 0.08);
+      mb.box(0.0, y-0.45, 22.8, 23.2, y, 50.8, concCol, TEX.CONCRETE, 0.10, 0.08);
+      mb.box(23.0, y-0.45, 22.8, 41.0, y, 29.8, concCol, TEX.CONCRETE, 0.10, 0.08);
+      mb.box(0.0, y-0.45, 50.6, 41.0, y, 69.0, concCol, TEX.CONCRETE, 0.10, 0.08);
+      mb.box(0.0, y-0.45, 68.8, 25.8, y, 78.0, concCol, TEX.CONCRETE, 0.10, 0.08);
+      mb.box(5.8, y-0.45, 77.8, 25.8, y, 80.0, concCol, TEX.CONCRETE, 0.10, 0.08);
+
+      if (state.level === 'basement') {
+        const unexCol = [0.42, 0.41, 0.40];
+        mb.box(13.4, y, 0.0, 44.8, y+2.2, 22.8, unexCol, TEX.CONCRETE, 0.08);
+        mb.box(23.2, y, 43.0, 41.0, y+2.2, 50.8, unexCol, TEX.CONCRETE, 0.08);
+        mb.box(25.8, y, 69.0, 41.0, y+2.2, 77.8, unexCol, TEX.CONCRETE, 0.08);
+      }
+
+      mb.wall(0.35, 7.4, 13.4, 7.4, y, h, 0.7, [{ pos: 6.8, w: 4.0, sill: 4.8, h: 3.4, type: 'window' }], concWall, concWall, TEX.CONCRETE, true, true, { id:'W-BSMT-N', label:'Basement North Wall', floor:'basement' });
+      mb.wall(13.4, 7.4, 13.4, 22.8, y, h, 0.7, [], concWall, concWall, TEX.CONCRETE, true, true, { id:'W-BSMT-NE', label:'Basement Garage Wall (North)', floor:'basement' });
+      mb.wall(13.4, 22.8, 40.8, 22.8, y, h, 0.7, [], concWall, concWall, TEX.CONCRETE, true, true, { id:'W-BSMT-GAR', label:'Basement Storage / Garage Wall', floor:'basement' });
+      mb.wall(40.8, 22.8, 40.8, 29.8, y, h, 0.7, [], concWall, concWall, TEX.CONCRETE, true, true, { id:'W-BSMT-STG-E', label:'Basement Storage East Wall', floor:'basement' });
+      mb.wall(23.0, 29.8, 40.8, 29.8, y, h, 0.7, [], concWall, concWall, TEX.CONCRETE, true, false, { id:'W-BSMT-STG-S', label:'Basement Storage South Wall', floor:'basement' });
+
+      const bsmtEntryOps = state.options.garageSideBsmtEntry
+        ? [{ pos: 2.6, w: 3.2, sill: 0.0, h: 6.8, type: 'extdoor', swing: -1 }]
+        : [{ pos: 5.5, w: 4.0, sill: 4.8, h: 3.4, type: 'window' }];
+      mb.wall(23.0, 29.8, 23.0, 50.8, y, h, 0.7, bsmtEntryOps, concWall, concWall, TEX.CONCRETE, true, true, { id:'W-BSMT-ENTRY', label:'Basement Garage-Side Entry Wall', floor:'basement' });
+      mb.wall(23.0, 50.8, 40.8, 50.8, y, h, 0.7, [], concWall, concWall, TEX.CONCRETE, true, true, { id:'W-BSMT-PATIO', label:'Basement Patio Wall', floor:'basement' });
+      mb.wall(40.8, 50.8, 40.8, 68.8, y, h, 0.7, [{ pos: 12.5, w: 4.0, sill: 4.8, h: 3.4, type: 'window' }], concWall, concWall, TEX.CONCRETE, true, true, { id:'W-BSMT-E', label:'Basement East Wall', floor:'basement' });
+      mb.wall(25.8, 68.8, 40.8, 68.8, y, h, 0.7, [], concWall, concWall, TEX.CONCRETE, true, false, { id:'W-BSMT-SE', label:'Basement South-East Wall', floor:'basement' });
+      mb.wall(25.8, 68.8, 25.8, 79.8, y, h, 0.7, [], concWall, concWall, TEX.CONCRETE, true, true, { id:'W-BSMT-FOY', label:'Basement Front-Right Wall', floor:'basement' });
+      mb.wall(5.8, 79.8, 25.8, 79.8, y, h, 0.7, [], concWall, concWall, TEX.CONCRETE, true, false, { id:'W-BSMT-S', label:'Basement Front Wall', floor:'basement' });
+      mb.wall(5.8, 77.8, 5.8, 79.8, y, h, 0.7, [], concWall, concWall, TEX.CONCRETE, true, false);
+      mb.wall(0.35, 77.8, 5.8, 77.8, y, h, 0.7, [], concWall, concWall, TEX.CONCRETE, true, false);
+      mb.wall(0.35, 7.4, 0.35, 77.8, y, h, 0.7, [
+        { pos: 25.5, w: 4.0, sill: 4.8, h: 3.4, type: 'window' },
+        { pos: 57.0, w: 4.0, sill: 4.8, h: 3.4, type: 'window' }
+      ], concWall, concWall, TEX.CONCRETE, true, false, { id:'W-BSMT-W', label:'Basement West Wall', floor:'basement' });
+
+      if (state.options.garageSideBsmtEntry) {
+        const sx0 = 23.35, sx1 = 27.3;
+        const cheekTop = (state.level === 'basement' && state.wallMode !== 'full') ? (y + 4.3) : -0.35;
+        mb.box(sx0, y - 0.35, 30.0, sx1, y, 34.4, concCol, TEX.CONCRETE, 0.14);
+        mb.box(sx1 - 0.45, y, 30.0, sx1, cheekTop, 42.6, concWall, TEX.CONCRETE, 0.14);
+        mb.box(sx0, y, 29.9, sx1, cheekTop, 30.35, concWall, TEX.CONCRETE, 0.14);
+        const steps = 13, rise = (0 - 0.55 - y) / steps, run = (42.2 - 34.4) / steps;
+        for (let i = 0; i < steps; i++) {
+          mb.box(sx0, y, 34.4 + i*run, sx1 - 0.45, y + (i+1)*rise, 34.4 + (i+1)*run + 0.02, concCol, TEX.CONCRETE, 0.2);
+        }
+        if (state.wallMode === 'full' || state.level !== 'basement') {
+          mb.box(sx1-0.3, -0.35, 30.1, sx1-0.15, 2.8, 30.25, darkMet, TEX.FLAT, 0.2, 0.35);
+          mb.box(sx1-0.3, -0.35, 36.2, sx1-0.15, 2.8, 36.35, darkMet, TEX.FLAT, 0.2, 0.35);
+          mb.box(sx1-0.3, -0.35, 42.3, sx1-0.15, 2.8, 42.45, darkMet, TEX.FLAT, 0.2, 0.35);
+          mb.box(sx1-0.3, 2.65, 30.1, sx1-0.15, 2.8, 42.45, darkMet, TEX.FLAT, 0.2, 0.35);
+        }
+      }
+
+      for (const [px, pz] of [[13.2,30.0],[13.2,46.8],[13.2,60.0],[25.8,59.5],[18.2,68.8]]) {
+        mb.box(px-0.22, y, pz-0.22, px+0.22, y+h-0.6, pz+0.22, [0.32,0.34,0.36], TEX.FLAT, 0.2, 0.35);
+      }
+      if (state.wallMode === 'full') {
+        mb.box(12.9, y+h-0.75, 22.8, 13.5, y+h, 69.0, [0.30,0.32,0.35], TEX.FLAT, 0.2, 0.3);
+        mb.box(0.5, y+h-0.75, 50.5, 40.5, y+h, 51.1, [0.30,0.32,0.35], TEX.FLAT, 0.2, 0.3);
+      }
+      mb.box(1.0, y, 43.2, 3.0, y+4.8, 45.2, [0.58,0.60,0.63], TEX.FLAT, 0.2, 0.25);
+      mb.box(1.2, y+4.8, 43.4, 2.8, y+h-0.2, 45.0, steelCol, TEX.FLAT, 0.2, 0.5);
+      mb.box(1.0, y, 40.6, 2.6, y+4.6, 42.4, [0.58,0.60,0.63], TEX.FLAT, 0.2, 0.25);
+      mb.box(1.1, y+3.5, 38.4, 2.2, y+6.2, 39.8, [0.88,0.89,0.91], TEX.FLAT, 0.2, 0.4);
+
+      const bSteps = 16, bRise = (Y_MAIN - y) / bSteps, bRun = 14.0 / bSteps;
+      for (let i = 0; i < bSteps; i++) {
+        mb.box(3.6 + i*bRun, y + (i+1)*bRise - 0.2, 47.1, 3.6 + (i+1)*bRun + 0.08, y + (i+1)*bRise, 50.4, [0.76,0.64,0.48], TEX.LVP, 0.2, 0.14);
+      }
+      mb.wall(3.0, 46.9, 18.0, 46.9, y, h, 0.35, [], [0.78,0.67,0.52]);
+      mb.wall(3.0, 50.6, 18.0, 50.6, y, h, 0.35, [], [0.78,0.67,0.52]);
+
+      if (state.options.ghostFutureBasement) {
+        const gh = Math.min(h, state.wallMode === 'full' ? 8.5 : 4.0);
+        mb.box(0.7, y, 17.5, 13.0, y+gh, 17.8, ghostCol);
+        mb.box(0.7, y, 22.8, 13.0, y+gh, 23.1, ghostCol);
+        mb.box(13.0, y, 23.0, 13.3, y+gh, 37.8, ghostCol);
+        mb.box(0.7, y, 37.8, 13.3, y+gh, 38.1, ghostCol);
+        mb.box(25.6, y, 50.8, 25.9, y+gh, 68.8, ghostCol);
+        mb.box(25.6, y, 58.0, 40.5, y+gh, 58.3, ghostCol);
+        mb.box(22.0, y, 57.0, 24.8, y+3.0, 64.5, ghostCol);
+      }
+    }
+
+    // C. MAIN FLOOR (9'-0" CEILING, 18'-1" 2-STORY GREAT ROOM, SHAKER MILLWORK)
+    if (showMain) {
+      mb.group('MainFloor');
+      const y = Y_MAIN, h = H_MAIN;
+      const colH = (state.wallMode === 'full' || state.showRoof) ? h : (state.wallMode === 'cutaway' ? 4.1 : 1.4);
+
+      mb.box(0.0, y-0.95, 7.2, 13.4, y-0.02, 23.0, [0.82,0.80,0.77]);
+      mb.box(0.0, y-0.95, 22.8, 23.2, y-0.02, 47.0, [0.82,0.80,0.77]);
+      mb.box(0.0, y-0.95, 47.0, 3.2, y-0.02, 50.6, [0.82,0.80,0.77]);
+      mb.box(17.8, y-0.95, 47.0, 23.2, y-0.02, 50.6, [0.82,0.80,0.77]);
+      mb.box(23.0, y-0.95, 22.8, 41.0, y-0.02, 29.8, [0.82,0.80,0.77]);
+      mb.box(0.0, y-0.95, 50.6, 41.0, y-0.02, 69.0, [0.82,0.80,0.77]);
+      mb.box(0.0, y-0.95, 68.8, 25.8, y-0.02, 78.0, [0.82,0.80,0.77]);
+      mb.box(5.8, y-0.95, 77.8, 25.8, y-0.02, 80.0, [0.82,0.80,0.77]);
+
+      const fy = y + 0.015;
+      mb.box(0.5, y-0.02, 50.6, 40.8, fy, 68.8, lvpCol, TEX.LVP, 0.22, 0.24);
+      mb.box(0.5, y-0.02, 68.8, 5.8, fy, 77.7, lvpCol, TEX.LVP, 0.22, 0.24);
+      mb.box(18.2, y-0.02, 68.8, 25.8, fy, 79.8, lvpCol, TEX.LVP, 0.22, 0.24);
+      mb.box(18.0, y-0.02, 23.0, 23.0, fy, 50.8, lvpCol, TEX.LVP, 0.22, 0.24);
+      mb.box(12.4, y-0.02, 41.2, 18.0, fy, 46.8, lvpCol, TEX.LVP, 0.22, 0.24);
+      mb.box(23.0, y-0.02, 23.0, 40.8, fy, 29.6, lvpCol, TEX.LVP, 0.22, 0.24);
+      mb.box(0.5, y-0.02, 23.0, 18.0, fy, 37.8, crpCol, TEX.CARPET, 0.22, 0.03);
+      mb.box(0.5, y-0.02, 38.0, 12.4, fy, 46.8, crpCol, TEX.CARPET, 0.22, 0.03);
+      mb.box(5.9, y-0.02, 68.8, 18.2, fy, 79.8, crpCol, TEX.CARPET, 0.22, 0.03);
+      mb.box(0.5, y-0.02, 7.4, 13.2, fy, 22.8, tileCol, TEX.TILE, 0.35, 0.26);
+
+      const gy = y - 0.65;
+      mb.box(13.4, gy-0.35, 0.0, 44.8, gy, 22.8, concCol, TEX.CONCRETE, 0.12, 0.08);
+      mb.box(23.6, gy, 21.3, 26.8, gy+0.32, 22.6, concCol, TEX.CONCRETE, 0.2);
+      mb.box(23.6, gy+0.32, 21.9, 26.8, y-0.02, 22.6, concCol, TEX.CONCRETE, 0.2);
+
+      // Covered Patio + Porch
+      mb.box(23.0, y-0.55, 43.0, 41.0, y-0.04, 50.8, [0.80,0.79,0.76], TEX.CONCRETE, 0.14, 0.08);
+      mb.box(40.1, y-0.04, 43.1, 40.9, y+colH, 43.9, trimCol);
+      if (state.wallMode === 'full' || state.showRoof) mb.box(23.2, y+h-0.7, 43.1, 40.9, y+h, 43.9, trimCol);
+
+      mb.box(25.8, y-0.55, 68.8, 41.0, y-0.04, 77.8, [0.81,0.80,0.77], TEX.CONCRETE, 0.14, 0.08);
+      mb.box(31.2, y-0.55, 77.8, 35.8, y-0.28, 78.9, [0.81,0.80,0.77], TEX.CONCRETE, 0.18, 0.08);
+      for (const cx of [26.3, 33.4, 40.4]) {
+        mb.box(cx-0.32, y-0.04, 77.0, cx+0.32, y+colH, 77.64, trimCol);
+        if (state.wallMode === 'full' || state.showRoof) mb.box(cx-1.1, y+h-1.4, 77.15, cx+1.1, y+h-0.9, 77.5, trimCol);
+      }
+      if (state.wallMode === 'full' || state.showRoof) mb.box(25.8, y+h-0.9, 77.0, 41.0, y+h, 77.7, trimCol);
+
+      // Main Floor Exterior Walls (Every major room wall has its own paintable ID!)
+      mb.wall(0.25, 7.4, 0.25, 22.8, y, h, 0.55, [], wallIn, sidCol, TEX.SIDING, true, false, { id:'W-OBATH-W', label:"Owner's Bath West Wall", floor:'main' });
+      mb.wall(0.25, 22.8, 0.25, 37.9, y, h, 0.55, [
+        { pos: 5.1, w: 3.4, sill: 2.5, h: 5.0, type: 'window' },
+        { pos: 10.1, w: 3.4, sill: 2.5, h: 5.0, type: 'window' },
+      ], wallIn, sidCol, TEX.SIDING, true, false, { id:'W-OWNER-HEAD', label:"Owner's Suite Headboard Wall", floor:'main' });
+      mb.wall(0.25, 37.9, 0.25, 50.8, y, h, 0.55, [], wallIn, sidCol, TEX.SIDING, true, false, { id:'W-WIC-W', label:"Owner's WIC West Wall", floor:'main' });
+      mb.wall(0.25, 50.8, 0.25, 77.8, y, h, 0.55, [
+        { pos: 4.6, w: 3.4, sill: 3.4, h: 4.0, type: 'window' },
+        { pos: 14.1, w: 3.4, sill: 3.4, h: 4.0, type: 'window' },
+      ], wallIn, sidCol, TEX.SIDING, true, false, { id:'W-KITCH-W', label:'Kitchen Range Wall', floor:'main' });
+
+      mb.wall(0.25, 7.4, 13.4, 7.4, y, h, 0.55, [{ pos: 8.5, w: 3.8, sill: 4.6, h: 2.8, type: 'window' }], wallIn, sidCol, TEX.SIDING, true, true, { id:'W-OBATH-N', label:"Owner's Bath Tub/Shower Wall", floor:'main' });
+      mb.wall(13.4, 0.25, 13.4, 22.8, y-0.65, h+0.65, 0.55, [], [0.88,0.87,0.85], sidCol, TEX.SIDING, true, false);
+      mb.wall(13.4, 0.25, 44.8, 0.25, y-0.65, h+0.65, 0.55, [
+        { pos: 10.0, w: 16.0, sill: 0.0, h: 8.0, type: 'garage' },
+        { pos: 25.0, w: 9.0,  sill: 0.0, h: 8.0, type: 'garage' },
+      ], [0.88,0.87,0.85], sidCol, TEX.SIDING, true, true);
+      mb.wall(44.8, 0.25, 44.8, 22.8, y-0.65, h+0.65, 0.55, [{ pos: 16.5, w: 3.0, sill: 0.0, h: 6.8, type: 'door', swing: -1 }], [0.88,0.87,0.85], sidCol, TEX.SIDING, true, true);
+      mb.wall(40.8, 22.8, 44.8, 22.8, y-0.65, h+0.65, 0.55, [], [0.88,0.87,0.85], sidCol, TEX.SIDING, true, false);
+      mb.wall(13.4, 22.8, 40.8, 22.8, y, h, 0.55, [{ pos: 11.8, w: 3.0, sill: 0.0, h: 6.8, type: 'door', swing: 1 }], wallIn, [0.88,0.87,0.85], TEX.FLAT, false, false, { id:'W-MUD-N', label:'Mudroom & Laundry Back Wall', floor:'main' });
+
+      mb.wall(40.8, 22.8, 40.8, 29.8, y, h, 0.55, [], wallIn, sidCol, TEX.SIDING, true, true, { id:'W-LAUN-E', label:'Laundry East Wall', floor:'main' });
+      mb.wall(23.0, 29.8, 40.8, 29.8, y, h, 0.55, [
+        { pos: 3.8, w: 3.2, sill: 2.6, h: 4.8, type: 'window' },
+        { pos: 12.2, w: 4.0, sill: 2.6, h: 4.8, type: 'window' },
+      ], wallIn, sidCol, TEX.SIDING, true, false, { id:'W-MUD-S', label:'Mudroom & Laundry Courtyard Wall', floor:'main' });
+      mb.wall(23.0, 29.8, 23.0, 50.8, y, h, 0.55, [
+        { pos: 4.5, w: 3.2, sill: 2.2, h: 5.5, type: 'window' },
+        { pos: 10.5, w: 3.2, sill: 2.2, h: 5.5, type: 'window' },
+        { pos: 18.0, w: 3.2, sill: 0.0, h: 7.2, type: 'extdoor', swing: 1 },
+      ], wallIn, sidCol, TEX.SIDING, true, true, { id:'W-HALL-E', label:'Gallery Hallway Courtyard Wall', floor:'main' });
+
+      const isTwoStoryGR = state.level === 'all' && (state.wallMode === 'full' || state.showRoof);
+      const grBaseH = isTwoStoryGR ? 10.0 : h;
+      mb.wall(23.0, 50.8, 40.8, 50.8, y, grBaseH, 0.55, [
+        { pos: 6.5, w: 4.6, sill: 2.0, h: 5.6, type: 'window' },
+        { pos: 13.0, w: 4.6, sill: 2.0, h: 5.6, type: 'window' },
+      ], wallIn, sidCol, TEX.SIDING, true, true, { id:'W-GR-N', label:'Great Room Patio Wall', floor:'main' });
+      mb.wall(40.8, 50.8, 40.8, 68.8, y, grBaseH, 0.55, [
+        { pos: 3.5, w: 3.2, sill: 2.2, h: 5.5, type: 'window' },
+        { pos: 14.5, w: 3.2, sill: 2.2, h: 5.5, type: 'window' },
+      ], wallIn, sidCol, TEX.SIDING, true, true, { id:'W-GR-FP', label:'Great Room Fireplace Wall', floor:'main' });
+      mb.wall(25.8, 68.8, 40.8, 68.8, y, grBaseH, 0.55, [
+        { pos: 4.2, w: 3.6, sill: 2.0, h: 5.8, type: 'window' },
+        { pos: 10.8, w: 3.6, sill: 2.0, h: 5.8, type: 'window' },
+      ], wallIn, sidCol, TEX.SIDING, true, false, { id:'W-GR-S', label:'Great Room Front Porch Wall', floor:'main' });
+
+      if (isTwoStoryGR) {
+        mb.wall(23.0, 50.8, 40.8, 50.8, Y_SEC, H_SEC + 0.08, 0.55, [
+          { pos: 6.5, w: 3.6, sill: 2.2, h: 4.0, type: 'window' },
+          { pos: 13.0, w: 3.6, sill: 2.2, h: 4.0, type: 'window' },
+        ], wallIn, sidCol, TEX.SIDING, true, true, { id:'W-GR-N', label:'Great Room Patio Wall', floor:'main' });
+        mb.wall(40.8, 50.8, 40.8, 68.8, Y_SEC, H_SEC + 0.08, 0.55, [
+          { pos: 3.5, w: 3.0, sill: 2.2, h: 4.0, type: 'window' },
+          { pos: 14.5, w: 3.0, sill: 2.2, h: 4.0, type: 'window' },
+        ], wallIn, sidCol, TEX.SIDING, true, true, { id:'W-GR-FP', label:'Great Room Fireplace Wall', floor:'main' });
+        mb.wall(25.8, 68.8, 40.8, 68.8, Y_SEC, H_SEC + 0.08, 0.55, [
+          { pos: 4.2, w: 2.8, sill: 2.2, h: 3.5, type: 'window' },
+          { pos: 10.8, w: 2.8, sill: 2.2, h: 3.5, type: 'window' },
+        ], wallIn, sidCol, TEX.SIDING, true, false, { id:'W-GR-S', label:'Great Room Front Porch Wall', floor:'main' });
+
+        // 2-Story Great Room Wood Ceiling Beams + Ceiling Fan (Holmes Homes Model Feature!)
+        if (state.options.greatRoomBeams) {
+          const bmCol = tintRgb(lvpCol, 0.72);
+          for (const bz of [54.2, 59.8, 65.4]) {
+            mb.box(25.8, H_GREAT - 0.85, bz - 0.35, 40.6, H_GREAT, bz + 0.35, bmCol, TEX.LVP, 0.25, 0.14);
+          }
+          // Black Kichler Great Room Fan suspended from 18' ceiling
+          mb.box(33.1, H_GREAT - 3.6, 59.6, 33.4, H_GREAT, 59.9, darkMet);
+          mb.rotBox(33.25, H_GREAT - 3.7, 59.75, 5.2, 0.08, 0.55, 0, darkMet);
+          mb.rotBox(33.25, H_GREAT - 3.7, 59.75, 5.2, 0.08, 0.55, 90, darkMet);
+        }
+      }
+
+      if (state.options.fireplaceBumpIn) {
+        const fpH = isTwoStoryGR ? H_GREAT : (state.wallMode === 'full' ? h : (state.wallMode === 'cutaway' ? 4.1 : 1.4));
+        const fpOv = state.wallOverrides['W-GR-FP'];
+        const chCol = fpOv && fpOv.color ? hexToRgb(fpOv.color) : wallIn;
+        mb.box(39.0, y, 57.3, 40.5, y + Math.min(fpH, 5.2), 62.3, [0.46,0.45,0.44], TEX.BRICK, 0.28, 0.10);
+        if (fpH > 5.2) mb.box(39.1, y+5.2, 57.4, 40.5, y+fpH, 62.2, chCol, TEX.FLAT, 0.18, 0.06);
+        if (fpH > 4.6) mb.box(38.55, y+4.5, 57.0, 40.5, y+5.05, 62.6, trimCol, TEX.FLAT, 0.2, 0.16);
+        mb.box(38.9, y+1.0, 58.3, 39.2, y+3.4, 61.3, darkMet, TEX.FLAT, 0.2, 0.35);
+        mb.box(38.86, y+1.25, 58.7, 38.96, y+2.4, 60.9, [1.0, 0.58, 0.18], TEX.FLAT, 0.2, 0.1);
+      }
+
+      mb.wall(25.8, 68.8, 25.8, 79.8, y, isTwoStoryGR ? 10.6 : h, 0.55, [{ pos: 5.8, w: 3.4, sill: 0.0, h: 7.2, type: 'extdoor', swing: -1 }], wallIn, brkCol, TEX.BRICK, true, true, { id:'W-FOY-E', label:'Foyer Entry Door Wall', floor:'main' });
+      mb.wall(5.8, 79.8, 25.8, 79.8, y, isTwoStoryGR ? 10.0 : h, 0.55, [
+        { pos: 4.2, w: 3.2, sill: 2.0, h: 5.8, type: 'window' },
+        { pos: 7.8, w: 3.2, sill: 2.0, h: 5.8, type: 'window' },
+        { pos: 16.0, w: 2.2, sill: 2.6, h: 4.8, type: 'window' },
+      ], wallIn, brkCol, TEX.BRICK, true, false, { id:'W-FLEX-S', label:'Flex & Foyer Front Wall', floor:'main' });
+      mb.wall(5.8, 77.8, 5.8, 79.8, y, isTwoStoryGR ? 10.0 : h, 0.55, [], wallIn, brkCol, TEX.BRICK, true, false);
+      mb.wall(0.25, 77.8, 5.8, 77.8, y, isTwoStoryGR ? 10.0 : h, 0.55, [], wallIn, sidCol, TEX.SIDING, true, false);
+
+      // Main Floor Interior Walls
+      mb.wall(5.8, 68.8, 5.8, 77.8, y, h, 0.4, [], wallIn, null, TEX.FLAT, false, false, { id:'W-FLEX-W', label:'Flex Room West Wall (Pantry)', floor:'main' });
+      mb.wall(5.8, 68.8, 18.2, 68.8, y, h, 0.4, [], wallIn, null, TEX.FLAT, false, false, { id:'W-FLEX-N', label:'Flex Room Accent Wall (North)', floor:'main' });
+      mb.wall(18.2, 68.8, 18.2, 79.8, y, h, 0.4, [
+        { pos: 5.5, w: 5.4, sill: 0.0, h: 7.2, type: state.options.flexFrenchDoors ? 'french' : 'arch' }
+      ], wallIn, null, TEX.FLAT, false, false, { id:'W-FLEX-FOY', label:'Flex ↔ Foyer Entry Wall', floor:'main' });
+
+      mb.wall(12.2, 50.8, 12.2, 53.6, y, h, 0.35, [], wallIn);
+      mb.wall(18.0, 50.8, 18.0, 53.6, y, h, 0.35, [], wallIn);
+      mb.wall(12.2, 53.6, 18.0, 53.6, y, h, 0.35, [{ pos: 2.9, w: 3.4, sill: 0.0, h: 6.8, type: 'door', swing: 1 }], wallIn, null, TEX.FLAT, false, false, { id:'W-DIN-N', label:'Dining Pantry Wall', floor:'main' });
+      mb.wall(0.5, 46.8, 18.0, 46.8, y, h, 0.4, [], wallIn);
+      mb.wall(4.2, 50.6, 18.0, 50.6, y, h, 0.4, [], wallIn, null, TEX.FLAT, false, false, { id:'W-KITCH-N', label:'Kitchen Fridge / Stair Wall', floor:'main' });
+
+      const mSteps = 16, mRise = (Y_SEC - y) / mSteps, mRun = 13.6 / mSteps;
+      for (let i = 0; i < mSteps; i++) {
+        mb.box(4.2 + i*mRun, y + (i+1)*mRise - 0.2, 47.05, 4.2 + (i+1)*mRun + 0.08, y + (i+1)*mRise, 50.35, lvpCol, TEX.LVP, 0.25, 0.22);
+      }
+
+      mb.wall(0.5, 37.9, 18.0, 37.9, y, h, 0.4, [{ pos: 3.2, w: 2.8, sill: 0.0, h: 6.8, type: 'door', swing: -1 }], wallIn, null, TEX.FLAT, false, false, { id:'W-OWNER-S', label:"Owner's Suite South Wall", floor:'main' });
+      mb.wall(12.4, 37.9, 12.4, 46.8, y, h, 0.35, [], wallIn);
+      mb.wall(12.4, 41.2, 18.0, 41.2, y, h, 0.35, [], wallIn);
+      mb.wall(18.0, 37.9, 18.0, 46.8, y, h, 0.4, [{ pos: 6.0, w: 2.6, sill: 0.0, h: 6.8, type: 'door', swing: -1 }], wallIn, null, TEX.FLAT, false, false, { id:'W-HALL-W', label:'Gallery Hallway West Wall', floor:'main' });
+      mb.wall(18.0, 23.0, 18.0, 37.9, y, h, 0.4, [{ pos: 12.8, w: 3.0, sill: 0.0, h: 6.8, type: 'door', swing: -1 }], wallIn, null, TEX.FLAT, false, false, { id:'W-OWNER-E', label:"Owner's Suite TV Wall", floor:'main' });
+      mb.wall(0.5, 22.8, 13.4, 22.8, y, h, 0.4, [{ pos: 4.5, w: 3.0, sill: 0.0, h: 6.8, type: state.options.archedHallway ? 'arch' : 'door', swing: 1 }], wallIn, null, TEX.FLAT, false, false, { id:'W-OWNER-N', label:"Owner's Suite / Bath Wall", floor:'main' });
+      mb.wall(3.9, 7.4, 3.9, 14.0, y, h, 0.35, [], wallIn);
+      mb.wall(0.5, 14.0, 3.9, 14.0, y, h, 0.35, [{ pos: 1.7, w: 2.4, sill: 0.0, h: 6.8, type: 'door', swing: 1 }], wallIn);
+      mb.wall(0.5, 17.8, 3.0, 17.8, y, h, 0.35, [], wallIn);
+      mb.wall(3.0, 17.8, 3.0, 22.8, y, h, 0.35, [{ pos: 2.5, w: 2.4, sill: 0.0, h: 6.8, type: 'door', swing: 1 }], wallIn);
+
+      if (!state.options.removeHallCloset) {
+        mb.wall(18.0, 25.5, 23.0, 25.5, y, h, 0.35, [{ pos: 2.5, w: 3.0, sill: 0.0, h: 6.8, type: 'door', swing: 1 }], wallIn);
+      }
+      mb.wall(23.0, 23.0, 23.0, 29.8, y, h, 0.4, [{ pos: 4.2, w: 3.6, sill: 0.0, h: 7.4, type: 'arch' }], wallIn);
+      mb.wall(30.1, 23.0, 30.1, 29.8, y, h, 0.35, [{ pos: 4.8, w: 3.2, sill: 0.0, h: 7.4, type: state.options.archedHallway ? 'arch' : 'door', swing: 1 }], wallIn);
+      if (state.options.archedHallway) {
+        mb.wall(18.0, 50.8, 23.0, 50.8, y, h, 0.45, [{ pos: 2.5, w: 4.1, sill: 0.0, h: 7.6, type: 'arch' }], wallIn);
+      }
+
+      // Main Floor Shaker Cabinetry, Appliances, Pendants, Mirrors & Bath Fixtures
+      mb.group('MainFixtures');
+      const upperH = state.options.chefKitchen ? 3.5 : 2.5;
+      mb.shakerCab(0.55, y, 51.0, 2.65, y+2.9, 58.2, cabCol, '+x');
+      mb.box(0.55, y+2.9, 51.0, 2.75, y+3.02, 58.2, cntCol, TEX.CONCRETE, 0.45, 0.55);
+      mb.shakerCab(0.55, y, 61.0, 2.65, y+2.9, 68.0, cabCol, '+x');
+      mb.box(0.55, y+2.9, 61.0, 2.75, y+3.02, 68.0, cntCol, TEX.CONCRETE, 0.45, 0.55);
+      // Slide-in 30" Stainless Range
+      mb.box(0.6, y, 58.3, 2.8, y+3.02, 60.9, steelCol, TEX.FLAT, 0.2, 0.65);
+      mb.box(0.8, y+3.02, 58.5, 2.6, y+3.10, 60.7, darkMet, TEX.FLAT, 0.2, 0.4);
+      if (state.wallMode === 'full' || state.showRoof) {
+        mb.shakerCab(0.55, y+4.6, 51.2, 1.65, y+4.6+upperH, 55.2, cabCol, '+x');
+        mb.shakerCab(0.55, y+4.6, 63.6, 1.65, y+4.6+upperH, 67.8, cabCol, '+x');
+        if (state.options.chefKitchen) {
+          mb.box(0.55, y+5.2, 58.2, 2.3, y+6.0, 61.0, steelCol, TEX.FLAT, 0.2, 0.65);
+          mb.box(0.55, y+6.0, 59.0, 1.6, y+h, 60.2, steelCol, TEX.FLAT, 0.2, 0.65);
+        } else {
+          mb.box(0.55, y+4.8, 58.3, 1.85, y+6.3, 60.9, steelCol, TEX.FLAT, 0.2, 0.6);
+        }
+        // 2 Black Acadia Maxim Pendant Lights hanging over Kitchen Island!
+        for (const pz of [59.0, 62.6]) {
+          mb.box(8.55, y+6.2, pz-0.04, 8.65, y+h, pz+0.04, darkMet);
+          mb.box(8.15, y+5.55, pz-0.45, 9.05, y+6.2, pz+0.45, darkMet, TEX.FLAT, 0.2, 0.45);
+          mb.box(8.35, y+5.45, pz-0.25, 8.85, y+5.58, pz+0.25, [1.0, 0.94, 0.80]); // Warm bulb glow
+        }
+        // Dining Room Black Chandelier
+        mb.box(18.15, y+6.5, 59.95, 18.25, y+h, 60.05, darkMet);
+        mb.box(16.7, y+6.35, 59.88, 19.7, y+6.5, 60.12, darkMet);
+        mb.box(18.08, y+6.35, 58.5, 18.32, y+6.5, 61.5, darkMet);
+      }
+      mb.box(7.2, y, 50.9, 10.4, y+Math.min(state.wallMode === 'low' ? 1.4 : 6.0, 6.0), 53.6, steelCol, TEX.FLAT, 0.2, 0.6);
+      mb.shakerCab(10.4, y, 50.9, 12.0, y+2.9, 53.0, cabCol, '+z');
+      mb.box(10.4, y+2.9, 50.9, 12.0, y+3.02, 53.1, cntCol, TEX.CONCRETE, 0.45, 0.55);
+
+      // 4x8 Kitchen Island (separate island color + shaker doors + matte black sink!)
+      mb.shakerCab(6.6, y, 56.8, 9.7, y+2.9, 64.8, islCol, '-x');
+      mb.box(6.5, y+2.9, 56.7, 10.7, y+3.05, 64.9, cntCol, TEX.CONCRETE, 0.45, 0.62);
+      mb.box(7.2, y+2.95, 59.4, 8.9, y+3.08, 62.2, darkMet, TEX.FLAT, 0.2, 0.4);
+      mb.box(9.0, y+3.05, 60.7, 9.2, y+4.1, 60.9, darkMet, TEX.FLAT, 0.2, 0.5);
+
+      // Owner's Bath: Tile Shower, Glass Enclosure, Freestanding Oval Tub, Double Vanity + Framed Mirrors
+      mb.box(4.1, y, 7.7, 9.3, y+0.22, 13.8, [0.85,0.84,0.82], TEX.TILE, 0.6, 0.25);
+      mb.box(4.1, y+0.22, 13.65, 9.3, y+(state.wallMode==='low'?1.4:Math.min(7.0,state.wallMode==='cutaway'?4.0:7.0)), 13.8, glassCol, TEX.FLAT, 0.2, 0.9);
+      mb.box(10.0, y, 8.3, 12.6, y+1.9, 13.3, [0.98,0.98,0.97], TEX.FLAT, 0.2, 0.7);
+      mb.box(10.35, y+1.65, 8.7, 12.25, y+1.94, 12.9, [0.84,0.91,0.95], TEX.FLAT, 0.2, 0.85);
+      mb.shakerCab(11.2, y, 14.2, 13.15, y+2.9, 22.4, cabCol, '-x');
+      mb.box(11.1, y+2.9, 14.1, 13.2, y+3.03, 22.5, cntCol, TEX.CONCRETE, 0.45, 0.55);
+      mb.box(11.5, y+2.96, 15.6, 12.6, y+3.07, 17.2, [0.97,0.97,0.97], TEX.FLAT, 0.2, 0.7);
+      mb.box(11.5, y+2.96, 19.4, 12.6, y+3.07, 21.0, [0.97,0.97,0.97], TEX.FLAT, 0.2, 0.7);
+      if (state.wallMode === 'full' || state.showRoof) {
+        // Framed mirrors over double vanity
+        for (const mz of [16.4, 20.2]) {
+          mb.box(13.0, y+3.7, mz-1.15, 13.12, y+6.5, mz+1.15, darkMet);
+          mb.box(12.96, y+3.82, mz-1.03, 13.06, y+6.38, mz+1.03, mirrorCol, TEX.FLAT, 0.2, 0.92);
+        }
+      }
+      mb.box(1.4, y, 7.9, 2.9, y+1.4, 10.2, [0.97,0.97,0.97], TEX.FLAT, 0.2, 0.65);
+      mb.box(1.5, y+1.4, 7.9, 2.8, y+2.6, 8.7, [0.97,0.97,0.97], TEX.FLAT, 0.2, 0.65);
+
+      // Powder Room + Mudroom Bench + Laundry
+      mb.shakerCab(12.6, y, 42.2, 14.3, y+2.8, 44.5, cabCol, '+x');
+      mb.box(12.6, y+2.8, 42.1, 14.4, y+2.93, 44.6, cntCol, TEX.CONCRETE, 0.45, 0.55);
+      mb.box(14.8, y, 44.6, 16.3, y+1.4, 46.5, [0.97,0.97,0.97], TEX.FLAT, 0.2, 0.65);
+      mb.box(26.8, y, 23.1, 29.9, y+1.6, 24.9, [0.76,0.65,0.52], TEX.LVP, 0.25, 0.16);
+      mb.shakerCab(30.4, y, 23.1, 33.4, y+2.9, 25.3, cabCol, '+z');
+      mb.box(30.3, y+2.9, 23.1, 33.5, y+3.02, 25.4, cntCol, TEX.CONCRETE, 0.45, 0.55);
+      mb.box(33.8, y, 23.2, 36.4, y+3.2, 25.8, [0.94,0.94,0.96], TEX.FLAT, 0.2, 0.5);
+      mb.box(36.7, y, 23.2, 39.3, y+3.2, 25.8, [0.94,0.94,0.96], TEX.FLAT, 0.2, 0.5);
+    }
+
+    // D. SECOND FLOOR (8'-0" CEILINGS, LOFT OVERLOOKING GREAT ROOM)
+    if (showSec) {
+      mb.group('SecondFloor');
+      const y = Y_SEC, h = H_SEC;
+      mb.box(0.0, y-0.95, 35.5, 23.2, y-0.02, 47.0, [0.85,0.83,0.80]);
+      mb.box(0.0, y-0.95, 47.0, 4.2, y-0.02, 50.8, [0.85,0.83,0.80]);
+      mb.box(17.8, y-0.95, 47.0, 23.2, y-0.02, 50.8, [0.85,0.83,0.80]);
+      mb.box(0.0, y-0.95, 50.6, 25.8, y-0.02, 69.0, [0.85,0.83,0.80]);
+      mb.box(0.0, y-0.95, 68.8, 18.6, y-0.02, 78.0, [0.85,0.83,0.80]);
+      mb.box(5.8, y-0.95, 77.8, 18.6, y-0.02, 80.0, [0.85,0.83,0.80]);
+
+      const fy = y + 0.015;
+      mb.box(5.9, y-0.02, 35.7, 22.8, fy, 46.8, crpCol, TEX.CARPET, 0.22, 0.03);
+      mb.box(17.8, y-0.02, 46.8, 23.0, fy, 50.8, crpCol, TEX.CARPET, 0.22, 0.03);
+      mb.box(0.5, y-0.02, 50.8, 25.7, fy, 68.8, crpCol, TEX.CARPET, 0.22, 0.03);
+      mb.box(5.9, y-0.02, 68.8, 18.3, fy, 79.8, crpCol, TEX.CARPET, 0.22, 0.03);
+      mb.box(0.5, y-0.02, 35.7, 5.8, fy, 46.8, tileCol, TEX.TILE, 0.35, 0.24);
+      mb.box(0.5, y-0.02, 62.6, 5.8, fy, 77.6, tileCol, TEX.TILE, 0.35, 0.24);
+
+      mb.wall(0.25, 35.5, 23.0, 35.5, y, h, 0.55, [{ pos: 18.5, w: 3.4, sill: 2.2, h: 4.5, type: 'window' }], wallIn, sidCol, TEX.SIDING, true, true, { id:'W-BED4-N', label:'Bedroom 4 North Wall', floor:'second' });
+      mb.wall(23.0, 35.5, 23.0, 50.8, y, h, 0.55, [{ pos: 5.5, w: 3.4, sill: 2.2, h: 4.5, type: 'window' }], wallIn, sidCol, TEX.SIDING, true, true, { id:'W-BED4-E', label:'Bedroom 4 East Wall', floor:'second' });
+      mb.wall(0.25, 35.5, 0.25, 77.8, y, h, 0.55, [
+        { pos: 21.0, w: 3.4, sill: 2.2, h: 4.5, type: 'window' },
+        { pos: 37.5, w: 2.2, sill: 3.2, h: 3.2, type: 'window' },
+      ], wallIn, sidCol, TEX.SIDING, true, false, { id:'W-2F-W', label:'2nd Floor West Wall (Bed 3/Bath 2)', floor:'second' });
+      mb.wall(0.25, 77.8, 5.8, 77.8, y, h, 0.55, [], wallIn, sidCol, TEX.SIDING, true, false);
+      mb.wall(5.8, 77.8, 5.8, 79.8, y, h, 0.55, [], wallIn, brkCol, TEX.BRICK, true, false);
+      mb.wall(5.8, 79.8, 18.4, 79.8, y, h, 0.55, [
+        { pos: 4.2, w: 3.2, sill: 2.0, h: 4.8, type: 'window' },
+        { pos: 7.8, w: 3.2, sill: 2.0, h: 4.8, type: 'window' },
+      ], wallIn, brkCol, TEX.BRICK, true, false, { id:'W-BED2-S', label:'Bedroom 2 Front Brick Wall', floor:'second' });
+      mb.wall(18.4, 68.8, 18.4, 79.8, y, h, 0.55, [], wallIn, brkCol, TEX.BRICK, true, true, { id:'W-BED2-E', label:'Bedroom 2 East Wall', floor:'second' });
+      mb.wall(18.4, 68.8, 25.8, 68.8, y, h, 0.55, [], wallIn, sidCol, TEX.SIDING, true, false, { id:'W-LOFT-S', label:'Loft Homework Wall', floor:'second' });
+
+      if (state.level === 'second') {
+        mb.wall(23.0, 50.8, 40.8, 50.8, y, h, 0.55, [{ pos:6.5,w:3.6,sill:2.2,h:4.0,type:'window'},{ pos:13.0,w:3.6,sill:2.2,h:4.0,type:'window'}], wallIn, sidCol, TEX.SIDING, true, true);
+        mb.wall(40.8, 50.8, 40.8, 68.8, y, h, 0.55, [{ pos:3.5,w:3.0,sill:2.2,h:4.0,type:'window'},{ pos:14.5,w:3.0,sill:2.2,h:4.0,type:'window'}], wallIn, sidCol, TEX.SIDING, true, true);
+        mb.wall(25.8, 68.8, 40.8, 68.8, y, h, 0.55, [{ pos:4.2,w:2.8,sill:2.2,h:3.4,type:'window'},{ pos:10.8,w:2.8,sill:2.2,h:3.4,type:'window'}], wallIn, sidCol, TEX.SIDING, true, false);
+      }
+
+      if (state.options.openLoftRailing) {
+        mb.box(25.55, y, 50.8, 25.85, y+0.2, 68.6, lvpCol, TEX.LVP, 0.25, 0.2);
+        mb.box(25.62, y+3.1, 50.8, 25.78, y+3.28, 68.6, darkMet, TEX.FLAT, 0.2, 0.45);
+        for (let rz = 51.0; rz <= 68.5; rz += 1.4) mb.box(25.66, y+0.2, rz, 25.74, y+3.1, rz+0.08, darkMet, TEX.FLAT, 0.2, 0.4);
+      } else {
+        mb.box(25.4, y, 50.8, 25.85, y+3.15, 68.6, wallIn);
+        mb.box(25.32, y+3.15, 50.8, 25.92, y+3.28, 68.6, trimCol);
+      }
+      mb.box(14.5, y, 50.45, 18.0, y+3.15, 50.75, wallIn);
+
+      mb.wall(5.8, 35.7, 5.8, 46.8, y, h, 0.35, [{ pos: 9.2, w: 2.6, sill: 0.0, h: 6.8, type: 'door', swing: -1 }], wallIn);
+      mb.wall(8.3, 35.7, 8.3, 43.5, y, h, 0.35, [{ pos: 4.0, w: 4.2, sill: 0.0, h: 6.8, type: 'door', swing: 1 }], wallIn);
+      mb.wall(5.8, 43.5, 8.3, 43.5, y, h, 0.35, [], wallIn);
+      mb.wall(0.5, 46.8, 22.8, 46.8, y, h, 0.4, [{ pos: 20.5, w: 2.8, sill: 0.0, h: 6.8, type: 'door', swing: -1 }], wallIn, null, TEX.FLAT, false, false, { id:'W-BED4-S', label:'Bedroom 4 South Wall', floor:'second' });
+
+      mb.wall(0.5, 50.6, 14.5, 50.6, y, h, 0.4, [], wallIn);
+      mb.wall(14.5, 50.6, 14.5, 62.6, y, h, 0.35, [], wallIn, null, TEX.FLAT, false, false, { id:'W-LOFT-W', label:'Loft Accent Wall (West)', floor:'second' });
+      mb.wall(11.5, 50.6, 11.5, 60.0, y, h, 0.35, [{ pos: 4.6, w: 4.0, sill: 0.0, h: 6.8, type: 'door', swing: -1 }], wallIn);
+      mb.wall(0.5, 62.6, 14.5, 62.6, y, h, 0.4, [{ pos: 9.5, w: 2.8, sill: 0.0, h: 6.8, type: 'door', swing: -1 }], wallIn);
+
+      mb.wall(5.8, 62.6, 5.8, 77.6, y, h, 0.35, [{ pos: 2.2, w: 2.6, sill: 0.0, h: 6.8, type: 'door', swing: -1 }], wallIn, null, TEX.FLAT, false, false, { id:'W-BED2-W', label:'Bedroom 2 West Wall', floor:'second' });
+      mb.wall(5.8, 66.2, 18.4, 66.2, y, h, 0.35, [{ pos: 1.5, w: 2.8, sill: 0.0, h: 6.8, type: 'door', swing: 1 }], wallIn);
+      mb.wall(8.8, 66.2, 8.8, 69.0, y, h, 0.35, [], wallIn);
+      mb.wall(8.8, 69.0, 18.4, 69.0, y, h, 0.35, [{ pos: 4.8, w: 5.0, sill: 0.0, h: 6.8, type: 'door', swing: 1 }], wallIn);
+
+      mb.group('SecondFixtures');
+      if (state.options.homeworkStation) {
+        mb.shakerCab(18.6, y, 66.7, 25.3, y+2.45, 68.5, cabCol, '-z');
+        mb.box(18.5, y+2.45, 66.6, 25.4, y+2.57, 68.6, cntCol, TEX.CONCRETE, 0.45, 0.55);
+      }
+      mb.box(0.6, y, 35.8, 5.6, y+0.2, 39.0, [0.85,0.84,0.82], TEX.TILE, 0.5, 0.25);
+      mb.box(0.6, y+0.2, 38.9, 5.6, y+(state.wallMode==='low'?1.4:4.0), 39.02, glassCol, TEX.FLAT, 0.2, 0.9);
+      mb.box(0.6, y, 39.6, 2.5, y+1.4, 41.2, [0.97,0.97,0.97], TEX.FLAT, 0.2, 0.65);
+      mb.shakerCab(0.6, y, 41.6, 2.4, y+2.8, 44.6, cabCol, '+x');
+      mb.box(0.6, y+2.8, 41.5, 2.5, y+2.92, 44.7, cntCol, TEX.CONCRETE, 0.45, 0.55);
+
+      mb.shakerCab(0.6, y, 63.0, 2.4, y+2.8, 68.8, cabCol, '+x');
+      mb.box(0.6, y+2.8, 62.9, 2.5, y+2.92, 68.9, cntCol, TEX.CONCRETE, 0.45, 0.55);
+      mb.box(0.6, y, 72.2, 3.3, y+1.6, 77.4, [0.97,0.97,0.97], TEX.FLAT, 0.2, 0.65);
+      mb.box(3.8, y, 75.5, 5.4, y+1.4, 77.4, [0.97,0.97,0.97], TEX.FLAT, 0.2, 0.65);
+    }
+
+    // E. ROOF & KIMBER ELEVATION C SIGNATURE FRONT FACADE
+    if (state.showRoof && state.level === 'all') {
+      mb.group('ExteriorRoof');
+      const addGable = (x0, x1, z0, z1, eaveY, ridgeY, alongZ, gCol, gTex) => {
+        const mx = (x0+x1)/2, mz = (z0+z1)/2;
+        if (alongZ) {
+          mb.quad([x0,eaveY,z1],[mx,ridgeY,z1],[mx,ridgeY,z0],[x0,eaveY,z0],roofCol,TEX.SHINGLE,0.16,0.12);
+          mb.quad([mx,ridgeY,z1],[x1,eaveY,z1],[x1,eaveY,z0],[mx,ridgeY,z0],roofCol,TEX.SHINGLE,0.16,0.12);
+          mb.tri([x0,eaveY,z1],[x1,eaveY,z1],[mx,ridgeY,z1],gCol,gTex,0.14);
+          mb.tri([x1,eaveY,z0],[x0,eaveY,z0],[mx,ridgeY,z0],gCol,gTex,0.14);
+        } else {
+          mb.quad([x0,eaveY,z1],[x1,eaveY,z1],[x1,ridgeY,mz],[x0,ridgeY,mz],roofCol,TEX.SHINGLE,0.16,0.12);
+          mb.quad([x1,eaveY,z0],[x0,eaveY,z0],[x0,ridgeY,mz],[x1,ridgeY,mz],roofCol,TEX.SHINGLE,0.16,0.12);
+          mb.tri([x1,eaveY,z1],[x1,eaveY,z0],[x1,ridgeY,mz],gCol,gTex,0.14);
+          mb.tri([x0,eaveY,z0],[x0,eaveY,z1],[x0,ridgeY,mz],gCol,gTex,0.14);
+        }
+      };
+      // Signature Kimber C 2-story white box window surround + standing seam eyebrow + left shutters
+      mb.box(8.0, 1.5, 80.05, 8.45, 17.3, 80.55, trimCol);
+      mb.box(15.15, 1.5, 80.05, 15.6, 17.3, 80.55, trimCol);
+      mb.box(11.65, 1.5, 80.05, 11.95, 17.3, 80.45, trimCol);
+      mb.box(7.8, 1.4, 80.05, 15.8, 2.0, 80.65, trimCol);
+      mb.box(8.0, 7.8, 80.05, 15.6, 12.0, 80.38, sidCol, TEX.SIDING, 0.25);
+      mb.box(8.0, 7.7, 80.05, 15.6, 8.15, 80.52, trimCol);
+      mb.box(8.0, 11.75, 80.05, 15.6, 12.15, 80.52, trimCol);
+      mb.box(7.7, 16.9, 80.05, 15.9, 17.45, 80.95, [0.68,0.71,0.74], TEX.FLAT, 0.2, 0.5);
+      // Dark wood shutters on left return (matches Kimber-C-exterior!)
+      mb.box(3.8, 2.0, 78.08, 5.4, 7.6, 78.22, [0.27,0.22,0.19]);
+      mb.box(3.8, 12.0, 78.08, 5.4, 16.6, 78.22, [0.27,0.22,0.19]);
+
+      addGable(-0.8, 41.8, 49.8, 69.8, 18.1, 26.8, false, sidCol, TEX.SIDING);
+      addGable(5.0, 19.2, 62.0, 81.0, 18.1, 27.6, true, brkCol, TEX.BRICK);
+      mb.quad([18.4,18.1,80.4],[26.2,10.6,80.4],[26.2,10.6,68.8],[18.4,18.1,68.8],roofCol,TEX.SHINGLE,0.16,0.12);
+      mb.tri([18.4,10.6,80.1],[26.0,10.6,80.1],[18.4,18.1,80.1],brkCol,TEX.BRICK,0.14);
+      mb.quad([25.4,9.2,78.5],[41.6,9.2,78.5],[41.6,11.4,68.8],[25.4,11.4,68.8],roofCol,TEX.SHINGLE,0.16,0.12);
+      mb.tri([41.0,9.2,78.0],[41.0,9.2,68.8],[41.0,11.4,68.8],sidCol,TEX.SIDING,0.14);
+      addGable(-0.6, 23.6, 34.8, 51.5, 18.1, 25.2, true, sidCol, TEX.SIDING);
+      mb.quad([22.8,9.2,42.4],[41.5,9.2,42.4],[41.5,10.8,51.0],[22.8,10.8,51.0],roofCol,TEX.SHINGLE,0.16,0.12);
+      addGable(-0.6, 23.4, 6.6, 36.0, 9.2, 16.5, true, sidCol, TEX.SIDING);
+      addGable(12.8, 45.6, -0.6, 30.6, 9.2, 17.5, false, sidCol, TEX.SIDING);
+    }
+
+    // F. FURNITURE & DECORATIONS
+    if (state.showFurniture) {
+      mb.group('FurnitureAndDecor');
+      for (const f of state.furniture) {
+        if (f.floor === 'main' && !showMain) continue;
+        if (f.floor === 'second' && !showSec) continue;
+        if (f.floor === 'basement' && !showBsmt) continue;
+        const fy = (f.floor === 'main' ? Y_MAIN : f.floor === 'second' ? Y_SEC : Y_BSMT) + 0.02;
+        buildItem(mb, f, fy, f.id === state.selectedFurnId);
+      }
+    }
+
+    return mb;
+  }
+
+  function buildItem(mb, f, y, isSel) {
+    const cat = CATALOG.find(c => c.type === f.type) || CATALOG[0];
+    const c = hexToRgb(f.color), cd = tintRgb(c, 0.78), cl = tintRgb(c, 1.12);
+    const wood = [0.55,0.42,0.30], dark = [0.15,0.16,0.18], pillow = [0.96,0.95,0.92];
+    const r = f.rot || 0, rad = r * Math.PI / 180, cs = Math.cos(rad), sn = Math.sin(rad);
+    const sub = (lx, ly, lz, w, h, d, col, tex = TEX.FLAT, spec = 0.12) => {
+      mb.rotBox(f.x + lx*cs - lz*sn, y + ly, f.z + lx*sn + lz*cs, w, h, d, r, col, tex, 0.3, spec);
+    };
+    if (isSel) {
+      mb.rotBox(f.x, y + (cat.elev || 0.02), f.z, cat.w + 0.5, 0.06, cat.d + 0.5, r, [0.20, 0.58, 0.96, 0.65]);
+    }
+
+    switch (f.type) {
+      case 'wallart': {
+        const ey = (state.wallMode === 'cutaway' && !state.showRoof) ? 1.8 : 5.35;
+        sub(0, ey, 0, 4.0, 2.7, 0.12, wood, TEX.LVP, 0.2);              // Wood frame
+        sub(0, ey+0.15, 0, 3.6, 2.4, 0.16, pillow, TEX.FLAT, 0.05);     // Double-sided Mat
+        sub(0, ey+0.35, 0, 2.9, 2.0, 0.20, c, TEX.CARPET, 0.06);        // Double-sided Art Canvas
+        break;
+      }
+      case 'mirror': {
+        const ey = (state.wallMode === 'cutaway' && !state.showRoof) ? 1.6 : 3.3;
+        sub(0, ey, 0, 2.5, 3.8, 0.14, c, TEX.FLAT, 0.55);              // Brass/Black frame
+        sub(0, ey+0.14, 0.05, 2.2, 3.52, 0.10, [0.80,0.89,0.95], TEX.FLAT, 0.92); // Reflective glass
+        break;
+      }
+      case 'floorlamp':
+        sub(0, 0, 0, 1.1, 0.15, 1.1, c, TEX.FLAT, 0.45);
+        sub(0, 0.15, 0, 0.12, 5.2, 0.12, c, TEX.FLAT, 0.5);
+        sub(0, 4.9, 0, 1.35, 1.05, 1.35, [0.97, 0.93, 0.84], TEX.CARPET, 0.1); // Warm linen shade
+        break;
+      case 'console':
+        sub(0, 2.55, 0, 4.4, 0.18, 1.35, c, TEX.LVP, 0.25);
+        sub(-1.9, 0, 0, 0.25, 2.55, 1.15, cd, TEX.LVP, 0.15);
+        sub(1.9, 0, 0, 0.25, 2.55, 1.15, cd, TEX.LVP, 0.15);
+        sub(0, 0.7, 0, 3.9, 0.12, 1.05, cd, TEX.LVP, 0.15);
+        sub(-1.1, 2.73, 0, 0.55, 0.9, 0.55, [0.92,0.90,0.86], TEX.FLAT, 0.5); // Vase
+        sub(1.2, 2.73, 0, 0.65, 1.1, 0.65, [0.96,0.92,0.82], TEX.FLAT, 0.1);  // Table lamp
+        break;
+      case 'curtain': {
+        const ch = (state.wallMode === 'cutaway' && !state.showRoof) ? 3.8 : 7.8;
+        sub(-1.85, 0.1, 0, 0.9, ch, 0.35, c, TEX.CARPET, 0.04);
+        sub(1.85, 0.1, 0, 0.9, ch, 0.35, c, TEX.CARPET, 0.04);
+        sub(0, ch + 0.05, 0, 4.8, 0.12, 0.12, dark, TEX.FLAT, 0.45);
+        break;
+      }
+      case 'ottoman':
+        sub(0, 0.2, 0, 2.5, 1.25, 2.5, c, TEX.CARPET, 0.08);
+        sub(0, 0, 0, 2.2, 0.2, 2.2, wood, TEX.LVP, 0.2);
+        break;
+      case 'plant':
+        sub(0, 0, 0, 1.25, 1.45, 1.25, [0.78,0.73,0.67], TEX.CONCRETE, 0.12);
+        sub(0, 1.45, 0, 0.22, 1.9, 0.22, wood);
+        sub(0, 2.9, 0, 2.0, 2.3, 2.0, c, TEX.CARPET, 0.05);
+        sub(0.3, 4.2, 0.2, 1.3, 1.2, 1.3, cl, TEX.CARPET, 0.05);
+        break;
+      case 'rug':
+        sub(0, 0.01, 0, 8.0, 0.04, 10.0, c, TEX.CARPET, 0.03);
+        break;
+      case 'sectional':
+        sub(0, 0.2, -1.6, 9.0, 1.2, 3.0, c, TEX.CARPET, 0.05);
+        sub(0, 1.4, -2.7, 9.0, 1.4, 0.8, cd, TEX.CARPET, 0.05);
+        sub(-3.0, 0.2, 1.4, 3.0, 1.2, 3.2, c, TEX.CARPET, 0.05);
+        sub(-4.2, 1.2, 0.0, 0.6, 1.1, 6.2, cd, TEX.CARPET, 0.05);
+        sub(4.2, 1.2, -1.6, 0.6, 1.1, 3.0, cd, TEX.CARPET, 0.05);
+        sub(-2.2, 1.4, -2.0, 1.3, 0.9, 0.5, pillow, TEX.CARPET, 0.04);
+        sub(2.2, 1.4, -2.0, 1.3, 0.9, 0.5, pillow, TEX.CARPET, 0.04);
+        break;
+      case 'sofa':
+        sub(0, 0.2, 0, 7.2, 1.2, 2.8, c, TEX.CARPET, 0.05);
+        sub(0, 1.4, -1.1, 7.2, 1.4, 0.7, cd, TEX.CARPET, 0.05);
+        sub(-3.3, 1.1, 0, 0.6, 1.1, 2.8, cd, TEX.CARPET, 0.05);
+        sub(3.3, 1.1, 0, 0.6, 1.1, 2.8, cd, TEX.CARPET, 0.05);
+        break;
+      case 'chair':
+        sub(0, 0.2, 0, 2.5, 1.1, 2.5, c, TEX.CARPET, 0.06);
+        sub(0, 1.3, -1.0, 2.5, 1.4, 0.55, cd, TEX.CARPET, 0.06);
+        sub(-1.05, 1.0, 0, 0.4, 1.0, 2.4, cd);
+        sub(1.05, 1.0, 0, 0.4, 1.0, 2.4, cd);
+        break;
+      case 'coffee':
+        sub(0, 1.2, 0, 4.2, 0.2, 2.4, c, TEX.LVP, 0.28);
+        for (const [lx,lz] of [[-1.8,-0.9],[1.8,-0.9],[-1.8,0.9],[1.8,0.9]]) sub(lx, 0, lz, 0.2, 1.2, 0.2, dark, TEX.FLAT, 0.4);
+        break;
+      case 'tvconsole':
+        sub(0, 0.2, 0, 6.4, 1.8, 1.5, c, TEX.LVP, 0.22);
+        sub(0, 2.3, -0.2, 5.2, 2.8, 0.16, dark, TEX.FLAT, 0.75);
+        break;
+      case 'dining':
+        sub(0, 2.35, 0, 6.6, 0.2, 3.2, c, TEX.LVP, 0.28);
+        for (const [lx,lz] of [[-2.6,-1.1],[2.6,-1.1],[-2.6,1.1],[2.6,1.1]]) sub(lx, 0, lz, 0.24, 2.35, 0.24, cd);
+        for (const cx of [-2.0, 0, 2.0]) {
+          sub(cx, 0, -2.0, 1.4, 1.4, 1.3, cl); sub(cx, 1.4, -2.55, 1.4, 1.5, 0.2, cd);
+          sub(cx, 0, 2.0, 1.4, 1.4, 1.3, cl);  sub(cx, 1.4, 2.55, 1.4, 1.5, 0.2, cd);
+        }
+        break;
+      case 'stool':
+        sub(0, 2.0, 0, 1.35, 0.22, 1.35, c, TEX.CARPET, 0.12);
+        sub(0, 2.2, -0.58, 1.35, 0.65, 0.18, c, TEX.CARPET, 0.12);
+        for (const [lx,lz] of [[-0.5,-0.5],[0.5,-0.5],[-0.5,0.5],[0.5,0.5]]) sub(lx, 0, lz, 0.14, 2.0, 0.14, dark, TEX.FLAT, 0.4);
+        break;
+      case 'kingbed':
+        sub(0, 0.3, 0, 6.4, 1.5, 6.8, c, TEX.CARPET, 0.04);
+        sub(0, 1.5, 0.6, 6.5, 0.45, 5.2, cd, TEX.CARPET, 0.04);
+        sub(0, 0.3, -3.3, 6.6, 3.6, 0.35, wood, TEX.LVP, 0.2);
+        sub(-1.6, 1.85, -2.4, 2.4, 0.45, 1.3, pillow); sub(1.6, 1.85, -2.4, 2.4, 0.45, 1.3, pillow);
+        sub(-4.2, 0, -2.4, 1.6, 1.8, 1.5, wood, TEX.LVP, 0.2); sub(4.2, 0, -2.4, 1.6, 1.8, 1.5, wood, TEX.LVP, 0.2);
+        break;
+      case 'queenbed':
+        sub(0, 0.3, 0, 5.1, 1.4, 6.6, c, TEX.CARPET, 0.04);
+        sub(0, 1.4, 0.5, 5.2, 0.4, 4.9, cd, TEX.CARPET, 0.04);
+        sub(0, 0.3, -3.2, 5.3, 3.3, 0.3, wood, TEX.LVP, 0.2);
+        sub(-1.2, 1.75, -2.3, 1.9, 0.4, 1.2, pillow); sub(1.2, 1.75, -2.3, 1.9, 0.4, 1.2, pillow);
+        sub(3.4, 0, -2.3, 1.4, 1.7, 1.4, wood, TEX.LVP, 0.2);
+        break;
+      case 'desk':
+        sub(0, 2.35, 0, 5.2, 0.18, 2.5, c, TEX.LVP, 0.26);
+        sub(-2.2, 0, 0, 0.6, 2.35, 2.2, cd); sub(2.2, 0, 0, 0.6, 2.35, 2.2, cd);
+        sub(0, 2.53, -0.5, 2.1, 1.2, 0.14, dark, TEX.FLAT, 0.7);
+        sub(0, 0.2, 1.7, 1.8, 1.3, 1.6, dark); sub(0, 1.5, 2.35, 1.8, 1.4, 0.25, dark);
+        break;
+      case 'bookshelf':
+        sub(0, 0, 0, 4.4, 6.5, 1.2, c, TEX.LVP, 0.18);
+        for (const sy of [1.2, 2.5, 3.8, 5.1]) sub(0, sy, 0.1, 4.0, 0.12, 1.05, cl);
+        break;
+      case 'patioset':
+        sub(0, 0.2, -1.4, 5.8, 1.1, 2.4, c, TEX.CARPET, 0.06);
+        sub(0, 1.3, -2.4, 5.8, 1.1, 0.5, cd);
+        sub(0, 0.2, 1.4, 3.4, 1.0, 1.8, wood, TEX.LVP, 0.2);
+        break;
+      case 'car':
+        sub(0, 0.7, 0, 6.2, 2.2, 14.8, c, TEX.FLAT, 0.65);
+        sub(0, 2.9, -0.5, 5.4, 2.1, 8.0, cl, TEX.FLAT, 0.65);
+        sub(0, 3.0, -0.5, 5.5, 1.5, 7.2, [0.20,0.26,0.32,0.75], TEX.FLAT, 0.9);
+        for (const wx of [-2.9,2.9]) for (const wz of [-4.6,4.6]) sub(wx, 0, wz, 0.7, 2.1, 2.1, dark);
+        break;
+      case 'workbench':
+        sub(0, 2.9, 0, 6.0, 0.22, 2.4, c, TEX.LVP, 0.22);
+        for (const [lx,lz] of [[-2.7,-0.9],[2.7,-0.9],[-2.7,0.9],[2.7,0.9]]) sub(lx, 0, lz, 0.25, 2.9, 0.25, dark);
+        sub(0, 0.9, 0, 5.6, 0.12, 2.0, cd);
+        break;
+      case 'shelving':
+        for (const px of [-2.3,2.3]) for (const pz of [-0.75,0.75]) sub(px, 0, pz, 0.16, 6.5, 0.16, c, TEX.FLAT, 0.35);
+        for (const sy of [0.8,2.4,4.0,5.6]) sub(0, sy, 0, 4.8, 0.12, 1.6, wood, TEX.LVP, 0.15);
+        break;
+      case 'gymrack':
+        for (const px of [-2.0,2.0]) for (const pz of [-1.8,1.8]) sub(px, 0, pz, 0.22, 7.2, 0.22, c, TEX.FLAT, 0.4);
+        sub(0, 7.0, -1.8, 4.2, 0.22, 0.22, c); sub(0, 7.0, 1.8, 4.2, 0.22, 0.22, c);
+        sub(0, 4.2, -1.6, 6.5, 0.14, 0.14, [0.78,0.80,0.82], TEX.FLAT, 0.8);
+        sub(0, 0.3, 0.2, 1.2, 1.2, 3.8, [0.22,0.22,0.25]);
+        break;
+    }
+  }
+
+  const opaqueBuf = gl.createBuffer();
+  const transBuf  = gl.createBuffer();
+  let opaqueCount = 0, transCount = 0;
+  let shadowDirty = true;
+
+  function rebuildGeometry() {
+    const mb = buildHouseMesh(false);
+    gl.bindBuffer(gl.ARRAY_BUFFER, opaqueBuf);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(mb.opaque), gl.STATIC_DRAW);
+    opaqueCount = mb.opaque.length / 14;
+    gl.bindBuffer(gl.ARRAY_BUFFER, transBuf);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(mb.transparent), gl.STATIC_DRAW);
+    transCount = mb.transparent.length / 14;
+    shadowDirty = true;
+  }
+
+  // =========================================================================
+  // 5. CAMERA, RAYCASTING (WALLS + FURNITURE + PINS), AND RENDER LOOP
+  // =========================================================================
+  const cam = {
+    tx: 21.0, ty: 4.0, tz: 42.0, yaw: 0.56, pitch: 0.64, dist: 84.0,
+    gTx: 21.0, gTy: 4.0, gTz: 42.0, gYaw: 0.56, gPitch: 0.64, gDist: 84.0,
+    wx: 21.8, wy: 5.4, wz: 74.2, wYaw: Math.PI, wPitch: -0.04,
+    mvp: new Float32Array(16), invMVP: new Float32Array(16),
+    lightMVP: new Float32Array(16), eye: [21, 40, 100],
+  };
+
+  function jumpCamera(tx, ty, tz, yaw, pitch, dist, levelOverride) {
+    if (levelOverride) setLevel(levelOverride, true);
+    if (state.camMode === 'walk') {
+      cam.wx = tx; cam.wy = ty + 5.4; cam.wz = tz; cam.wYaw = yaw; cam.wPitch = -0.04;
+    } else {
+      cam.gTx = tx; cam.gTy = ty; cam.gTz = tz; cam.gYaw = yaw; cam.gPitch = pitch; cam.gDist = dist;
+    }
+  }
+
+  const PRESETS = [
+    { name: 'Front Exterior',    fn: () => { state.showRoof = true; state.wallMode = 'full'; setLevel('all', true); syncControls(); jumpCamera(22, 9, 44, 0.52, 0.25, 88); } },
+    { name: 'Dollhouse Main',    fn: () => { state.showRoof = false; state.wallMode = 'cutaway'; setLevel('main', true); syncControls(); jumpCamera(21, 2, 43, 0.55, 0.72, 82); } },
+    { name: 'Foyer → Flex',      fn: () => { state.showRoof = false; state.wallMode = 'cutaway'; setLevel('main', true); syncControls(); jumpCamera(16, 2, 74, 0.42, 0.56, 26); } },
+    { name: 'Kitchen & Great',   fn: () => { state.showRoof = false; state.wallMode = 'cutaway'; setLevel('main', true); syncControls(); jumpCamera(22, 3, 60, 0.35, 0.52, 44); } },
+    { name: 'Step Inside Great', fn: () => { setCamMode('walk'); cam.wx = 20.5; cam.wy = 5.4; cam.wz = 64.0; cam.wYaw = 1.25; cam.wPitch = 0.08; } },
+    { name: "Owner's Wing",      fn: () => { state.showRoof = false; state.wallMode = 'cutaway'; setLevel('main', true); syncControls(); jumpCamera(10, 2, 26, -0.58, 0.62, 38); } },
+    { name: '2nd Floor Loft',    fn: () => { state.showRoof = false; state.wallMode = 'cutaway'; setLevel('second', true); syncControls(); jumpCamera(16, 12, 57, 0.52, 0.68, 52); } },
+    { name: "9' Basement",       fn: () => { state.showRoof = false; state.wallMode = 'cutaway'; setLevel('basement', true); syncControls(); jumpCamera(18, -8, 46, 0.62, 0.65, 72); } },
+    { name: 'Garage Bsmt Entry', fn: () => { state.showRoof = false; state.wallMode = 'cutaway'; setLevel('basement', true); syncControls(); jumpCamera(25, -6, 35, 0.74, 0.62, 32); } },
+  ];
+
+  function screenRay(mx, my) {
+    const rect = canvas.getBoundingClientRect();
+    const nx = (mx / rect.width) * 2 - 1, ny = 1 - (my / rect.height) * 2;
+    const unproj = (nz) => {
+      const m = cam.invMVP;
+      const x = m[0]*nx + m[4]*ny + m[8]*nz + m[12];
+      const y = m[1]*nx + m[5]*ny + m[9]*nz + m[13];
+      const z = m[2]*nx + m[6]*ny + m[10]*nz + m[14];
+      const w = m[3]*nx + m[7]*ny + m[11]*nz + m[15];
+      return [x/w, y/w, z/w];
+    };
+    const p0 = unproj(-1), p1 = unproj(1);
+    const dx = p1[0]-p0[0], dy = p1[1]-p0[1], dz = p1[2]-p0[2];
+    const l = Math.hypot(dx, dy, dz) || 1;
+    return { o: p0, d: [dx/l, dy/l, dz/l] };
+  }
+
+  function rayPlane(mx, my, planeY) {
+    const r = screenRay(mx, my);
+    if (Math.abs(r.d[1]) < 1e-5) return null;
+    const t = (planeY - r.o[1]) / r.d[1];
+    if (t < 0) return null;
+    return [r.o[0] + r.d[0]*t, planeY, r.o[2] + r.d[2]*t];
+  }
+
+  function rayAABB(o, d, minB, maxB) {
+    let tmin = -1e9, tmax = 1e9;
+    for (let i = 0; i < 3; i++) {
+      if (Math.abs(d[i]) < 1e-6) {
+        if (o[i] < minB[i] || o[i] > maxB[i]) return null;
+      } else {
+        let t1 = (minB[i] - o[i]) / d[i], t2 = (maxB[i] - o[i]) / d[i];
+        if (t1 > t2) [t1, t2] = [t2, t1];
+        tmin = Math.max(tmin, t1); tmax = Math.min(tmax, t2);
+        if (tmin > tmax) return null;
+      }
+    }
+    if (tmax < 0) return null;
+    const t = tmin >= 0 ? tmin : tmax;
+    return { t, pt: [o[0]+d[0]*t, o[1]+d[1]*t, o[2]+d[2]*t] };
+  }
+
+  function pickWall(mx, my) {
+    const r = screenRay(mx, my);
+    let best = null;
+    for (const w of pickableWalls) {
+      const ht = w.thick / 2 + 0.1;
+      const minB = [Math.min(w.x1, w.x2) - ht, w.y0, Math.min(w.z1, w.z2) - ht];
+      const maxB = [Math.max(w.x1, w.x2) + ht, w.y1, Math.max(w.z1, w.z2) + ht];
+      const hit = rayAABB(r.o, r.d, minB, maxB);
+      if (hit && (!best || hit.t < best.t)) best = { wall: w, t: hit.t, pt: hit.pt };
+    }
+    return best;
+  }
+
+  function pickFurniture(mx, my) {
+    if (!state.showFurniture) return null;
+    const r = screenRay(mx, my);
+    const floors = state.level === 'all' ? ['second', 'main', 'basement'] : [state.level];
+    let best = null;
+    for (const f of state.furniture) {
+      if (!floors.includes(f.floor)) continue;
+      const cat = CATALOG.find(c => c.type === f.type) || CATALOG[0];
+      const fy = (f.floor === 'main' ? Y_MAIN : f.floor === 'second' ? Y_SEC : Y_BSMT) + (cat.elev || 0);
+      const rad = Math.max(cat.w, cat.d) * 0.52;
+      const hit = rayAABB(r.o, r.d, [f.x - rad, fy, f.z - rad], [f.x + rad, fy + Math.max(0.4, cat.h), f.z + rad]);
+      if (hit && (!best || hit.t < best.t)) best = { item: f, t: hit.t, pt: hit.pt };
+    }
+    return best;
+  }
+
+  function projectToScreen(wx, wy, wz) {
+    const m = cam.mvp;
+    const x = m[0]*wx + m[4]*wy + m[8]*wz + m[12];
+    const y = m[1]*wx + m[5]*wy + m[9]*wz + m[13];
+    const z = m[2]*wx + m[6]*wy + m[10]*wz + m[14];
+    const w = m[3]*wx + m[7]*wy + m[11]*wz + m[15];
+    if (w <= 0.01) return null;
+    const rect = canvas.getBoundingClientRect();
+    return { x: (x/w*0.5+0.5)*rect.width, y: (1-(y/w*0.5+0.5))*rect.height, z: z/w };
+  }
+
+  let isLightTheme = document.documentElement.classList.contains('light');
+  window.addEventListener('themechange', () => { isLightTheme = document.documentElement.classList.contains('light'); });
+
+  const keysDown = new Set();
+  window.addEventListener('keydown', (e) => {
+    if (['INPUT', 'SELECT', 'TEXTAREA'].includes(e.target.tagName)) return;
+    const k = e.key.toLowerCase();
+    keysDown.add(k);
+    if (k === 'f') toggleFullscreen();
+    if (k === 'escape' && state.pinMode) setPinMode(false);
+    if ((e.key === 'Delete' || e.key === 'Backspace') && state.selectedFurnId) deleteSelectedFurniture();
+    if (k === 'r' && state.selectedFurnId) rotateSelectedFurniture(45);
+  });
+  window.addEventListener('keyup', (e) => keysDown.delete(e.key.toLowerCase()));
+
+  function resizeCanvas() {
+    const wrap = document.getElementById('viewport-wrap');
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const w = Math.max(1, Math.floor(wrap.clientWidth * dpr));
+    const h = Math.max(1, Math.floor(wrap.clientHeight * dpr));
+    if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
+  }
+  new ResizeObserver(resizeCanvas).observe(document.getElementById('viewport-wrap'));
+  resizeCanvas();
+
+  function drawMainBuf(buf, count) {
+    if (!count) return;
+    const S = 14 * 4;
+    gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+    gl.enableVertexAttribArray(LOC.aPos);  gl.vertexAttribPointer(LOC.aPos, 3, gl.FLOAT, false, S, 0);
+    gl.enableVertexAttribArray(LOC.aNorm); gl.vertexAttribPointer(LOC.aNorm, 3, gl.FLOAT, false, S, 3*4);
+    gl.enableVertexAttribArray(LOC.aCol);  gl.vertexAttribPointer(LOC.aCol, 4, gl.FLOAT, false, S, 6*4);
+    gl.enableVertexAttribArray(LOC.aUV);   gl.vertexAttribPointer(LOC.aUV, 2, gl.FLOAT, false, S, 10*4);
+    gl.enableVertexAttribArray(LOC.aMat);  gl.vertexAttribPointer(LOC.aMat, 2, gl.FLOAT, false, S, 12*4);
+    gl.drawArrays(gl.TRIANGLES, 0, count);
+  }
+
+  function renderShadowPass(sunDir) {
+    const target = [22.0, 2.0, 42.0];
+    const dist = 105.0;
+    const lEye = [target[0] + sunDir[0]*dist, target[1] + sunDir[1]*dist, target[2] + sunDir[2]*dist];
+    const lView = mat4LookAt(lEye, target, [0, 1, 0]);
+    const lProj = mat4Ortho(-62, 62, -62, 62, 10, 240);
+    cam.lightMVP = mat4Mul(lProj, lView);
+
+    gl.bindFramebuffer(gl.FRAMEBUFFER, shadowFBO);
+    gl.viewport(0, 0, SHADOW_SIZE, SHADOW_SIZE);
+    gl.clearColor(1, 1, 1, 1);
+    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    gl.enable(gl.DEPTH_TEST);
+    gl.depthFunc(gl.LEQUAL);
+    gl.disable(gl.BLEND);
+    gl.useProgram(shadowProg);
+    gl.uniformMatrix4fv(SLOC.uLightMVP, false, cam.lightMVP);
+
+    if (opaqueCount) {
+      gl.bindBuffer(gl.ARRAY_BUFFER, opaqueBuf);
+      gl.enableVertexAttribArray(SLOC.aPos);
+      gl.vertexAttribPointer(SLOC.aPos, 3, gl.FLOAT, false, 14*4, 0);
+      gl.drawArrays(gl.TRIANGLES, 0, opaqueCount);
+    }
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    shadowDirty = false;
+  }
+
+  let lastTime = performance.now();
+  function render(now) {
+    const dt = Math.min(0.05, (now - lastTime) / 1000);
+    lastTime = now;
+
+    if (state.camMode === 'walk') {
+      const spd = 13.5 * dt;
+      const fx = Math.sin(cam.wYaw), fz = Math.cos(cam.wYaw);
+      const rx = Math.cos(cam.wYaw), rz = -Math.sin(cam.wYaw);
+      if (keysDown.has('w') || keysDown.has('arrowup'))    { cam.wx += fx*spd; cam.wz += fz*spd; }
+      if (keysDown.has('s') || keysDown.has('arrowdown'))  { cam.wx -= fx*spd; cam.wz -= fz*spd; }
+      if (keysDown.has('a') || keysDown.has('arrowleft'))  { cam.wx += rx*spd; cam.wz += rz*spd; }
+      if (keysDown.has('d') || keysDown.has('arrowright')) { cam.wx -= rx*spd; cam.wz -= rz*spd; }
+    } else {
+      const k = 1 - Math.exp(-10 * dt);
+      cam.tx += (cam.gTx - cam.tx) * k; cam.ty += (cam.gTy - cam.ty) * k; cam.tz += (cam.gTz - cam.tz) * k;
+      cam.yaw += (cam.gYaw - cam.yaw) * k; cam.pitch += (cam.gPitch - cam.pitch) * k; cam.dist += (cam.gDist - cam.dist) * k;
+    }
+
+    const aspect = canvas.width / Math.max(1, canvas.height);
+    let proj, view;
+    if (state.camMode === 'walk') {
+      proj = mat4Perspective(64 * Math.PI / 180, aspect, 0.25, 350);
+      cam.eye = [cam.wx, cam.wy, cam.wz];
+      view = mat4LookAt(cam.eye, [
+        cam.wx + Math.sin(cam.wYaw)*Math.cos(cam.wPitch),
+        cam.wy + Math.sin(cam.wPitch),
+        cam.wz + Math.cos(cam.wYaw)*Math.cos(cam.wPitch)
+      ], [0, 1, 0]);
+    } else if (state.camMode === 'plan') {
+      const halfH = cam.dist * 0.58, halfW = halfH * aspect;
+      proj = mat4Ortho(-halfW, halfW, -halfH, halfH, 1, 400);
+      cam.eye = [cam.tx, cam.ty + 120, cam.tz + 0.01];
+      view = mat4LookAt(cam.eye, [cam.tx, cam.ty, cam.tz], [0, 0, -1]);
+    } else {
+      proj = mat4Perspective(44 * Math.PI / 180, aspect, 0.5, 450);
+      const cp = Math.cos(cam.pitch);
+      cam.eye = [cam.tx + Math.sin(cam.yaw)*cp*cam.dist, cam.ty + Math.sin(cam.pitch)*cam.dist, cam.tz + Math.cos(cam.yaw)*cp*cam.dist];
+      view = mat4LookAt(cam.eye, [cam.tx, cam.ty, cam.tz], [0, 1, 0]);
+    }
+    cam.mvp = mat4Mul(proj, view);
+    cam.invMVP = mat4Invert(cam.mvp);
+
+    // Sun & Interior Lighting
+    const isEvening = state.sunHour >= 19.5;
+    const clampedH = Math.min(19.0, state.sunHour);
+    const sunT = (clampedH - 6) / 13.5;
+    const sunElev = Math.sin(sunT * Math.PI) * 0.78 + 0.18;
+    const sunAz = (sunT - 0.5) * 2.3;
+    const sunLen = Math.hypot(Math.sin(sunAz), sunElev, Math.cos(sunAz) * 0.65);
+    const sunDir = [Math.sin(sunAz)/sunLen, sunElev/sunLen, Math.cos(sunAz)*0.65/sunLen];
+
+    if (state.showShadows && shadowDirty) renderShadowPass(sunDir);
+
+    const warmth = 1 - Math.sin(sunT * Math.PI);
+    const sunCol = isEvening ? [0.22, 0.26, 0.38] : [1.0, 0.96 - warmth*0.20, 0.88 - warmth*0.34];
+    const bgCol = isEvening
+      ? [0.09, 0.11, 0.16]
+      : (isLightTheme ? [0.88 - warmth*0.06, 0.93 - warmth*0.07, 0.98 - warmth*0.12] : [0.11, 0.13, 0.17]);
+    const skyCol = isEvening ? [0.22, 0.27, 0.40] : (isLightTheme ? [0.80, 0.88, 0.98] : [0.60, 0.70, 0.84]);
+    const gndCol = isEvening ? [0.26, 0.23, 0.20] : [0.60, 0.56, 0.49];
+    const intBoost = isEvening ? 1.15 : (0.34 + warmth * 0.22);
+
+    // 6 strategic interior warm 3000K lights (adapts to Basement view too!)
+    const lights = state.level === 'basement'
+      ? [12, -2, 60, 32,  32, -2, 60, 28,  14, -2, 34, 30,  31, -2, 26, 22,  24, -4, 33, 18,  8, -2, 16, 22]
+      : [8.6, 7.6, 60.8, 22,  33.0, 14.5, 60.0, 32,  18.2, 7.6, 60.0, 24,  15.0, 7.8, 74.5, 22,  9.5, 7.8, 30.0, 24,  20.0, 16.5, 58.0, 26];
+
+    gl.viewport(0, 0, canvas.width, canvas.height);
+    gl.clearColor(bgCol[0], bgCol[1], bgCol[2], 1.0);
+    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    gl.enable(gl.DEPTH_TEST);
+    gl.depthFunc(gl.LEQUAL);
+    gl.useProgram(mainProg);
+
+    gl.uniformMatrix4fv(LOC.uMVP, false, cam.mvp);
+    gl.uniformMatrix4fv(LOC.uLightMVP, false, cam.lightMVP);
+    gl.uniform1f(LOC.uUseShadows, state.showShadows ? 1.0 : 0.0);
+    gl.uniform3fv(LOC.uSunDir, sunDir);
+    gl.uniform3fv(LOC.uSunCol, sunCol);
+    gl.uniform3fv(LOC.uSkyCol, skyCol);
+    gl.uniform3fv(LOC.uGroundCol, gndCol);
+    gl.uniform3fv(LOC.uCamPos, cam.eye);
+    gl.uniform3fv(LOC.uFogCol, bgCol);
+    gl.uniform1f(LOC.uIntBoost, intBoost);
+    gl.uniform4fv(LOC.uLights, new Float32Array(lights));
+
+    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, atlasTex); gl.uniform1i(LOC.uAtlas, 0);
+    gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, shadowTex); gl.uniform1i(LOC.uShadowMap, 1);
+
+    gl.disable(gl.BLEND); gl.depthMask(true);
+    drawMainBuf(opaqueBuf, opaqueCount);
+
+    gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false);
+    drawMainBuf(transBuf, transCount);
+    gl.depthMask(true);
+
+    updateLabels();
+    updatePinMarkers();
+    requestAnimationFrame(render);
+  }
+
+  // =========================================================================
+  // 6. OVERLAYS: ROOM LABELS + 3D LAYOUT CHANGE PINS
+  // =========================================================================
+  const labelsLayer = document.getElementById('labels-layer');
+  const labelEls = new Map();
+  for (const r of ROOMS) {
+    const el = document.createElement('div');
+    el.className = 'room-label';
+    el.innerHTML = `<div class="rl-name">${r.name}</div><div class="rl-dim">${r.dims}</div>`;
+    labelsLayer.appendChild(el);
+    labelEls.set(r.id, el);
+  }
+
+  function updateLabels() {
+    if (!state.showLabels || state.showRoof || state.camMode === 'walk') {
+      labelsLayer.style.display = 'none'; return;
+    }
+    labelsLayer.style.display = 'block';
+    const targetLvl = state.level === 'all' ? 'main' : state.level;
+    const rect = canvas.getBoundingClientRect();
+    for (const r of ROOMS) {
+      const el = labelEls.get(r.id);
+      if (r.level !== targetLvl) { el.style.display = 'none'; continue; }
+      const wy = r.level === 'main' ? 1.2 : r.level === 'second' ? 11.2 : -8.8;
+      const p = projectToScreen((r.x1 + r.x2)/2, wy, (r.z1 + r.z2)/2);
+      if (!p || p.z > 1 || p.x < 10 || p.x > rect.width-10 || p.y < 10 || p.y > rect.height-10) {
+        el.style.display = 'none';
+      } else {
+        el.style.display = 'block'; el.style.left = `${p.x}px`; el.style.top = `${p.y}px`;
+      }
+    }
+  }
+
+  const pinsLayer = document.getElementById('pins-layer');
+  const pinEls = new Map();
+  function syncPinMarkersDOM() {
+    pinsLayer.innerHTML = ''; pinEls.clear();
+    for (let idx = 0; idx < state.pins.length; idx++) {
+      const pin = state.pins[idx];
+      const el = document.createElement('div');
+      el.className = 'pin-marker';
+      el.textContent = `#${idx + 1}`;
+      el.title = pin.note || pin.targetLabel;
+      el.addEventListener('click', (e) => { e.stopPropagation(); selectPin(pin.id); });
+      pinsLayer.appendChild(el);
+      pinEls.set(pin.id, el);
+    }
+    document.getElementById('pin-count-badge').textContent = state.pins.length ? `(${state.pins.length})` : '';
+  }
+
+  function updatePinMarkers() {
+    const rect = canvas.getBoundingClientRect();
+    for (const pin of state.pins) {
+      const el = pinEls.get(pin.id);
+      if (!el) continue;
+      if (state.level !== 'all' && pin.floor !== state.level) { el.style.display = 'none'; continue; }
+      const p = projectToScreen(pin.x, pin.y, pin.z);
+      if (!p || p.z > 1 || p.x < 0 || p.x > rect.width || p.y < 0 || p.y > rect.height) {
+        el.style.display = 'none';
+      } else {
+        el.style.display = 'flex'; el.style.left = `${p.x}px`; el.style.top = `${p.y}px`;
+      }
+    }
+  }
+
+  // =========================================================================
+  // 7. POINTER INTERACTION (ORBIT, WALK, CLICK WALL TO PAINT, DRAG DECOR, PIN)
+  // =========================================================================
+  let dragMode = null, lastX = 0, lastY = 0, downX = 0, downY = 0;
+  let dragFurnOffset = [0, 0], pinchDist = 0;
+
+  canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+  canvas.addEventListener('pointerdown', (e) => {
+    canvas.setPointerCapture(e.pointerId);
+    const rect = canvas.getBoundingClientRect();
+    const mx = e.clientX - rect.left, my = e.clientY - rect.top;
+    downX = lastX = mx; downY = lastY = my;
+
+    if (!state.pinMode && e.button === 0 && !e.shiftKey && state.camMode !== 'walk') {
+      const hf = pickFurniture(mx, my);
+      if (hf && hf.item.id === state.selectedFurnId) {
+        dragMode = 'furn';
+        dragFurnOffset = [hf.item.x - hf.pt[0], hf.item.z - hf.pt[2]];
+        return;
+      }
+    }
+    if (state.camMode === 'walk') dragMode = 'walklook';
+    else if (e.button === 2 || e.button === 1 || e.shiftKey || state.camMode === 'plan') dragMode = 'pan';
+    else dragMode = 'orbit';
+  });
+
+  canvas.addEventListener('pointermove', (e) => {
+    if (!dragMode) return;
+    const rect = canvas.getBoundingClientRect();
+    const mx = e.clientX - rect.left, my = e.clientY - rect.top;
+    const dx = mx - lastX, dy = my - lastY;
+    lastX = mx; lastY = my;
+
+    if (dragMode === 'orbit') {
+      cam.gYaw -= dx * 0.0075;
+      cam.gPitch = Math.max(0.08, Math.min(1.48, cam.gPitch + dy * 0.0075));
+    } else if (dragMode === 'walklook') {
+      cam.wYaw -= dx * 0.0048;
+      cam.wPitch = Math.max(-0.85, Math.min(0.85, cam.wPitch - dy * 0.0048));
+    } else if (dragMode === 'pan') {
+      const s = cam.dist * 0.0016;
+      if (state.camMode === 'plan') { cam.gTx -= dx*s; cam.gTz -= dy*s; }
+      else {
+        const rX = Math.cos(cam.yaw), rZ = -Math.sin(cam.yaw);
+        const fX = -Math.sin(cam.yaw), fZ = -Math.cos(cam.yaw);
+        cam.gTx -= (rX*dx - fX*dy)*s; cam.gTz -= (rZ*dx - fZ*dy)*s;
+      }
+    } else if (dragMode === 'furn' && state.selectedFurnId) {
+      const f = state.furniture.find(i => i.id === state.selectedFurnId);
+      if (f) {
+        const fy = f.floor === 'main' ? Y_MAIN : f.floor === 'second' ? Y_SEC : Y_BSMT;
+        const hit = rayPlane(mx, my, fy + 1.0);
+        if (hit) {
+          f.x = Math.round((hit[0] + dragFurnOffset[0]) * 4) / 4;
+          f.z = Math.round((hit[2] + dragFurnOffset[1]) * 4) / 4;
+          rebuildGeometry(); updateSelectedFurnUI(); savePersisted();
+        }
+      }
+    }
+  });
+
+  canvas.addEventListener('pointerup', (e) => {
+    const rect = canvas.getBoundingClientRect();
+    const mx = e.clientX - rect.left, my = e.clientY - rect.top;
+    const moved = Math.hypot(mx - downX, my - downY);
+    dragMode = null;
+    if (moved >= 5 || e.button !== 0) return;
+
+    // 1. Pin Edit Mode -> Drop numbered 3D Layout Change Pin
+    if (state.pinMode) {
+      const hw = pickWall(mx, my);
+      const tgtLvl = state.level === 'all' ? (hw ? hw.wall.floor : 'main') : state.level;
+      const fy = tgtLvl === 'main' ? Y_MAIN : tgtLvl === 'second' ? Y_SEC : Y_BSMT;
+      const fp = rayPlane(mx, my, fy + 0.5);
+      const pt = hw ? hw.pt : fp;
+      if (pt) {
+        const rm = ROOMS.find(r => r.level === tgtLvl && pt[0] >= r.x1 && pt[0] <= r.x2 && pt[2] >= r.z1 && pt[2] <= r.z2);
+        const pin = {
+          id: nextPinId++,
+          floor: tgtLvl,
+          x: Math.round(pt[0]*10)/10, y: Math.round(pt[1]*10)/10, z: Math.round(pt[2]*10)/10,
+          wallId: hw ? hw.wall.id : null,
+          targetLabel: hw ? `${hw.wall.label} (${hw.wall.id})` : (rm ? rm.name : `${tgtLvl} floor`),
+          note: ''
+        };
+        state.pins.push(pin);
+        setPinMode(false);
+        syncPinMarkersDOM();
+        renderPinsList();
+        selectPin(pin.id);
+        savePersisted();
+        showToast(`Dropped Pin #${state.pins.length} on ${pin.targetLabel}`);
+      }
+      return;
+    }
+
+    // 2. Click-select Furniture / Decor (when not walking)
+    const hf = state.camMode !== 'walk' ? pickFurniture(mx, my) : null;
+    const hw = pickWall(mx, my);
+    if (hf && (!hw || hf.t < hw.t + 1.5)) {
+      selectFurniture(hf.item.id);
+      return;
+    }
+
+    // 3. Click ANY Wall in 3D (Orbit OR Walkthrough!) -> Open Per-Wall Paint & Accent Editor!
+    if (hw) {
+      selectWall(hw.wall);
+      return;
+    }
+
+    // 4. Otherwise clear selections & inspect room floor
+    if (state.selectedFurnId) selectFurniture(null);
+    if (state.selectedWallId) { state.selectedWallId = null; rebuildGeometry(); }
+    const tgtLvl = state.level === 'all' ? 'main' : state.level;
+    const fy = tgtLvl === 'main' ? Y_MAIN : tgtLvl === 'second' ? Y_SEC : Y_BSMT;
+    const fp = rayPlane(mx, my, fy);
+    if (fp) {
+      const rm = ROOMS.find(r => r.level === tgtLvl && fp[0] >= r.x1 && fp[0] <= r.x2 && fp[2] >= r.z1 && fp[2] <= r.z2);
+      if (rm) inspectRoom(rm);
+    }
+  });
+
+  canvas.addEventListener('wheel', (e) => {
+    e.preventDefault();
+    if (state.camMode === 'walk') {
+      const f = e.deltaY < 0 ? 2.5 : -2.5;
+      cam.wx += Math.sin(cam.wYaw)*f; cam.wz += Math.cos(cam.wYaw)*f;
+    } else {
+      cam.gDist = Math.max(11, Math.min(185, cam.gDist * (1 + e.deltaY * 0.0011)));
+    }
+  }, { passive: false });
+
+  canvas.addEventListener('touchstart', (e) => {
+    if (e.touches.length === 2) pinchDist = Math.hypot(e.touches[0].clientX-e.touches[1].clientX, e.touches[0].clientY-e.touches[1].clientY);
+  }, { passive: true });
+  canvas.addEventListener('touchmove', (e) => {
+    if (e.touches.length === 2) {
+      const nd = Math.hypot(e.touches[0].clientX-e.touches[1].clientX, e.touches[0].clientY-e.touches[1].clientY);
+      if (pinchDist > 0) cam.gDist = Math.max(11, Math.min(185, cam.gDist * (pinchDist / nd)));
+      pinchDist = nd;
+    }
+  }, { passive: true });
+
+  // =========================================================================
+  // 8. UI CONTROLLERS (PAINT, OPTIONS, DECOR, LAYOUT PINS, FULLSCREEN, EXPORT)
+  // =========================================================================
+  function showToast(msg) {
+    const el = document.getElementById('toast');
+    el.textContent = msg; el.classList.add('show');
+    clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove('show'), 2600);
+  }
+
+  function inspectRoom(rm) {
+    document.getElementById('insp-name').textContent = rm.name;
+    document.getElementById('insp-dims-short').textContent = `${rm.dims} • ${rm.ceil}`;
+    document.getElementById('insp-note').textContent = `~${rm.sqft} sq ft — ${rm.note}`;
+    showToast(`${rm.name} (${rm.dims}, ${rm.ceil})`);
+  }
+
+  function setTab(tab) {
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+    document.querySelectorAll('.panel').forEach(p => p.classList.toggle('active', p.id === `panel-${tab}`));
+    // Ensure sidebar is open when picking wall/decor/pin
+    document.getElementById('sidebar').classList.remove('collapsed');
+  }
+  document.querySelectorAll('.tab-btn').forEach(b => b.addEventListener('click', () => setTab(b.dataset.tab)));
+
+  const sidebar = document.getElementById('sidebar');
+  if (window.innerWidth < 720) sidebar.classList.add('collapsed');
+  document.getElementById('btn-sidebar').addEventListener('click', () => sidebar.classList.toggle('collapsed'));
+
+  function setLevel(lvl, skipJump = false) {
+    state.level = lvl;
+    if (lvl !== 'all') state.activeFurnFloor = lvl;
+    document.getElementById('furn-floor-select').value = state.activeFurnFloor;
+    if (lvl !== 'all') state.showRoof = false;
+    if (!skipJump) {
+      if (lvl === 'basement') jumpCamera(18, -8, 45, 0.58, 0.65, 76);
+      else if (lvl === 'second') jumpCamera(16, 12, 57, 0.55, 0.68, 56);
+      else if (lvl === 'main') jumpCamera(21, 2, 43, 0.55, 0.72, 84);
+      else jumpCamera(22, 8, 44, 0.55, 0.42, 96);
+    }
+    syncControls(); rebuildGeometry();
+  }
+
+  function setCamMode(mode) {
+    state.camMode = mode;
+    document.getElementById('walk-hud').classList.toggle('show', mode === 'walk');
+    if (mode === 'walk') {
+      state.wallMode = 'full'; setLevel('all', true);
+      cam.wx = 21.8; cam.wy = 5.4; cam.wz = 74.2; cam.wYaw = Math.PI; cam.wPitch = -0.02;
+      showToast('Walkthrough Mode: WASD to move, drag to look, click any wall to paint!');
+    } else if (mode === 'plan') {
+      state.showRoof = false; if (state.level === 'all') state.level = 'main';
+      cam.gTx = 21.0; cam.gTz = 44.0; cam.gDist = 86;
+    }
+    syncControls(); rebuildGeometry();
+  }
+
+  function setPinMode(on) {
+    state.pinMode = on;
+    document.getElementById('pin-hud').classList.toggle('show', on);
+    document.getElementById('btn-pin-mode').classList.toggle('pin-active', on);
+    canvas.style.cursor = on ? 'crosshair' : 'default';
+  }
+  document.getElementById('btn-pin-mode').addEventListener('click', () => setPinMode(!state.pinMode));
+  document.getElementById('btn-pin-mode-2').addEventListener('click', () => setPinMode(true));
+  document.getElementById('btn-pin-cancel').addEventListener('click', () => setPinMode(false));
+
+  function toggleFullscreen() {
+    if (!document.fullscreenElement) {
+      (document.documentElement.requestFullscreen || document.body.requestFullscreen).call(document.documentElement).catch(() => {});
+    } else {
+      document.exitFullscreen().catch(() => {});
+    }
+  }
+  document.getElementById('btn-fullscreen').addEventListener('click', toggleFullscreen);
+  document.getElementById('btn-theme').addEventListener('click', () => {
+    standaloneDark = !standaloneDark; applyStandaloneTheme();
+    isLightTheme = !standaloneDark;
+  });
+
+  // 1-Click Download Offline Standalone .html
+  document.getElementById('btn-download-html').addEventListener('click', () => {
+    const html = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([html], { type: 'text/html' }));
+    a.download = 'Kimber_C_3D_Studio.html';
+    a.click();
+    showToast('Downloaded standalone Kimber_C_3D_Studio.html');
+  });
+
+  function syncControls() {
+    document.querySelectorAll('.lvl-btn').forEach(b => b.classList.toggle('active', b.dataset.level === state.level));
+    document.querySelectorAll('.cam-btn, .cam-btn-side').forEach(b => b.classList.toggle('active', b.dataset.cam === state.camMode));
+    document.querySelectorAll('.wall-btn').forEach(b => b.classList.toggle('active', b.dataset.wall === state.wallMode));
+    document.getElementById('chk-roof').checked = state.showRoof;
+    document.getElementById('chk-labels').checked = state.showLabels;
+    document.getElementById('chk-shadows').checked = state.showShadows;
+    document.getElementById('chk-furn').checked = state.showFurniture;
+  }
+
+  document.querySelectorAll('.lvl-btn').forEach(b => b.addEventListener('click', () => setLevel(b.dataset.level)));
+  document.querySelectorAll('.cam-btn, .cam-btn-side').forEach(b => b.addEventListener('click', () => setCamMode(b.dataset.cam)));
+  document.querySelectorAll('.wall-btn').forEach(b => b.addEventListener('click', () => {
+    state.wallMode = b.dataset.wall; if (state.wallMode !== 'full') state.showRoof = false;
+    syncControls(); rebuildGeometry();
+  }));
+  document.getElementById('btn-reset-cam').addEventListener('click', () => setLevel(state.level));
+  document.getElementById('chk-roof').addEventListener('change', (e) => {
+    state.showRoof = e.target.checked; if (state.showRoof) { state.level = 'all'; state.wallMode = 'full'; }
+    syncControls(); rebuildGeometry();
+  });
+  document.getElementById('btn-roof-fab').addEventListener('click', () => {
+    state.showRoof = !state.showRoof; if (state.showRoof) { state.level = 'all'; state.wallMode = 'full'; }
+    syncControls(); rebuildGeometry();
+  });
+  document.getElementById('chk-labels').addEventListener('change', (e) => { state.showLabels = e.target.checked; });
+  document.getElementById('chk-shadows').addEventListener('change', (e) => { state.showShadows = e.target.checked; shadowDirty = true; });
+  document.getElementById('chk-furn').addEventListener('change', (e) => { state.showFurniture = e.target.checked; rebuildGeometry(); });
+  document.getElementById('btn-zoom-in').addEventListener('click', () => { cam.gDist = Math.max(11, cam.gDist * 0.8); });
+  document.getElementById('btn-zoom-out').addEventListener('click', () => { cam.gDist = Math.min(185, cam.gDist * 1.25); });
+
+  document.querySelectorAll('.walk-fl-btn').forEach(b => b.addEventListener('click', () => {
+    const fl = b.dataset.walkFloor;
+    document.querySelectorAll('.walk-fl-btn').forEach(x => x.classList.toggle('active', x === b));
+    if (fl === 'basement') { cam.wx = 20.0; cam.wy = Y_BSMT + 5.4; cam.wz = 35.0; }
+    else if (fl === 'second') { cam.wx = 20.0; cam.wy = Y_SEC + 5.4; cam.wz = 56.0; }
+    else { cam.wx = 21.8; cam.wy = Y_MAIN + 5.4; cam.wz = 74.2; }
+    showToast(`Walkthrough: ${fl === 'basement' ? "9' Basement" : fl === 'second' ? 'Second Floor' : 'Main Floor'}`);
+  }));
+
+  // Sun & Lighting Presets
+  const sunSlider = document.getElementById('slider-sun');
+  function setSunHour(val) {
+    state.sunHour = val; sunSlider.value = val; shadowDirty = true;
+    if (val >= 19.5) { document.getElementById('sun-readout').textContent = 'Cozy Evening'; return; }
+    const hr = Math.floor(val), mn = Math.round((val - hr) * 60);
+    document.getElementById('sun-readout').textContent = `${hr > 12 ? hr-12 : hr}:${mn===0?'00':mn} ${hr>=12?'PM':'AM'}`;
+  }
+  sunSlider.addEventListener('input', () => setSunHour(parseFloat(sunSlider.value)));
+  document.querySelectorAll('.light-btn').forEach(b => b.addEventListener('click', () => {
+    const map = { morning: 8.5, noon: 12.5, golden: 17.5, evening: 20.5 };
+    setSunHour(map[b.dataset.light]);
+  }));
+
+  // Presets Grid
+  const presetGrid = document.getElementById('preset-grid');
+  for (const p of PRESETS) {
+    const btn = document.createElement('button');
+    btn.className = 'btn'; btn.style.justifyContent = 'flex-start';
+    btn.textContent = p.name; btn.addEventListener('click', p.fn);
+    presetGrid.appendChild(btn);
+  }
+
+  // ---- PER-WALL CLICK-TO-PAINT STUDIO ----
+  function selectWall(wall) {
+    state.selectedWallId = wall.id;
+    state.selectedFurnId = null;
+    updateSelectedFurnUI();
+    setTab('paint');
+    document.getElementById('sel-wall-name').textContent = wall.label;
+    document.getElementById('sel-wall-hint').textContent = `Wall ID: ${wall.id} — Pick a paint color or accent material below to update this wall on the fly.`;
+    document.getElementById('sel-wall-controls').style.display = 'flex';
+    document.getElementById('btn-reset-wall').style.display = 'inline-flex';
+    renderWallEditorSwatches();
+    rebuildGeometry();
+    showToast(`Selected wall: ${wall.label}`);
+  }
+
+  function renderWallEditorSwatches() {
+    const ov = state.wallOverrides[state.selectedWallId] || {};
+    const curCol = ov.color || state.finishes.wallPaint;
+    const curTex = ov.tex || 'drywall';
+    document.getElementById('wall-custom-color').value = curCol;
+    const sw = document.getElementById('wall-swatches');
+    sw.innerHTML = '';
+    for (const s of SW_WALL_SWATCHES) {
+      const b = document.createElement('button');
+      b.className = `swatch ${curCol.toLowerCase() === s.hex.toLowerCase() ? 'active' : ''}`;
+      b.style.backgroundColor = s.hex; b.title = s.name;
+      b.addEventListener('click', () => {
+        if (!state.selectedWallId) return;
+        state.wallOverrides[state.selectedWallId] = { ...(state.wallOverrides[state.selectedWallId] || {}), color: s.hex };
+        renderWallEditorSwatches(); rebuildGeometry(); savePersisted();
+      });
+      sw.appendChild(b);
+    }
+    document.querySelectorAll('.wtex-btn').forEach(b => b.classList.toggle('active', b.dataset.wtex === curTex));
+  }
+
+  document.getElementById('wall-custom-color').addEventListener('input', (e) => {
+    if (!state.selectedWallId) return;
+    state.wallOverrides[state.selectedWallId] = { ...(state.wallOverrides[state.selectedWallId] || {}), color: e.target.value };
+    rebuildGeometry(); savePersisted();
+  });
+  document.querySelectorAll('.wtex-btn').forEach(b => b.addEventListener('click', () => {
+    if (!state.selectedWallId) return;
+    state.wallOverrides[state.selectedWallId] = { ...(state.wallOverrides[state.selectedWallId] || {}), tex: b.dataset.wtex };
+    renderWallEditorSwatches(); rebuildGeometry(); savePersisted();
+  }));
+  document.getElementById('btn-reset-wall').addEventListener('click', () => {
+    if (!state.selectedWallId) return;
+    delete state.wallOverrides[state.selectedWallId];
+    renderWallEditorSwatches(); rebuildGeometry(); savePersisted();
+    showToast('Wall reset to whole-home paint');
+  });
+  document.getElementById('btn-clear-all-walls').addEventListener('click', () => {
+    state.wallOverrides = {};
+    renderWallEditorSwatches(); rebuildGeometry(); savePersisted();
+    showToast('Reset all custom wall accents');
+  });
+
+  // Whole-Home Finishes
+  const FINISH_GROUPS = [
+    { key: 'wallPaint', title: 'Whole-Home Wall Paint', items: SW_WALL_SWATCHES.slice(0, 6) },
+    { key: 'lvpWood', title: 'Main Floor LVP Wood', items: [
+      { name: 'Shoreline Maple', hex: '#b9966c' }, { name: 'Natural White Oak', hex: '#cbb18b' },
+      { name: 'Honey Oak', hex: '#ad8253' }, { name: 'Smoked Walnut', hex: '#6f5540' }, { name: 'Pale Birch', hex: '#d9c8ae' }
+    ]},
+    { key: 'cabinets', title: 'Perimeter Cabinets (Shaker)', items: [
+      { name: 'Maple Smoke', hex: '#6c7378' }, { name: 'Biscotti Maple', hex: '#9d856a' },
+      { name: 'Warm White', hex: '#ebe8e1' }, { name: 'Forest Sage', hex: '#57685c' },
+      { name: 'Natural Rift Oak', hex: '#b59268' }, { name: 'Matte Charcoal', hex: '#3b3e42' }
+    ]},
+    { key: 'islandCabinets', title: 'Kitchen Island Base (Two-Tone!)', items: [
+      { name: 'Deep Smoke', hex: '#596168' }, { name: 'Natural Rift Oak', hex: '#b59268' },
+      { name: 'Naval Blue', hex: '#314254' }, { name: 'Evergreen Fog', hex: '#697565' },
+      { name: 'Warm White', hex: '#ebe8e1' }, { name: 'Matte Black', hex: '#2e3034' }
+    ]},
+    { key: 'countertop', title: 'Granite / Quartz Countertops', items: [
+      { name: 'Crema Atlantico', hex: '#e2dcd2' }, { name: 'Calacatta White', hex: '#f4f2ee' },
+      { name: 'Taj Mahal Quartz', hex: '#dfd3c3' }, { name: 'Charcoal Soapstone', hex: '#484a4d' }
+    ]},
+    { key: 'carpet', title: 'Bedroom & Flex Carpet', items: [
+      { name: 'Caramelo (Spec)', hex: '#c8bfb2' }, { name: 'Ivory Bouclé', hex: '#e0dad0' }, { name: 'Cool Slate', hex: '#b4b7bc' }
+    ]},
+    { key: 'exteriorSiding', title: 'Exterior Siding (Kimber C)', items: [
+      { name: 'Kimber C Teal', hex: '#4b656b' }, { name: 'Classic White', hex: '#ebe9e2' },
+      { name: 'Deep Charcoal', hex: '#3f4448' }, { name: 'Olive Slate', hex: '#5e685c' }
+    ]},
+  ];
+
+  function renderFinishesUI() {
+    const cont = document.getElementById('finishes-container');
+    cont.innerHTML = '';
+    for (const grp of FINISH_GROUPS) {
+      const wrap = document.createElement('div');
+      const cur = grp.items.find(i => i.hex.toLowerCase() === (state.finishes[grp.key] || '').toLowerCase());
+      wrap.innerHTML = `<div class="sec-head" style="margin-bottom:5px"><span>${grp.title}</span><span class="muted" style="font-weight:500">${cur ? cur.name : ''}</span></div>`;
+      const row = document.createElement('div'); row.className = 'swatch-row';
+      for (const item of grp.items) {
+        const b = document.createElement('button');
+        b.className = `swatch ${state.finishes[grp.key] === item.hex ? 'active' : ''}`;
+        b.style.backgroundColor = item.hex; b.title = item.name;
+        b.addEventListener('click', () => {
+          state.finishes[grp.key] = item.hex;
+          renderFinishesUI(); rebuildGeometry(); savePersisted();
+        });
+        row.appendChild(b);
+      }
+      wrap.appendChild(row); cont.appendChild(wrap);
+    }
+  }
+  renderFinishesUI();
+
+  // ---- BUILDER OPTIONS ----
+  const OPTIONS_META = [
+    { key: 'flexFrenchDoors',     title: 'Flex Room Double French Doors',  desc: 'Glass double doors on Foyer entry wall (Plan C signature).' },
+    { key: 'garageSideBsmtEntry', title: 'Garage-Side Basement Entrance',  desc: 'Exterior concrete walk-down stairs + full-lite door by garage.' },
+    { key: 'fireplaceBumpIn',     title: 'Great Room Fireplace Bump-In',   desc: 'Mercury 36" gas fireplace, 5\' ledgestone surround & mantel.' },
+    { key: 'greatRoomBeams',      title: '2-Story Great Room Ceiling Beams',desc: 'Warm wood beams & matte black fan in 18\'-1" Great Room.' },
+    { key: 'chefKitchen',         title: 'Chef Kitchen Layout',            desc: '42" shaker uppers, slide-in range & stainless chimney hood.' },
+    { key: 'archedHallway',       title: 'Hallway Arched Openings',        desc: 'Arched cased openings at Hallway, Master & Laundry.' },
+    { key: 'openLoftRailing',     title: 'Open Black Metal Loft Railing',  desc: 'Replace standard drywall pony wall overlooking Great Room.' },
+    { key: 'homeworkStation',     title: 'Loft Homework Station',          desc: 'Built-in upper loft desk & counter.' },
+    { key: 'courtyardPadFirepit', title: 'Courtyard 12×12 Pad & Firepit',  desc: 'Concrete courtyard extension pad with centered gas firepit.' },
+    { key: 'removeHallCloset',    title: 'Open End-of-Hall (No Closet)',   desc: 'Removes coat closet at north end of gallery hall (Spec opt).' },
+    { key: 'ghostFutureBasement', title: 'Preview Future Basement Layout', desc: 'Translucent guide walls inside 9\' unfinished basement.' },
+  ];
+  const optEl = document.getElementById('options-list');
+  for (const o of OPTIONS_META) {
+    const lbl = document.createElement('label'); lbl.className = 'chk-row';
+    lbl.innerHTML = `<input type="checkbox" ${state.options[o.key] ? 'checked' : ''} /><div><div class="chk-title">${o.title}</div><div class="chk-desc">${o.desc}</div></div>`;
+    lbl.querySelector('input').addEventListener('change', (e) => {
+      state.options[o.key] = e.target.checked;
+      rebuildGeometry(); savePersisted();
+      showToast(`${o.title}: ${e.target.checked ? 'On' : 'Off'}`);
+    });
+    optEl.appendChild(lbl);
+  }
+
+  // ---- DECORATIONS & FURNITURE CATALOG ----
+  const furnFloorSelect = document.getElementById('furn-floor-select');
+  furnFloorSelect.addEventListener('change', (e) => { state.activeFurnFloor = e.target.value; setLevel(state.activeFurnFloor, false); });
+
+  function populateCatalog(group, containerId) {
+    const cont = document.getElementById(containerId);
+    for (const cat of CATALOG.filter(c => c.group === group)) {
+      const btn = document.createElement('button');
+      btn.className = 'btn cat-btn';
+      btn.innerHTML = `<span>${cat.label}</span><span class="sub">${cat.w}' × ${cat.d}'</span>`;
+      btn.addEventListener('click', () => {
+        const fl = state.activeFurnFloor;
+        const cx = Math.max(4, Math.min(38, Math.round(state.camMode==='walk' ? cam.wx : cam.tx)));
+        const cz = Math.max(12, Math.min(77, Math.round(state.camMode==='walk' ? cam.wz : cam.tz)));
+        const item = { id: nextFurnId++, floor: fl, type: cat.type, x: cx, z: cz, rot: 0, color: cat.defaultColor };
+        state.furniture.push(item); state.showFurniture = true;
+        selectFurniture(item.id); syncControls(); rebuildGeometry(); savePersisted();
+        showToast(`Placed ${cat.label} — drag in 3D to position`);
+      });
+      cont.appendChild(btn);
+    }
+  }
+  populateCatalog('decor', 'decor-catalog');
+  populateCatalog('furn', 'furn-catalog');
+
+  function selectFurniture(id) {
+    state.selectedFurnId = id;
+    if (id) state.selectedWallId = null;
+    updateSelectedFurnUI(); rebuildGeometry();
+    if (id) setTab('decor');
+  }
+  function updateSelectedFurnUI() {
+    const box = document.getElementById('sel-furn-box');
+    const f = state.furniture.find(i => i.id === state.selectedFurnId);
+    if (!f) { box.style.display = 'none'; return; }
+    box.style.display = 'flex';
+    const cat = CATALOG.find(c => c.type === f.type) || CATALOG[0];
+    document.getElementById('sel-furn-title').textContent = `${cat.label} (${f.floor})`;
+    document.getElementById('sel-furn-pos').textContent = `X: ${f.x.toFixed(1)}'  Z: ${f.z.toFixed(1)}'  •  ${((f.rot%360)+360)%360}°`;
+    const sw = document.getElementById('sel-furn-colors'); sw.innerHTML = '';
+    for (const hex of ITEM_SWATCHES) {
+      const b = document.createElement('button');
+      b.className = `swatch ${f.color === hex ? 'active' : ''}`;
+      b.style.width = '22px'; b.style.height = '22px'; b.style.backgroundColor = hex;
+      b.addEventListener('click', () => { f.color = hex; rebuildGeometry(); updateSelectedFurnUI(); savePersisted(); });
+      sw.appendChild(b);
+    }
+  }
+  function rotateSelectedFurniture(deg) {
+    const f = state.furniture.find(i => i.id === state.selectedFurnId); if (!f) return;
+    f.rot = (f.rot + deg) % 360; rebuildGeometry(); updateSelectedFurnUI(); savePersisted();
+  }
+  function deleteSelectedFurniture() {
+    state.furniture = state.furniture.filter(i => i.id !== state.selectedFurnId);
+    state.selectedFurnId = null; updateSelectedFurnUI(); rebuildGeometry(); savePersisted();
+  }
+  document.getElementById('btn-deselect-furn').addEventListener('click', () => selectFurniture(null));
+  document.getElementById('btn-rot-l').addEventListener('click', () => rotateSelectedFurniture(-45));
+  document.getElementById('btn-rot-r').addEventListener('click', () => rotateSelectedFurniture(45));
+  document.getElementById('btn-del-furn').addEventListener('click', deleteSelectedFurniture);
+  document.getElementById('btn-dup-furn').addEventListener('click', () => {
+    const f = state.furniture.find(i => i.id === state.selectedFurnId); if (!f) return;
+    const cp = { ...f, id: nextFurnId++, x: f.x + 2, z: f.z + 2 };
+    state.furniture.push(cp); selectFurniture(cp.id); savePersisted();
+  });
+  document.getElementById('btn-stage-default').addEventListener('click', () => {
+    state.furniture = getDefaultFurniture(); state.selectedFurnId = null;
+    updateSelectedFurnUI(); rebuildGeometry(); savePersisted(); showToast('Restored staged layout');
+  });
+  document.getElementById('btn-clear-furn').addEventListener('click', () => {
+    state.furniture = []; state.selectedFurnId = null;
+    updateSelectedFurnUI(); rebuildGeometry(); savePersisted(); showToast('Cleared furniture & decor');
+  });
+
+  // ---- 3D LAYOUT CHANGE PINS (EDIT REQUEST LOOP) ----
+  function selectPin(id) {
+    state.selectedPinId = id;
+    const idx = state.pins.findIndex(p => p.id === id);
+    const box = document.getElementById('pin-editor-box');
+    if (idx < 0) { box.style.display = 'none'; return; }
+    const pin = state.pins[idx];
+    setTab('pins');
+    box.style.display = 'flex';
+    document.getElementById('pin-ed-title').textContent = `Layout Pin #${idx + 1}`;
+    document.getElementById('pin-ed-loc').textContent = `${pin.floor.toUpperCase()} • ${pin.targetLabel} • (${pin.x}', ${pin.z}')`;
+    document.getElementById('pin-ed-note').value = pin.note || '';
+    document.getElementById('pin-ed-note').focus();
+  }
+  function renderPinsList() {
+    const list = document.getElementById('pins-list'); list.innerHTML = '';
+    if (!state.pins.length) {
+      list.innerHTML = '<div class="muted" style="text-align:center;padding:12px">No layout pins yet. Click "+ Drop 3D Pin" to mark any wall or room change.</div>';
+      return;
+    }
+    state.pins.forEach((p, i) => {
+      const d = document.createElement('div'); d.className = 'pin-item';
+      d.innerHTML = `
+        <div style="display:flex;align-items:center;gap:7px;cursor:pointer">
+          <span class="pin-badge">${i+1}</span>
+          <div style="min-width:0;flex:1">
+            <div class="chk-title">${p.targetLabel}</div>
+            <div class="mono muted">${p.floor} • X:${p.x}' Z:${p.z}'</div>
+          </div>
+        </div>
+        <div class="muted" style="padding-left:27px">${p.note || '(click to add note)'}</div>`;
+      d.addEventListener('click', () => {
+        setLevel(p.floor, true);
+        jumpCamera(p.x, p.y, p.z, 0.55, 0.6, 30);
+        selectPin(p.id);
+      });
+      list.appendChild(d);
+    });
+  }
+  document.getElementById('btn-pin-save').addEventListener('click', () => {
+    const p = state.pins.find(x => x.id === state.selectedPinId); if (!p) return;
+    p.note = document.getElementById('pin-ed-note').value.trim();
+    syncPinMarkersDOM(); renderPinsList(); savePersisted();
+    showToast('Saved layout pin note');
+  });
+  document.getElementById('btn-pin-del').addEventListener('click', () => {
+    state.pins = state.pins.filter(x => x.id !== state.selectedPinId);
+    state.selectedPinId = null; document.getElementById('pin-editor-box').style.display = 'none';
+    syncPinMarkersDOM(); renderPinsList(); savePersisted();
+  });
+  document.getElementById('btn-copy-pins').addEventListener('click', () => {
+    if (!state.pins.length) { showToast('Drop at least one 3D pin first'); return; }
+    const lines = ['Kimber Elevation C — Layout Change Requests:'];
+    state.pins.forEach((p, i) => {
+      lines.push(`${i+1}. [${p.floor.toUpperCase()} | ${p.targetLabel} | X:${p.x}' Z:${p.z}'] ${p.note || '(update needed)'}`);
+    });
+    const text = lines.join('\n');
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(() => showToast('Copied change list! Paste in Antigravity chat'));
+    } else {
+      prompt('Copy your Kimber C layout change list:', text);
+    }
+  });
+
+  // ---- EXPORTS (.OBJ, PNG, JSON) ----
+  document.getElementById('btn-export-obj').addEventListener('click', () => {
+    const pl = state.level, pw = state.wallMode, pr = state.showRoof;
+    state.level = 'all'; state.wallMode = 'full'; state.showRoof = true;
+    const mb = buildHouseMesh(true);
+    state.level = pl; state.wallMode = pw; state.showRoof = pr;
+    let lines = ['# Holmes Homes Kimber Elevation C — 3D Model (Units: Feet)', ''], v = 1;
+    for (const [g, pts] of Object.entries(mb.objGroups)) {
+      if (!pts.length) continue;
+      lines.push(`g ${g}`);
+      for (let i = 0; i < pts.length; i += 3) {
+        lines.push(`v ${pts[i][0].toFixed(3)} ${pts[i][1].toFixed(3)} ${pts[i][2].toFixed(3)}`);
+        lines.push(`v ${pts[i+1][0].toFixed(3)} ${pts[i+1][1].toFixed(3)} ${pts[i+1][2].toFixed(3)}`);
+        lines.push(`v ${pts[i+2][0].toFixed(3)} ${pts[i+2][1].toFixed(3)} ${pts[i+2][2].toFixed(3)}`);
+        lines.push(`f ${v} ${v+1} ${v+2}`); v += 3;
+      }
+    }
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([lines.join('\n')], { type: 'text/plain' }));
+    a.download = 'kimber-elevation-c-3d.obj'; a.click();
+    showToast('Exported kimber-elevation-c-3d.obj');
+  });
+
+  document.getElementById('btn-snapshot').addEventListener('click', () => {
+    const a = document.createElement('a');
+    a.href = canvas.toDataURL('image/png'); a.download = `kimber-c-${state.level}.png`; a.click();
+    showToast('Saved 3D PNG snapshot');
+  });
+
+  document.getElementById('btn-save-json').addEventListener('click', () => {
+    const data = JSON.stringify({ options: state.options, finishes: state.finishes, wallOverrides: state.wallOverrides, furniture: state.furniture, pins: state.pins }, null, 2);
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([data], { type: 'application/json' }));
+    a.download = 'kimber-c-design.json'; a.click();
+    showToast('Exported Kimber C design JSON');
+  });
+
+  document.getElementById('input-import-json').addEventListener('change', (e) => {
+    const file = e.target.files[0]; if (!file) return;
+    const r = new FileReader();
+    r.onload = () => {
+      try {
+        const d = JSON.parse(r.result);
+        if (d.options) Object.assign(state.options, d.options);
+        if (d.finishes) Object.assign(state.finishes, d.finishes);
+        if (d.wallOverrides) state.wallOverrides = d.wallOverrides;
+        if (Array.isArray(d.furniture)) { state.furniture = d.furniture; nextFurnId = state.furniture.reduce((m,f)=>Math.max(m,f.id||0),0)+1; }
+        if (Array.isArray(d.pins)) { state.pins = d.pins; nextPinId = state.pins.reduce((m,p)=>Math.max(m,p.id||0),0)+1; }
+        renderFinishesUI(); syncPinMarkersDOM(); renderPinsList(); rebuildGeometry(); savePersisted();
+        showToast('Imported Kimber C design!');
+      } catch { showToast('Invalid JSON file'); }
+    };
+    r.readAsText(file);
+  });
+
+  // Init
+  syncControls();
+  syncPinMarkersDOM();
+  renderPinsList();
+  rebuildGeometry();
+  requestAnimationFrame(render);
+})();
+</script>
+</body>
+</html>
