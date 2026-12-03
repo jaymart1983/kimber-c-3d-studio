@@ -2,9 +2,10 @@ import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { Sky } from 'three/addons/objects/Sky.js';
 import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
-import { createPBRTextureLibrary, PBRMaterialManager } from './pbrTextures.js?v=6';
-import { CATALOG, getDefaultFurniture } from './furnitureBuilder.js?v=6';
-import { Y_BSMT, Y_MAIN, Y_SEC, ROOMS, fmtFtIn, findRoomAt, buildKimberScene } from './architecturalBuilder.js?v=6';
+import { createPBRTextureLibrary, PBRMaterialManager } from './pbrTextures.js?v=7';
+import { CATALOG, getDefaultFurniture } from './furnitureBuilder.js?v=7';
+import { Y_BSMT, Y_MAIN, Y_SEC, ROOMS, fmtFtIn, findRoomAt, buildKimberScene } from './architecturalBuilder.js?v=7';
+import { FirebaseRoomSync, resolveSyncConfig, saveFirebaseDbUrl, getSavedAuthorName, setSavedAuthorName, extractFirebaseDbUrl } from './firebaseSync.js?v=7';
 
 (() => {
   'use strict';
@@ -159,6 +160,7 @@ import { Y_BSMT, Y_MAIN, Y_SEC, ROOMS, fmtFtIn, findRoomAt, buildKimberScene } f
       const stoolZ = { 8: [58.2, 55.4], 9: [60.2, 57.3], 10: [62.2, 59.2], 11: [64.2, 61.1] };
       for (const f of state.furniture) {
         if (f.id === 4  && f.type === 'wallart'   && f.rot === 270) { f.rot = 90; }
+        if (f.id === 7  && f.type === 'dining'    && Math.abs(f.x - 18.2) < 0.2 && Math.abs(f.z - 60.0) < 0.2) { f.x = 18.6; f.z = 58.4; }
         if (f.id === 14 && f.type === 'chair'     && f.rot === 45)  { f.rot = 225; f.x = 8.0; f.z = 77.0; }
         if (f.id === 16 && f.type === 'kingbed'   && f.rot === 90)  { f.rot = 270; f.x = 4.3; }
         if (f.id === 17 && f.type === 'tvconsole' && f.rot === 270) { f.rot = 90; }
@@ -200,15 +202,19 @@ import { Y_BSMT, Y_MAIN, Y_SEC, ROOMS, fmtFtIn, findRoomAt, buildKimberScene } f
       if (raw) {
         const parsed = JSON.parse(raw);
         applyDesignPayload(parsed);
-        if (!parsed.migratedRev3) migrateDefaultFurniture(true);
+        if (!parsed.migratedRev4) migrateDefaultFurniture(true);
       }
     } catch {}
   }
-  function savePersisted() {
+  let fbSync = null;
+  let applyingRemoteState = false;
+
+  function savePersisted(syncDesign = true) {
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify({
         migratedRev2: true,
         migratedRev3: true,
+        migratedRev4: true,
         options: state.options,
         finishes: state.finishes,
         wallOverrides: state.wallOverrides,
@@ -218,6 +224,15 @@ import { Y_BSMT, Y_MAIN, Y_SEC, ROOMS, fmtFtIn, findRoomAt, buildKimberScene } f
         redlines: state.redlines,
       }));
     } catch {}
+    if (syncDesign && !applyingRemoteState && fbSync && fbSync.isActive()) {
+      fbSync.pushDesign({
+        options: state.options,
+        finishes: state.finishes,
+        wallOverrides: state.wallOverrides,
+        openDoors: state.openDoors,
+        furniture: state.furniture,
+      });
+    }
   }
   loadPersisted();
 
@@ -742,11 +757,53 @@ import { Y_BSMT, Y_MAIN, Y_SEC, ROOMS, fmtFtIn, findRoomAt, buildKimberScene } f
     return { doorId: obj.userData.doorId, dist: hit.distance, pt: [hit.point.x, hit.point.y, hit.point.z] };
   }
 
+  // Resolve WHICH side (:A or :B) of a two-sided wall mesh was clicked, plus its exact room label!
+  function resolveWallFace(mesh, hit) {
+    const base = mesh.userData.wallMeta;
+    const isExt = !!mesh.userData.isExterior;
+    const extIdx = mesh.userData.extFaceIdx;
+    const mi = hit.face ? hit.face.materialIndex : -1;
+    const isExtFace = isExt && mi === extIdx;
+    if (isExtFace) {
+      const finishKey = (mesh.userData.extKind === 'brick') ? 'exteriorBrick' : 'exteriorSiding';
+      const partLabel = (mesh.userData.extKind === 'brick') ? 'Exterior Brick' : 'Exterior Siding';
+      return { wallMeta: base, side: null, isExtFace: true, finishKey, partLabel, wallId: base.id };
+    }
+    let side = 'A';
+    if (isExt) {
+      side = (extIdx === 5) ? 'A' : 'B';
+    } else if (mi === 4) {
+      side = 'A';
+    } else if (mi === 5) {
+      side = 'B';
+    } else if (mesh.userData.sideANormal) {
+      // Clicked top cap or edge in cutaway/plan view -> pick the side facing the camera!
+      const [nx, nz] = mesh.userData.sideANormal;
+      const vx = activeCam.position.x - hit.point.x;
+      const vz = activeCam.position.z - hit.point.z;
+      side = (vx * nx + vz * nz) >= 0 ? 'A' : 'B';
+    }
+    const sn = mesh.userData.sideANormal || [0, 1];
+    const sign = side === 'A' ? 1 : -1;
+    const sideRoom = findRoomAt(base.floor, hit.point.x + sn[0] * sign * 1.4, hit.point.z + sn[1] * sign * 1.4);
+    const sideId = `${base.id}:${side}`;
+    const cleanBase = base.label.replace(/\s*\(Side [AB]\)$/i, '');
+    const sideLabel = (sideRoom && !cleanBase.toLowerCase().includes(sideRoom.toLowerCase()))
+      ? `${sideRoom} Side — ${cleanBase}`
+      : `${cleanBase} (Side ${side})`;
+    return {
+      wallMeta: { ...base, id: sideId, baseId: base.id, side, label: sideLabel },
+      side, isExtFace: false, finishKey: null, partLabel: sideLabel, wallId: sideId,
+    };
+  }
+
   function pickWall(mx, my) {
     setRay(mx, my);
     const hits = raycaster.intersectObjects(pickableWallMeshes, false);
     if (!hits.length) return null;
-    return { wall: hits[0].object.userData.wallMeta, dist: hits[0].distance, pt: [hits[0].point.x, hits[0].point.y, hits[0].point.z] };
+    const info = resolveWallFace(hits[0].object, hits[0]);
+    if (info.isExtFace) return null;
+    return { wall: info.wallMeta, dist: hits[0].distance, pt: [hits[0].point.x, hits[0].point.y, hits[0].point.z] };
   }
 
   function pickFurniture(mx, my) {
@@ -782,19 +839,17 @@ import { Y_BSMT, Y_MAIN, Y_SEC, ROOMS, fmtFtIn, findRoomAt, buildKimberScene } f
         : mesh.material;
       if (mat && mat.transparent && mat.opacity < 0.42 && !(mat.name && mat.name.toLowerCase().includes('glass'))) continue;
 
-      // Determine smart human-readable object name, wallMeta, and paintable finishKey!
-      let partLabel = null, wallId = null, wallMeta = null, finishKey = null;
-      const isExtFace = !!(mesh.userData && mesh.userData.isExterior && hit.face && hit.face.materialIndex === mesh.userData.extFaceIdx);
+      // Determine smart human-readable object name, two-sided wallMeta, and paintable finishKey!
+      let partLabel = null, wallId = null, wallMeta = null, finishKey = null, isExtFace = false;
       cur = mesh;
       while (cur) {
         if (cur.userData && cur.userData.wallMeta) {
-          wallMeta = cur.userData.wallMeta;
-          partLabel = wallMeta.label;
-          wallId = wallMeta.id;
-          if (isExtFace) {
-            finishKey = (cur.userData.extKind === 'brick') ? 'exteriorBrick' : 'exteriorSiding';
-            partLabel = (cur.userData.extKind === 'brick') ? 'Exterior Brick' : 'Exterior Siding';
-          }
+          const info = resolveWallFace(cur, hit);
+          wallMeta = info.wallMeta;
+          partLabel = info.partLabel;
+          wallId = info.wallId;
+          isExtFace = info.isExtFace;
+          finishKey = info.finishKey;
           break;
         }
         if (cur.userData && cur.userData.furnId) {
@@ -1075,6 +1130,9 @@ import { Y_BSMT, Y_MAIN, Y_SEC, ROOMS, fmtFtIn, findRoomAt, buildKimberScene } f
           const first = draft.points[0], last = draft.points[draft.points.length - 1];
           const rl = {
             id: nextRedlineId++,
+            uid: `r_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+            author: getSavedAuthorName() || 'Guest',
+            createdAt: Date.now(),
             floor: draft.floor,
             points: draft.points,
             x1: first.x, z1: first.z, x2: last.x, z2: last.z,
@@ -1086,7 +1144,8 @@ import { Y_BSMT, Y_MAIN, Y_SEC, ROOMS, fmtFtIn, findRoomAt, buildKimberScene } f
           state.redlines.push(rl);
           state.showMarkups = true;
           document.getElementById('chk-show-markups').checked = true;
-          rebuildGeometry(); syncPinMarkersDOM(); renderPinsList(); selectRedline(rl.id); savePersisted();
+          rebuildGeometry(); syncPinMarkersDOM(); renderPinsList(); selectRedline(rl.id); savePersisted(false);
+          if (fbSync) fbSync.upsertRedline(rl);
           showToast(`Drew Redline R${state.redlines.length} (${fmtFtIn(len)})`);
         } else {
           showToast('Drag further to draw a red line');
@@ -1123,7 +1182,11 @@ import { Y_BSMT, Y_MAIN, Y_SEC, ROOMS, fmtFtIn, findRoomAt, buildKimberScene } f
         const rmName = findRoomAt(tgtLvl, pt[0], pt[2]);
         const targetLabel = (surf && surf.partLabel) ? `${rmName} — ${surf.partLabel}` : rmName;
         const pin = {
-          id: nextPinId++, floor: tgtLvl,
+          id: nextPinId++,
+          uid: `p_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+          author: getSavedAuthorName() || 'Guest',
+          createdAt: Date.now(),
+          floor: tgtLvl,
           x: Math.round(pt[0]*10)/10, y: Math.round(pt[1]*10)/10, z: Math.round(pt[2]*10)/10,
           room: rmName, wallId: (surf && surf.wallId) ? surf.wallId : null,
           targetLabel, note: '', addressed: false,
@@ -1132,7 +1195,8 @@ import { Y_BSMT, Y_MAIN, Y_SEC, ROOMS, fmtFtIn, findRoomAt, buildKimberScene } f
         state.showMarkups = true;
         document.getElementById('chk-show-markups').checked = true;
         setPinMode(false);
-        rebuildGeometry(); syncPinMarkersDOM(); renderPinsList(); selectPin(pin.id); savePersisted();
+        rebuildGeometry(); syncPinMarkersDOM(); renderPinsList(); selectPin(pin.id); savePersisted(false);
+        if (fbSync) fbSync.upsertPin(pin);
         showToast(`Added Comment C${state.pins.length} on ${targetLabel}`);
       }
       return;
@@ -1248,15 +1312,18 @@ import { Y_BSMT, Y_MAIN, Y_SEC, ROOMS, fmtFtIn, findRoomAt, buildKimberScene } f
     return true;
   }
 
+  const escHtml = (s) => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
   function syncPinMarkersDOM() {
     pinsLayer.innerHTML = ''; pinEls.clear(); rlEls.clear();
     state.pins.forEach((pin, idx) => {
       const el = document.createElement('div');
       const addrCls = pin.addressed ? ' addressed' : '';
       const prefix = pin.addressed ? `✓ C${idx + 1}` : `C${idx + 1}`;
+      const who = (pin.author && pin.author !== 'Guest') ? ` • ${pin.author}` : '';
       if (state.expandComments) {
         el.className = 'comment-box-3d' + addrCls;
-        el.innerHTML = `<div class="cb-head"><span>${prefix}</span><span class="cb-room">${pin.targetLabel}</span></div><div class="cb-body">${pin.note || 'Click to add comment...'}</div>`;
+        el.innerHTML = `<div class="cb-head"><span>${escHtml(prefix + who)}</span><span class="cb-room">${escHtml(pin.targetLabel)}</span></div><div class="cb-body">${escHtml(pin.note || 'Click to add comment...')}</div>`;
       } else {
         el.className = 'pin-marker' + addrCls;
         el.textContent = prefix;
@@ -1268,7 +1335,8 @@ import { Y_BSMT, Y_MAIN, Y_SEC, ROOMS, fmtFtIn, findRoomAt, buildKimberScene } f
       const len = redlinePathLength(rl);
       const el = document.createElement('div');
       el.className = 'redline-tag' + (rl.addressed ? ' addressed' : '');
-      el.textContent = `${rl.addressed ? '✓ ' : ''}R${idx + 1} • ${fmtFtIn(len)}${rl.note ? ' — ' + rl.note : ''}`;
+      const who = (rl.author && rl.author !== 'Guest') ? ` (${rl.author})` : '';
+      el.textContent = `${rl.addressed ? '✓ ' : ''}R${idx + 1}${who} • ${fmtFtIn(len)}${rl.note ? ' — ' + rl.note : ''}`;
       el.addEventListener('click', (e) => { e.stopPropagation(); selectRedline(rl.id); });
       pinsLayer.appendChild(el); rlEls.set(rl.id, el);
     });
@@ -1594,22 +1662,67 @@ import { Y_BSMT, Y_MAIN, Y_SEC, ROOMS, fmtFtIn, findRoomAt, buildKimberScene } f
     presetGrid.appendChild(btn);
   }
 
-  // ---- UNIVERSAL CLICK-TO-PAINT SURFACE STUDIO (ALL 83 WALLS + CABINETS, ISLAND, COUNTERTOPS, FLOORS, EXTERIOR!) ----
+  // ---- UNIVERSAL CLICK-TO-PAINT SURFACE STUDIO (TWO-SIDED WALLS + WHOLE-HOUSE RESET + SURFACES) ----
   const DEFAULT_FINISHES = {
     wallPaint: '#f0ece4', lvpWood: '#b9966c', carpet: '#c8bfb2', cabinets: '#6c7378',
     islandCabinets: '#596168', countertop: '#e2dcd2', exteriorSiding: '#4b656b', exteriorBrick: '#8b6855',
   };
+
+  function applyWholeHouseWallColor(hex, nameLabel = '') {
+    state.finishes.wallPaint = hex;
+    state.wallOverrides = {}; // Reset every accent wall so whole house starts unified!
+    renderWholeHouseWallUI();
+    renderFinishesUI();
+    if (state.selectedWallId || state.selectedFinishKey) renderWallEditorSwatches();
+    rebuildGeometry();
+    savePersisted();
+    showToast(`Painted entire house ${nameLabel || hex} — all accent walls reset!`);
+  }
+
+  function renderWholeHouseWallUI() {
+    const curHex = state.finishes.wallPaint || '#f0ece4';
+    const match = SW_WALL_SWATCHES.find(s => s.hex.toLowerCase() === curHex.toLowerCase());
+    const lbl = document.getElementById('whole-house-wall-label');
+    if (lbl) lbl.textContent = match ? match.name : curHex.toUpperCase();
+    const picker = document.getElementById('whole-house-wall-color');
+    if (picker) picker.value = curHex;
+    const sw = document.getElementById('whole-house-wall-swatches');
+    if (!sw) return;
+    sw.innerHTML = '';
+    for (const s of SW_WALL_SWATCHES) {
+      const b = document.createElement('button');
+      b.className = `swatch ${curHex.toLowerCase() === s.hex.toLowerCase() ? 'active' : ''}`;
+      b.style.backgroundColor = s.hex; b.title = `${s.name} (Paint Whole House & Reset Accents)`;
+      b.addEventListener('click', () => applyWholeHouseWallColor(s.hex, s.name));
+      sw.appendChild(b);
+    }
+  }
+  const btnApplyWholeHouse = document.getElementById('btn-apply-whole-house-wall');
+  if (btnApplyWholeHouse) {
+    btnApplyWholeHouse.addEventListener('click', () => {
+      const hex = document.getElementById('whole-house-wall-color').value || '#f0ece4';
+      applyWholeHouseWallColor(hex);
+    });
+  }
+  const wholeHousePicker = document.getElementById('whole-house-wall-color');
+  if (wholeHousePicker) {
+    wholeHousePicker.addEventListener('input', (e) => {
+      const lbl = document.getElementById('whole-house-wall-label');
+      if (lbl) lbl.textContent = e.target.value.toUpperCase();
+    });
+  }
+
   function selectWall(wall) {
     state.selectedWallId = wall.id;
     state.selectedFinishKey = null;
     state.selectedFurnId = null; updateSelectedFurnUI();
     setTab('paint');
     document.getElementById('sel-wall-name').textContent = wall.label;
-    document.getElementById('sel-wall-hint').textContent = `Wall (${wall.floor}) — Pick a Sherwin-Williams swatch, custom color, or accent texture below.`;
+    document.getElementById('sel-wall-hint').textContent = `Single wall side (${wall.floor}) — Only THIS side will change color (opposite room stays untouched!).`;
     document.getElementById('sel-wall-controls').style.display = 'flex';
     document.getElementById('btn-reset-wall').style.display = 'inline-flex';
     renderWallEditorSwatches(); rebuildGeometry();
-    showToast(`Selected wall: ${wall.label}`);
+    showToast(`Selected wall side: ${wall.label}`);
   }
   function selectFinishSurface(finishKey, label) {
     state.selectedWallId = null;
@@ -1650,7 +1763,7 @@ import { Y_BSMT, Y_MAIN, Y_SEC, ROOMS, fmtFtIn, findRoomAt, buildKimberScene } f
       b.addEventListener('click', () => {
         if (state.selectedFinishKey && !state.selectedWallId) {
           state.finishes[state.selectedFinishKey] = s.hex;
-          renderFinishesUI(); renderWallEditorSwatches(); rebuildGeometry(); savePersisted();
+          renderWholeHouseWallUI(); renderFinishesUI(); renderWallEditorSwatches(); rebuildGeometry(); savePersisted();
         } else if (state.selectedWallId) {
           state.wallOverrides[state.selectedWallId] = { ...(state.wallOverrides[state.selectedWallId] || {}), color: s.hex };
           renderWallEditorSwatches(); rebuildGeometry(); savePersisted();
@@ -1663,7 +1776,7 @@ import { Y_BSMT, Y_MAIN, Y_SEC, ROOMS, fmtFtIn, findRoomAt, buildKimberScene } f
   document.getElementById('wall-custom-color').addEventListener('input', (e) => {
     if (state.selectedFinishKey && !state.selectedWallId) {
       state.finishes[state.selectedFinishKey] = e.target.value;
-      renderFinishesUI(); rebuildGeometry(); savePersisted();
+      renderWholeHouseWallUI(); renderFinishesUI(); rebuildGeometry(); savePersisted();
     } else if (state.selectedWallId) {
       state.wallOverrides[state.selectedWallId] = { ...(state.wallOverrides[state.selectedWallId] || {}), color: e.target.value };
       rebuildGeometry(); savePersisted();
@@ -1677,16 +1790,17 @@ import { Y_BSMT, Y_MAIN, Y_SEC, ROOMS, fmtFtIn, findRoomAt, buildKimberScene } f
   document.getElementById('btn-reset-wall').addEventListener('click', () => {
     if (state.selectedFinishKey && !state.selectedWallId) {
       if (DEFAULT_FINISHES[state.selectedFinishKey]) state.finishes[state.selectedFinishKey] = DEFAULT_FINISHES[state.selectedFinishKey];
-      renderFinishesUI(); renderWallEditorSwatches(); rebuildGeometry(); savePersisted(); showToast('Surface color reset');
+      renderWholeHouseWallUI(); renderFinishesUI(); renderWallEditorSwatches(); rebuildGeometry(); savePersisted(); showToast('Surface color reset');
       return;
     }
     if (!state.selectedWallId) return;
     delete state.wallOverrides[state.selectedWallId];
-    renderWallEditorSwatches(); rebuildGeometry(); savePersisted(); showToast('Wall reset');
+    renderWallEditorSwatches(); rebuildGeometry(); savePersisted(); showToast('Wall side reset to house base');
   });
   document.getElementById('btn-clear-all-walls').addEventListener('click', () => {
-    state.wallOverrides = {}; renderWallEditorSwatches(); rebuildGeometry(); savePersisted(); showToast('Reset all custom walls');
+    state.wallOverrides = {}; renderWallEditorSwatches(); rebuildGeometry(); savePersisted(); showToast('Reset all accent walls to whole-house color');
   });
+  renderWholeHouseWallUI();
 
   const FINISH_GROUPS = [
     { key: 'wallPaint', title: 'Whole-Home Wall Paint', items: SW_WALL_SWATCHES.slice(0, 6) },
@@ -1731,7 +1845,7 @@ import { Y_BSMT, Y_MAIN, Y_SEC, ROOMS, fmtFtIn, findRoomAt, buildKimberScene } f
         const b = document.createElement('button');
         b.className = `swatch ${state.finishes[grp.key] === item.hex ? 'active' : ''}`;
         b.style.backgroundColor = item.hex; b.title = item.name;
-        b.addEventListener('click', () => { state.finishes[grp.key] = item.hex; renderFinishesUI(); rebuildGeometry(); savePersisted(); });
+        b.addEventListener('click', () => { state.finishes[grp.key] = item.hex; renderWholeHouseWallUI(); renderFinishesUI(); rebuildGeometry(); savePersisted(); });
         row.appendChild(b);
       }
       wrap.appendChild(row); cont.appendChild(wrap);
@@ -1946,14 +2060,16 @@ import { Y_BSMT, Y_MAIN, Y_SEC, ROOMS, fmtFtIn, findRoomAt, buildKimberScene } f
     } else visRls.forEach(({ rl, i }) => {
       const len = redlinePathLength(rl);
       const rmTxt = rl.roomFrom === rl.roomTo ? rl.roomFrom : `${rl.roomFrom} → ${rl.roomTo}`;
+      const who = (rl.author && rl.author !== 'Guest') ? ` • ${rl.author}` : '';
       const d = document.createElement('div'); d.className = 'pin-item' + (rl.addressed ? ' addressed' : '');
-      d.innerHTML = `<div style="display:flex;align-items:center;gap:6px;cursor:pointer"><span class="pin-badge ${rl.addressed ? 'addressed' : 'red'}">${rl.addressed ? '✓' : ''}R${i+1}</span><div style="min-width:0;flex:1"><div class="chk-title">${rmTxt} • ${fmtFtIn(len)}</div><div class="mono muted">${rl.floor}${rl.addressed ? ' • addressed' : ''}</div></div><button class="btn seg js-addr-btn" style="padding:2px 6px;font-size:10.5px" title="${rl.addressed ? 'Reopen' : 'Mark Addressed'}">${rl.addressed ? '↺' : '✓'}</button></div><div class="muted" style="padding-left:31px">${rl.note || '(click to add note)'}</div>`;
+      d.innerHTML = `<div style="display:flex;align-items:center;gap:6px;cursor:pointer"><span class="pin-badge ${rl.addressed ? 'addressed' : 'red'}">${rl.addressed ? '✓' : ''}R${i+1}</span><div style="min-width:0;flex:1"><div class="chk-title">${escHtml(rmTxt)} • ${fmtFtIn(len)}</div><div class="mono muted">${escHtml(rl.floor + who)}${rl.addressed ? ' • addressed' : ''}</div></div><button class="btn seg js-addr-btn" style="padding:2px 6px;font-size:10.5px" title="${rl.addressed ? 'Reopen' : 'Mark Addressed'}">${rl.addressed ? '↺' : '✓'}</button></div><div class="muted" style="padding-left:31px">${escHtml(rl.note || '(click to add note)')}</div>`;
       d.querySelector('.js-addr-btn').addEventListener('click', (ev) => {
         ev.stopPropagation();
         rl.addressed = !rl.addressed;
         rebuildGeometry(); syncPinMarkersDOM(); renderPinsList();
         if (state.selectedRedlineId === rl.id) selectRedline(rl.id);
-        savePersisted(); showToast(rl.addressed ? `Marked R${i+1} addressed` : `Reopened R${i+1}`);
+        savePersisted(false); if (fbSync) fbSync.upsertRedline(rl);
+        showToast(rl.addressed ? `Marked R${i+1} addressed` : `Reopened R${i+1}`);
       });
       d.addEventListener('click', () => {
         const [mx, my, mz] = redlineMidpoint(rl);
@@ -1965,14 +2081,16 @@ import { Y_BSMT, Y_MAIN, Y_SEC, ROOMS, fmtFtIn, findRoomAt, buildKimberScene } f
     if (!visPins.length) {
       cmList.innerHTML = `<div class="muted" style="text-align:center;padding:8px">${state.pins.length ? 'No comments match current filter.' : 'No comments yet. Click "+ Comment Box" to drop one on any object.'}</div>`;
     } else visPins.forEach(({ p, i }) => {
+      const who = (p.author && p.author !== 'Guest') ? ` • ${p.author}` : '';
       const d = document.createElement('div'); d.className = 'pin-item' + (p.addressed ? ' addressed' : '');
-      d.innerHTML = `<div style="display:flex;align-items:center;gap:6px;cursor:pointer"><span class="pin-badge ${p.addressed ? 'addressed' : ''}">${p.addressed ? '✓' : ''}C${i+1}</span><div style="min-width:0;flex:1"><div class="chk-title">${p.targetLabel}</div><div class="mono muted">${p.floor} • X:${p.x}' Y:${p.y}' Z:${p.z}'${p.addressed ? ' • addressed' : ''}</div></div><button class="btn seg js-addr-btn" style="padding:2px 6px;font-size:10.5px" title="${p.addressed ? 'Reopen' : 'Mark Addressed'}">${p.addressed ? '↺' : '✓'}</button></div><div class="muted" style="padding-left:31px">${p.note || '(click to add comment)'}</div>`;
+      d.innerHTML = `<div style="display:flex;align-items:center;gap:6px;cursor:pointer"><span class="pin-badge ${p.addressed ? 'addressed' : ''}">${p.addressed ? '✓' : ''}C${i+1}</span><div style="min-width:0;flex:1"><div class="chk-title">${escHtml(p.targetLabel)}</div><div class="mono muted">${escHtml(p.floor + who)} • X:${p.x}' Y:${p.y}' Z:${p.z}'${p.addressed ? ' • addressed' : ''}</div></div><button class="btn seg js-addr-btn" style="padding:2px 6px;font-size:10.5px" title="${p.addressed ? 'Reopen' : 'Mark Addressed'}">${p.addressed ? '↺' : '✓'}</button></div><div class="muted" style="padding-left:31px">${escHtml(p.note || '(click to add comment)')}</div>`;
       d.querySelector('.js-addr-btn').addEventListener('click', (ev) => {
         ev.stopPropagation();
         p.addressed = !p.addressed;
         rebuildGeometry(); syncPinMarkersDOM(); renderPinsList();
         if (state.selectedPinId === p.id) selectPin(p.id);
-        savePersisted(); showToast(p.addressed ? `Marked C${i+1} addressed` : `Reopened C${i+1}`);
+        savePersisted(false); if (fbSync) fbSync.upsertPin(p);
+        showToast(p.addressed ? `Marked C${i+1} addressed` : `Reopened C${i+1}`);
       });
       d.addEventListener('click', () => { setLevel(p.floor, true); jumpCamera(p.x, p.y, p.z, 0.55, 0.6, 30); selectPin(p.id); });
       cmList.appendChild(d);
@@ -1986,34 +2104,46 @@ import { Y_BSMT, Y_MAIN, Y_SEC, ROOMS, fmtFtIn, findRoomAt, buildKimberScene } f
   document.getElementById('btn-rl-save').addEventListener('click', () => {
     const rl = state.redlines.find(x => x.id === state.selectedRedlineId); if (!rl) return;
     rl.note = document.getElementById('rl-ed-note').value.trim();
-    syncPinMarkersDOM(); renderPinsList(); savePersisted(); showToast('Saved redline note');
+    syncPinMarkersDOM(); renderPinsList(); savePersisted(false);
+    if (fbSync) fbSync.upsertRedline(rl);
+    showToast('Saved redline note');
   });
   document.getElementById('btn-rl-toggle-addr').addEventListener('click', () => {
     const rl = state.redlines.find(x => x.id === state.selectedRedlineId); if (!rl) return;
     rl.addressed = !rl.addressed;
-    rebuildGeometry(); syncPinMarkersDOM(); renderPinsList(); selectRedline(rl.id); savePersisted();
+    rebuildGeometry(); syncPinMarkersDOM(); renderPinsList(); selectRedline(rl.id); savePersisted(false);
+    if (fbSync) fbSync.upsertRedline(rl);
     showToast(rl.addressed ? 'Marked redline as Addressed ✓' : 'Reopened redline');
   });
   document.getElementById('btn-rl-del').addEventListener('click', () => {
+    const rl = state.redlines.find(x => x.id === state.selectedRedlineId);
     state.redlines = state.redlines.filter(x => x.id !== state.selectedRedlineId);
     state.selectedRedlineId = null; document.getElementById('redline-editor-box').style.display = 'none';
-    rebuildGeometry(); syncPinMarkersDOM(); renderPinsList(); savePersisted(); showToast('Deleted redline');
+    rebuildGeometry(); syncPinMarkersDOM(); renderPinsList(); savePersisted(false);
+    if (fbSync && rl) fbSync.deleteRedline(rl);
+    showToast('Deleted redline');
   });
   document.getElementById('btn-pin-save').addEventListener('click', () => {
     const p = state.pins.find(x => x.id === state.selectedPinId); if (!p) return;
     p.note = document.getElementById('pin-ed-note').value.trim();
-    syncPinMarkersDOM(); renderPinsList(); savePersisted(); showToast('Saved comment');
+    syncPinMarkersDOM(); renderPinsList(); savePersisted(false);
+    if (fbSync) fbSync.upsertPin(p);
+    showToast('Saved comment');
   });
   document.getElementById('btn-pin-toggle-addr').addEventListener('click', () => {
     const p = state.pins.find(x => x.id === state.selectedPinId); if (!p) return;
     p.addressed = !p.addressed;
-    rebuildGeometry(); syncPinMarkersDOM(); renderPinsList(); selectPin(p.id); savePersisted();
+    rebuildGeometry(); syncPinMarkersDOM(); renderPinsList(); selectPin(p.id); savePersisted(false);
+    if (fbSync) fbSync.upsertPin(p);
     showToast(p.addressed ? 'Marked comment as Addressed ✓' : 'Reopened comment');
   });
   document.getElementById('btn-pin-del').addEventListener('click', () => {
+    const p = state.pins.find(x => x.id === state.selectedPinId);
     state.pins = state.pins.filter(x => x.id !== state.selectedPinId);
     state.selectedPinId = null; document.getElementById('pin-editor-box').style.display = 'none';
-    rebuildGeometry(); syncPinMarkersDOM(); renderPinsList(); savePersisted(); showToast('Deleted comment');
+    rebuildGeometry(); syncPinMarkersDOM(); renderPinsList(); savePersisted(false);
+    if (fbSync && p) fbSync.deletePin(p);
+    showToast('Deleted comment');
   });
   document.getElementById('chk-show-markups').addEventListener('change', (e) => { state.showMarkups = e.target.checked; rebuildGeometry(); });
   document.getElementById('chk-redline-ribbon').addEventListener('change', (e) => { state.redlineRibbon = e.target.checked; rebuildGeometry(); });
@@ -2022,7 +2152,9 @@ import { Y_BSMT, Y_MAIN, Y_SEC, ROOMS, fmtFtIn, findRoomAt, buildKimberScene } f
     state.redlines = []; state.pins = []; state.selectedRedlineId = null; state.selectedPinId = null;
     document.getElementById('redline-editor-box').style.display = 'none';
     document.getElementById('pin-editor-box').style.display = 'none';
-    rebuildGeometry(); syncPinMarkersDOM(); renderPinsList(); savePersisted(); showToast('Cleared markups');
+    rebuildGeometry(); syncPinMarkersDOM(); renderPinsList(); savePersisted(false);
+    if (fbSync) fbSync.clearAllMarkups();
+    showToast('Cleared markups');
   });
 
   function copyTextRobust(text, successMsg, fallbackPrompt) {
@@ -2040,13 +2172,15 @@ import { Y_BSMT, Y_MAIN, Y_SEC, ROOMS, fmtFtIn, findRoomAt, buildKimberScene } f
       visRls.forEach(({ rl, i }) => {
         const len = redlinePathLength(rl);
         const rmTxt = rl.roomFrom === rl.roomTo ? rl.roomFrom : `${rl.roomFrom} -> ${rl.roomTo}`;
-        lines.push(`- **R${i+1}** [${rl.addressed ? 'ADDRESSED' : 'OPEN'} | ${rl.floor.toUpperCase()} | ${rmTxt} | Length: ${fmtFtIn(len)}]: ${rl.note || '(see red line)'}`);
+        const who = (rl.author && rl.author !== 'Guest') ? ` | By: ${rl.author}` : '';
+        lines.push(`- **R${i+1}** [${rl.addressed ? 'ADDRESSED' : 'OPEN'}${who} | ${rl.floor.toUpperCase()} | ${rmTxt} | Length: ${fmtFtIn(len)}]: ${rl.note || '(see red line)'}`);
       });
     }
     if (visPins.length) {
       lines.push('\n**Comment Boxes:**');
       visPins.forEach(({ p, i }) => {
-        lines.push(`- **C${i+1}** [${p.addressed ? 'ADDRESSED' : 'OPEN'} | ${p.floor.toUpperCase()} | ${p.targetLabel}${p.wallId ? ' | Wall: '+p.wallId : ''} | X=${p.x}', Y=${p.y}', Z=${p.z}']: ${p.note || '(comment needed)'}`);
+        const who = (p.author && p.author !== 'Guest') ? ` | By: ${p.author}` : '';
+        lines.push(`- **C${i+1}** [${p.addressed ? 'ADDRESSED' : 'OPEN'}${who} | ${p.floor.toUpperCase()} | ${p.targetLabel}${p.wallId ? ' | Wall: '+p.wallId : ''} | X=${p.x}', Y=${p.y}', Z=${p.z}']: ${p.note || '(comment needed)'}`);
       });
     }
     copyTextRobust(lines.join('\n'), 'Copied Redlines & Comments! Paste in Antigravity chat', 'Copy markup summary:');
@@ -2059,6 +2193,155 @@ import { Y_BSMT, Y_MAIN, Y_SEC, ROOMS, fmtFtIn, findRoomAt, buildKimberScene } f
     const isHttp = location.protocol === 'http:' || location.protocol === 'https:';
     const base = isHttp ? `${location.origin}${location.pathname}` : 'https://jaymart1983.github.io/kimber-c-3d-studio/';
     copyTextRobust(`${base}#share=${b64}`, 'Copied Share Link with all markups & finishes!', 'Copy Share Link:');
+  });
+
+  // ---- FIREBASE REAL-TIME MULTI-USER SYNC + MERGE SHARE LINK ----
+  const fbStatusPill = document.getElementById('fb-status-pill');
+  const inputAuthor = document.getElementById('input-author-name');
+  const inputFbUrl = document.getElementById('input-fb-url');
+  let hasSyncedMarkupsOnce = false;
+
+  if (inputAuthor) {
+    inputAuthor.value = getSavedAuthorName();
+    inputAuthor.addEventListener('input', () => setSavedAuthorName(inputAuthor.value));
+  }
+
+  function updateFbStatusUI(status, text) {
+    if (!fbStatusPill) return;
+    if (status === 'live') {
+      fbStatusPill.textContent = '● Live';
+      fbStatusPill.style.background = 'rgba(22,163,74,.18)';
+      fbStatusPill.style.color = '#16a34a';
+    } else if (status === 'connecting') {
+      fbStatusPill.textContent = '● Connecting...';
+      fbStatusPill.style.background = 'rgba(217,119,6,.18)';
+      fbStatusPill.style.color = '#d97706';
+    } else if (status === 'error') {
+      fbStatusPill.textContent = '● Sync Error';
+      fbStatusPill.style.background = 'rgba(220,38,38,.18)';
+      fbStatusPill.style.color = '#dc2626';
+    } else {
+      fbStatusPill.textContent = '● Local';
+      fbStatusPill.style.background = 'var(--surface2)';
+      fbStatusPill.style.color = 'var(--muted)';
+    }
+    fbStatusPill.title = text || '';
+  }
+
+  fbSync = new FirebaseRoomSync(
+    ({ pins, redlines, design, hasRemotePins, hasRemoteRedlines }) => {
+      applyingRemoteState = true;
+      try {
+        if (hasRemotePins || hasSyncedMarkupsOnce) {
+          state.pins = pins;
+          nextPinId = state.pins.reduce((m, p) => Math.max(m, p.id || 0), 0) + 1;
+        }
+        if (hasRemoteRedlines || hasSyncedMarkupsOnce) {
+          state.redlines = redlines;
+          nextRedlineId = state.redlines.reduce((m, r) => Math.max(m, r.id || 0), 0) + 1;
+        }
+        hasSyncedMarkupsOnce = true;
+        if (design) {
+          if (design.options) Object.assign(state.options, design.options);
+          if (design.finishes) Object.assign(state.finishes, design.finishes);
+          if (design.wallOverrides) state.wallOverrides = design.wallOverrides;
+          if (design.openDoors) Object.assign(state.openDoors, design.openDoors);
+          if (Array.isArray(design.furniture)) {
+            state.furniture = design.furniture;
+            nextFurnId = state.furniture.reduce((m, f) => Math.max(m, f.id || 0), 0) + 1;
+          }
+          renderWholeHouseWallUI();
+          renderFinishesUI();
+          if (state.selectedWallId || state.selectedFinishKey) renderWallEditorSwatches();
+          updateSelectedFurnUI();
+          syncControls();
+        }
+        rebuildGeometry();
+        syncPinMarkersDOM();
+        renderPinsList();
+        savePersisted(false);
+      } finally {
+        applyingRemoteState = false;
+      }
+    },
+    (status, text) => updateFbStatusUI(status, text)
+  );
+
+  async function connectFirebaseRoom(rawUrl, roomName = 'kimber-c') {
+    const cleanUrl = extractFirebaseDbUrl(rawUrl);
+    if (!cleanUrl) {
+      showToast('Paste a valid Firebase RTDB URL (https://...firebaseio.com)');
+      return false;
+    }
+    saveFirebaseDbUrl(cleanUrl);
+    if (inputFbUrl) inputFbUrl.value = cleanUrl;
+    hasSyncedMarkupsOnce = false;
+    const ok = await fbSync.connect(cleanUrl, roomName);
+    if (ok) {
+      await fbSync.seedLocalMarkups(state.pins, state.redlines);
+      showToast(`Live Sync connected! Share the Live Link with your wife.`);
+    } else {
+      showToast('Firebase connection failed — ensure Realtime Database Test Mode is enabled');
+    }
+    return ok;
+  }
+
+  document.getElementById('btn-fb-connect').addEventListener('click', () => {
+    const val = (inputFbUrl ? inputFbUrl.value : '').trim();
+    if (!val && fbSync.isActive()) {
+      fbSync.disconnect();
+      saveFirebaseDbUrl('');
+      showToast('Disconnected from Firebase Live Sync');
+      return;
+    }
+    const { room } = resolveSyncConfig();
+    connectFirebaseRoom(val, room);
+  });
+
+  document.getElementById('btn-copy-live-link').addEventListener('click', () => {
+    if (!fbSync || !fbSync.isActive()) {
+      showToast('Connect your Firebase RTDB URL first, then copy the Live Link!');
+      if (inputFbUrl) inputFbUrl.focus();
+      return;
+    }
+    copyTextRobust(fbSync.getShareRoomUrl(), 'Copied Multi-User Live Link! Send this to your wife.', 'Copy Live Sync Link:');
+  });
+
+  document.getElementById('btn-merge-share').addEventListener('click', () => {
+    const raw = prompt('Paste a Share Link (#share=...) from another person to merge their comments & redlines into yours:');
+    if (!raw) return;
+    try {
+      const m = raw.match(/#share=([A-Za-z0-9_-]+)/);
+      if (!m) { showToast('No #share= data found in that link'); return; }
+      const b64 = m[1].replace(/-/g, '+').replace(/_/g, '/');
+      const bin = atob(b64);
+      const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      const d = JSON.parse(new TextDecoder().decode(bytes));
+      let addedPins = 0, addedRls = 0;
+      for (const p of (d.pins || [])) {
+        const dup = state.pins.some(ep => (ep.uid && p.uid && ep.uid === p.uid) || (ep.floor === p.floor && Math.hypot(ep.x - p.x, ep.z - p.z) < 0.6 && (ep.note || '') === (p.note || '')));
+        if (!dup) {
+          const np = { ...p, id: nextPinId++, uid: p.uid || `p_${Date.now()}_${Math.random().toString(36).slice(2, 6)}` };
+          state.pins.push(np);
+          if (fbSync && fbSync.isActive()) fbSync.upsertPin(np);
+          addedPins++;
+        }
+      }
+      for (const r of (d.redlines || [])) {
+        const dup = state.redlines.some(er => (er.uid && r.uid && er.uid === r.uid) || (er.floor === r.floor && Math.hypot((er.x1 || 0) - (r.x1 || 0), (er.z1 || 0) - (r.z1 || 0)) < 0.6 && (er.note || '') === (r.note || '')));
+        if (!dup) {
+          const nr = { ...r, id: nextRedlineId++, uid: r.uid || `r_${Date.now()}_${Math.random().toString(36).slice(2, 6)}` };
+          state.redlines.push(nr);
+          if (fbSync && fbSync.isActive()) fbSync.upsertRedline(nr);
+          addedRls++;
+        }
+      }
+      rebuildGeometry(); syncPinMarkersDOM(); renderPinsList(); savePersisted(false);
+      showToast(`Merged ${addedPins} new comment(s) & ${addedRls} new redline(s)!`);
+    } catch {
+      showToast('Could not decode that Share Link');
+    }
   });
 
   // ---- EXPORTS: REAL BINARY PBR .GLB (TWINMOTION / BLENDER / UE5!), PNG, JSON ----
@@ -2090,7 +2373,7 @@ import { Y_BSMT, Y_MAIN, Y_SEC, ROOMS, fmtFtIn, findRoomAt, buildKimberScene } f
   document.getElementById('btn-export-glb').addEventListener('click', () => exportTwinmotionGLB(false));
   // Expose for automated CLI GLB generation into Google Drive!
   window.__exportKimberGLB = () => exportTwinmotionGLB(true);
-  window.__kimberDebug = { setCamMode, setLevel, toggleMinimap, toggleDoor, state, cam };
+  window.__kimberDebug = { setCamMode, setLevel, toggleMinimap, toggleDoor, state, cam, fbSync };
 
   document.getElementById('btn-snapshot').addEventListener('click', () => {
     renderer.render(scene, activeCam);
@@ -2117,7 +2400,7 @@ import { Y_BSMT, Y_MAIN, Y_SEC, ROOMS, fmtFtIn, findRoomAt, buildKimberScene } f
     r.onload = () => {
       try {
         applyDesignPayload(JSON.parse(r.result));
-        renderFinishesUI(); syncPinMarkersDOM(); renderPinsList(); rebuildGeometry(); savePersisted();
+        renderWholeHouseWallUI(); renderFinishesUI(); syncPinMarkersDOM(); renderPinsList(); rebuildGeometry(); savePersisted();
         showToast('Imported Kimber C design!');
       } catch { showToast('Invalid JSON file'); }
     };
@@ -2130,5 +2413,11 @@ import { Y_BSMT, Y_MAIN, Y_SEC, ROOMS, fmtFtIn, findRoomAt, buildKimberScene } f
   renderPinsList();
   rebuildGeometry();
   updateSunLighting();
+  // Auto-connect Firebase Multi-User Live Sync if configured (baked, saved, or in ?db= URL param)
+  const syncCfg = resolveSyncConfig();
+  if (syncCfg.dbUrl) {
+    if (inputFbUrl) inputFbUrl.value = syncCfg.dbUrl;
+    connectFirebaseRoom(syncCfg.dbUrl, syncCfg.room);
+  }
   requestAnimationFrame(render);
 })();

@@ -365,13 +365,26 @@
 
         <!-- TAB 2: PAINT & PBR FINISHES -->
         <section id="panel-paint" class="panel">
+          <div class="card-box">
+            <div class="sec-head" style="margin-bottom:2px">
+              <span>Whole-House Wall Color</span>
+              <span id="whole-house-wall-label" class="muted" style="font-weight:500">Alabaster</span>
+            </div>
+            <div class="muted">Pick a base color to paint <b>every wall in the house</b> and reset all accent walls. Then click any individual wall side to add accent walls!</div>
+            <div id="whole-house-wall-swatches" class="swatch-row" style="margin-top:4px"></div>
+            <div style="display:flex;align-items:center;gap:8px;margin-top:4px">
+              <input id="whole-house-wall-color" type="color" value="#f0ece4" style="width:40px;height:26px;padding:1px;border:1px solid var(--border);border-radius:5px;cursor:pointer" />
+              <button id="btn-apply-whole-house-wall" class="btn primary" style="flex:1;font-size:11.5px">Paint Whole House &amp; Reset Accents</button>
+            </div>
+          </div>
+
           <div id="wall-editor-card" class="card-box highlight">
             <div class="sec-head" style="margin-bottom:0">
-              <span id="sel-wall-name">Click Any Wall in 3D</span>
-              <button id="btn-reset-wall" class="btn seg" style="padding:2px 6px;display:none">Reset Wall</button>
+              <span id="sel-wall-name">Click Any Wall Side or Surface in 3D</span>
+              <button id="btn-reset-wall" class="btn seg" style="padding:2px 6px;display:none">Reset</button>
             </div>
             <div id="sel-wall-hint" class="muted">
-              Click any interior or exterior wall in Orbit or Walkthrough mode to customize its Sherwin-Williams paint color or PBR accent material.
+              Each interior wall is <b>two-sided</b> — click either side of a wall (or any cabinet, island, countertop, floor, or exterior siding/brick) to customize only that surface.
             </div>
             <div id="sel-wall-controls" style="display:none;flex-direction:column;gap:8px;margin-top:4px">
               <div>
@@ -393,7 +406,7 @@
                   <button data-wtex="tile" class="btn wtex-btn" style="font-size:11px;padding:4px">Tile</button>
                 </div>
               </div>
-              <button id="btn-clear-all-walls" class="btn" style="font-size:11px">Reset All Custom Wall Accents</button>
+              <button id="btn-clear-all-walls" class="btn" style="font-size:11px">Reset All Accent Walls to Whole-House Color</button>
             </div>
           </div>
           <div id="finishes-container" style="display:flex;flex-direction:column;gap:12px"></div>
@@ -498,8 +511,26 @@
             </div>
           </div>
 
-          <div class="card-box highlight">
-            <div class="chk-title">Send Markups for Review</div>
+          <div class="card-box highlight" style="border-color:rgba(22,163,74,.45)">
+            <div class="sec-head" style="margin-bottom:2px">
+              <span style="color:#16a34a">Multi-User Live Sync</span>
+              <span id="fb-status-pill" class="mono" style="font-size:10px;padding:1px 6px;border-radius:99px;background:var(--surface2);color:var(--muted)">● Local</span>
+            </div>
+            <div class="muted">
+              Connect a free Firebase Realtime Database so both you &amp; your wife see each other's comments, redlines, and paint changes live on the same link.
+            </div>
+            <div style="display:flex;gap:5px;align-items:center">
+              <span class="muted" style="white-space:nowrap;font-size:11px">Your Name:</span>
+              <input id="input-author-name" type="text" placeholder="e.g. Jason or Wife" style="flex:1;padding:4px 7px;border-radius:6px;border:1px solid var(--border);background:var(--surface);color:var(--ink);font-size:11.5px" />
+            </div>
+            <div style="display:flex;gap:5px">
+              <input id="input-fb-url" type="text" placeholder="Paste Firebase RTDB URL (https://...firebaseio.com)" style="flex:1;min-width:0;padding:4px 7px;border-radius:6px;border:1px solid var(--border);background:var(--surface);color:var(--ink);font-size:11px" />
+              <button id="btn-fb-connect" class="btn primary" style="padding:4px 9px;white-space:nowrap">Connect</button>
+            </div>
+            <div class="grid2">
+              <button id="btn-copy-live-link" class="btn" style="border-color:#16a34a;color:#16a34a;font-weight:700">Copy Live Link</button>
+              <button id="btn-merge-share" class="btn">Merge Share Link</button>
+            </div>
             <div class="grid2">
               <button id="btn-copy-pins" class="btn primary">Copy Summary</button>
               <button id="btn-copy-share-link" class="btn">Copy Share Link</button>
@@ -598,7 +629,7 @@
       </div>
 
       <div class="hint-bar hide-sm">
-        Click door: Open/Close • Click wall: Paint • Right-click: Room Labels • M: Mini-Map • F: Fullscreen
+        Click door: Open/Close • Click wall side: Paint 1 side • Right-click: Room Labels • M: Mini-Map • F: Fullscreen
       </div>
 
       <div id="toast" class="toast"></div>
@@ -606,6 +637,6 @@
   </div>
 </div>
 
-<script type="module" src="./src/app.js?v=6"></script>
+<script type="module" src="./src/app.js?v=7"></script>
 </body>
 </html>

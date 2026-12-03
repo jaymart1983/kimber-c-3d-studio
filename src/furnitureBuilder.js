@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { createArtworkTexture } from './pbrTextures.js?v=6';
+import { createArtworkTexture } from './pbrTextures.js?v=7';
 
 export const CATALOG = [
   { group: 'decor', type: 'wallart',   label: 'Framed Wall Art',  w: 4.0, d: 0.25, h: 2.8, elev: 4.8, defaultColor: '#5d737e' },
@@ -37,7 +37,7 @@ export function getDefaultFurniture() {
     { id: 4,  floor: 'main', type: 'wallart',   x: 38.95,z: 59.8, rot: 90,  color: '#5d737e' },
     { id: 5,  floor: 'main', type: 'plant',     x: 38.4, z: 52.8, rot: 0,   color: '#3f6a45' },
     { id: 6,  floor: 'main', type: 'floorlamp', x: 27.6, z: 52.8, rot: 0,   color: '#c9a66b' },
-    { id: 7,  floor: 'main', type: 'dining',    x: 18.2, z: 60.0, rot: 90,  color: '#9c7853' },
+    { id: 7,  floor: 'main', type: 'dining',    x: 18.6, z: 58.4, rot: 90,  color: '#9c7853' },
     { id: 8,  floor: 'main', type: 'stool',     x: 11.4, z: 55.4, rot: 90,  color: '#735840' },
     { id: 9,  floor: 'main', type: 'stool',     x: 11.4, z: 57.3, rot: 90,  color: '#735840' },
     { id: 10, floor: 'main', type: 'stool',     x: 11.4, z: 59.2, rot: 90,  color: '#735840' },
