@@ -138,6 +138,16 @@
     .room-label .rl-name { font-size: 11.5px; font-weight: 700; line-height: 1.2; }
     .room-label .rl-dim { font-size: 10.5px; font-family: ui-monospace, monospace; color: var(--muted-foreground); line-height: 1.2; }
 
+    .dim-chip {
+      position: absolute; transform: translate(-50%, -50%); pointer-events: none;
+      white-space: nowrap; padding: 1px 5px; border-radius: 4px;
+      font-size: 10px; font-weight: 700; font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      background: var(--card); color: var(--foreground); border: 1px solid var(--border);
+      opacity: 0.88; box-shadow: 0 1px 4px rgba(0,0,0,0.14);
+    }
+    .dim-chip.opening { border-color: var(--primary); color: var(--primary); }
+
+    .btn.redline-active { background: #dc2626; color: #ffffff; border-color: #dc2626; }
     .pin-marker {
       position: absolute; transform: translate(-50%, -100%); pointer-events: auto; cursor: pointer;
       display: flex; align-items: center; gap: 4px;
@@ -147,6 +157,27 @@
       white-space: nowrap;
     }
     .pin-marker:hover { transform: translate(-50%, -105%) scale(1.04); }
+
+    .comment-box-3d {
+      position: absolute; transform: translate(-50%, -100%); pointer-events: auto; cursor: pointer;
+      max-width: 210px; padding: 5px 8px; border-radius: 8px;
+      background: var(--card); color: var(--foreground);
+      border: 2px solid #d97706; box-shadow: 0 6px 18px rgba(0,0,0,0.24);
+      font-size: 11.5px; line-height: 1.3;
+    }
+    .comment-box-3d:hover { transform: translate(-50%, -104%); z-index: 20; }
+    .comment-box-3d .cb-head { display: flex; align-items: center; gap: 5px; font-weight: 700; color: #d97706; margin-bottom: 2px; }
+    .comment-box-3d .cb-room { color: var(--foreground); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .comment-box-3d .cb-body { color: var(--muted-foreground); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+
+    .redline-tag {
+      position: absolute; transform: translate(-50%, -50%); pointer-events: auto; cursor: pointer;
+      padding: 2px 7px; border-radius: 6px;
+      background: #dc2626; color: #ffffff; border: 1.5px solid #ffffff;
+      font-size: 11px; font-weight: 700; box-shadow: 0 3px 10px rgba(220,38,38,0.38);
+      white-space: nowrap; max-width: 200px; overflow: hidden; text-overflow: ellipsis;
+    }
+    .redline-tag:hover { transform: translate(-50%, -56%) scale(1.04); }
 
     .hud-pill {
       position: absolute; top: 10px; left: 50%; transform: translateX(-50%);
@@ -185,9 +216,10 @@
     }
     .pin-badge {
       display: inline-flex; align-items: center; justify-content: center;
-      width: 20px; height: 20px; border-radius: 999px; background: #d97706; color: #fff;
-      font-size: 11px; font-weight: 700; flex-shrink: 0;
+      min-width: 24px; height: 20px; padding: 0 5px; border-radius: 999px; background: #d97706; color: #fff;
+      font-size: 10.5px; font-weight: 700; flex-shrink: 0;
     }
+    .pin-badge.red { background: #dc2626; }
   </style>
 </head>
 <body>
@@ -216,16 +248,20 @@
       <button data-level="basement" class="btn seg lvl-btn">9' Basement</button>
     </div>
 
-    <!-- Right Actions: Camera, Pin Change, Theme, Download, Fullscreen -->
+    <!-- Right Actions: Camera, Redline, Comment, Theme, Download, Fullscreen -->
     <div class="top-actions">
       <div class="seg-group hide-md" aria-label="Camera Mode">
         <button data-cam="orbit" class="btn seg cam-btn">3D Orbit</button>
         <button data-cam="walk" class="btn seg cam-btn">Walk</button>
         <button data-cam="plan" class="btn seg cam-btn">2D Plan</button>
       </div>
-      <button id="btn-pin-mode" class="btn" title="Drop a numbered 3D pin to reference layout edits">
-        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 21s-6-5.3-6-10a6 6 0 1 1 12 0c0 4.7-6 10-6 10z"/><circle cx="12" cy="11" r="2.2"/></svg>
-        <span class="hide-sm">Pin Edit</span>
+      <button id="btn-redline-mode" class="btn" title="Draw a 3D red line on the floor plan (e.g. proposed wall or opening)">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#dc2626" stroke-width="2.5"><path d="M4 20L20 4"/><circle cx="4" cy="20" r="2" fill="#dc2626"/><circle cx="20" cy="4" r="2" fill="#dc2626"/></svg>
+        <span class="hide-sm">Redline</span>
+      </button>
+      <button id="btn-pin-mode" class="btn" title="Add a 3D Comment Box anywhere in the model">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#d97706" stroke-width="2.2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+        <span class="hide-sm">Comment</span>
       </button>
       <button id="btn-theme" class="btn btn-icon hide-sm" title="Switch Light / Dark UI Theme" style="display:none">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32 1.41-1.41"/></svg>
@@ -249,7 +285,7 @@
         <button data-tab="paint" class="tab-btn">Paint</button>
         <button data-tab="options" class="tab-btn">Options</button>
         <button data-tab="decor" class="tab-btn">Decor</button>
-        <button data-tab="pins" class="tab-btn">Edits <span id="pin-count-badge" class="mono"></span></button>
+        <button data-tab="pins" class="tab-btn">Markup <span id="pin-count-badge" class="mono"></span></button>
       </nav>
 
       <div class="tab-body">
@@ -276,9 +312,10 @@
             </div>
             <div class="grid2">
               <label class="chk-row"><input id="chk-roof" type="checkbox" /><div><div class="chk-title">Roof &amp; Exterior</div></div></label>
-              <label class="chk-row"><input id="chk-labels" type="checkbox" checked /><div><div class="chk-title">Room Labels</div></div></label>
+              <label class="chk-row"><input id="chk-labels" type="checkbox" /><div><div class="chk-title">Room Labels</div><div class="chk-desc">or Right-Click</div></div></label>
+              <label class="chk-row"><input id="chk-floor-dims" type="checkbox" checked /><div><div class="chk-title">Wall &amp; Door Dims</div><div class="chk-desc">On floor</div></div></label>
               <label class="chk-row"><input id="chk-shadows" type="checkbox" checked /><div><div class="chk-title">Soft Shadows</div></div></label>
-              <label class="chk-row"><input id="chk-furn" type="checkbox" checked /><div><div class="chk-title">Furniture/Decor</div></div></label>
+              <label class="chk-row" style="grid-column:span 2"><input id="chk-furn" type="checkbox" checked /><div><div class="chk-title">Furniture &amp; Decor</div></div></label>
             </div>
           </div>
 
@@ -306,7 +343,7 @@
               <span id="insp-name">Kimber Elevation C</span>
               <span id="insp-dims-short" class="mono muted">4,948 sq ft</span>
             </div>
-            <div id="insp-note" class="muted">Click any wall to paint it individually, click any room floor to inspect dimensions, or click Walkthrough to step inside.</div>
+            <div id="insp-note" class="muted">Click any wall to paint it individually, use Redline/Comment to mark up changes, or click Walkthrough to step inside.</div>
           </div>
 
           <div class="divider"></div>
@@ -417,30 +454,64 @@
           </div>
         </section>
 
-        <!-- TAB 5: LAYOUT CHANGE PINS (COLLABORATIVE EDIT LOOP) -->
+        <!-- TAB 5: ARCHITECTURAL REDLINE & COMMENT BOX MARKUP -->
         <section id="panel-pins" class="panel">
           <div class="card-box">
-            <div class="chk-title">Reference Exact Layout Changes</div>
+            <div class="chk-title">Redline &amp; Comment Markup</div>
             <div class="muted">
-              Click <b>Pin Edit</b> (top bar or below), click any wall, door, or room in 3D, and type what you want changed. Then copy the list into Antigravity so I can update the plan, preview it, and refresh this live page.
+              Draw bright <b>Redlines</b> where you want a new wall, door, or shift, and drop <b>Comment Boxes</b> on rooms, tiles, or walls. Copy the summary or share link straight back to Antigravity for review!
             </div>
             <div class="grid2" style="margin-top:4px">
-              <button id="btn-pin-mode-2" class="btn primary">+ Drop 3D Pin</button>
-              <button id="btn-copy-pins" class="btn">Copy Change List</button>
+              <button id="btn-redline-mode-2" class="btn" style="border-color:#dc2626;color:#dc2626;font-weight:700">+ Draw Redline</button>
+              <button id="btn-pin-mode-2" class="btn" style="border-color:#d97706;color:#d97706;font-weight:700">+ Comment Box</button>
             </div>
+            <div class="grid2" style="margin-top:2px">
+              <label class="chk-row" style="padding:5px 7px"><input id="chk-show-markups" type="checkbox" checked /><div><div class="chk-title" style="font-size:11px">Show Markups</div></div></label>
+              <label class="chk-row" style="padding:5px 7px"><input id="chk-redline-ribbon" type="checkbox" checked /><div><div class="chk-title" style="font-size:11px">3D Wall Ribbon</div></div></label>
+            </div>
+            <label class="chk-row" style="padding:5px 7px"><input id="chk-expand-comments" type="checkbox" checked /><div><div class="chk-title" style="font-size:11px">Show Full Comment Boxes in 3D</div></div></label>
           </div>
 
-          <div id="pin-editor-box" class="card-box highlight" style="display:none">
+          <!-- Share / Send to Antigravity Actions -->
+          <div class="card-box highlight">
+            <div class="chk-title">Send Markups for Review</div>
+            <div class="grid2">
+              <button id="btn-copy-pins" class="btn primary">Copy Summary</button>
+              <button id="btn-copy-share-link" class="btn">Copy Share Link</button>
+            </div>
+            <button id="btn-clear-markups" class="btn danger" style="font-size:11px">Clear All Redlines &amp; Comments</button>
+          </div>
+
+          <!-- Active Comment Box Editor -->
+          <div id="pin-editor-box" class="card-box highlight" style="display:none;border-color:#d97706">
             <div class="sec-head" style="margin-bottom:0">
-              <span id="pin-ed-title">Pin #1</span>
+              <span id="pin-ed-title" style="color:#d97706">Comment C1</span>
               <button id="btn-pin-del" class="btn seg danger" style="padding:2px 6px">Delete</button>
             </div>
             <div id="pin-ed-loc" class="mono muted"></div>
-            <textarea id="pin-ed-note" placeholder="Describe the layout change you want here (e.g., Widen Flex doorway to 6', shift basement entry closer to garage...)"></textarea>
-            <button id="btn-pin-save" class="btn primary">Save Pin Note</button>
+            <textarea id="pin-ed-note" placeholder="Write your comment here (e.g., Review master shower tile — switch to 2&quot; hex matte black...)"></textarea>
+            <button id="btn-pin-save" class="btn primary">Save Comment</button>
           </div>
 
-          <div id="pins-list" style="display:flex;flex-direction:column;gap:7px"></div>
+          <!-- Active Redline Editor -->
+          <div id="redline-editor-box" class="card-box highlight" style="display:none;border-color:#dc2626">
+            <div class="sec-head" style="margin-bottom:0">
+              <span id="rl-ed-title" style="color:#dc2626">Redline R1</span>
+              <button id="btn-rl-del" class="btn seg danger" style="padding:2px 6px">Delete</button>
+            </div>
+            <div id="rl-ed-loc" class="mono muted"></div>
+            <textarea id="rl-ed-note" placeholder="Describe what should go on this red line (e.g., Put a new partition wall here with a 36&quot; pocket door...)"></textarea>
+            <button id="btn-rl-save" class="btn primary" style="background:#dc2626;border-color:#dc2626">Save Redline Note</button>
+          </div>
+
+          <div>
+            <div class="sec-head"><span>Redlines</span><span id="rl-count-lbl" class="mono muted">0</span></div>
+            <div id="redlines-list" style="display:flex;flex-direction:column;gap:6px"></div>
+          </div>
+          <div>
+            <div class="sec-head"><span>Comment Boxes</span><span id="cm-count-lbl" class="mono muted">0</span></div>
+            <div id="pins-list" style="display:flex;flex-direction:column;gap:6px"></div>
+          </div>
         </section>
       </div>
     </aside>
@@ -448,22 +519,30 @@
     <!-- 3D WebGL Viewport -->
     <main id="viewport-wrap" class="viewport">
       <canvas id="gl-canvas"></canvas>
+      <div id="dims-layer" class="overlay-layer"></div>
       <div id="labels-layer" class="overlay-layer"></div>
       <div id="pins-layer" class="overlay-layer"></div>
 
       <!-- Walkthrough HUD -->
       <div id="walk-hud" class="hud-pill">
-        <span><b>WASD / Arrows</b> Walk • <b>Drag</b> Look • <b>Click Wall</b> Paint</span>
+        <span><b>↑↓</b> Walk • <b>←→</b> Turn • <b>Shift+←→</b> Strafe • <b>Shift+↑↓</b> Look</span>
         <span style="color:var(--border)">|</span>
         <button data-walk-floor="basement" class="btn seg walk-fl-btn" style="padding:2px 7px">9' Bsmt</button>
         <button data-walk-floor="main" class="btn seg walk-fl-btn active" style="padding:2px 7px">Main</button>
         <button data-walk-floor="second" class="btn seg walk-fl-btn" style="padding:2px 7px">2nd</button>
       </div>
 
-      <!-- Pin Mode Banner -->
+      <!-- Redline Draw Mode Banner -->
+      <div id="redline-hud" class="hud-pill" style="border-color:#dc2626">
+        <span style="color:#dc2626;font-weight:700">Redline Mode:</span>
+        <span id="redline-hud-msg">Click start point on the floor to draw a red line (auto-snaps straight; Esc to exit)</span>
+        <button id="btn-redline-cancel" class="btn" style="padding:2px 8px">Done</button>
+      </div>
+
+      <!-- Comment Box Mode Banner -->
       <div id="pin-hud" class="hud-pill" style="border-color:#d97706">
-        <span style="color:#d97706;font-weight:700">Pin Edit Mode:</span>
-        <span>Click any wall, door, or floor spot in 3D to drop a layout change pin</span>
+        <span style="color:#d97706;font-weight:700">Comment Mode:</span>
+        <span>Click any room, wall, tile, or fixture in 3D to attach a comment box</span>
         <button id="btn-pin-cancel" class="btn" style="padding:2px 8px">Cancel</button>
       </div>
 
@@ -477,7 +556,7 @@
       </div>
 
       <div class="hint-bar hide-sm">
-        Left-drag: Orbit • Right-drag / Shift+drag: Pan • Scroll: Zoom • Click wall to paint • Click item to move
+        Left-drag: Orbit • Right-drag: Pan • Right-click: Room Labels • Scroll: Zoom • Click wall to paint
       </div>
 
       <div id="toast" class="toast"></div>
@@ -526,7 +605,8 @@
     camMode: 'orbit',
     wallMode: 'cutaway',
     showRoof: false,
-    showLabels: true,
+    showLabels: false,
+    showFloorDims: true,
     showShadows: true,
     showSite: true,
     showFurniture: true,
@@ -536,7 +616,13 @@
     selectedFurnId: null,
     selectedWallId: null,
     pinMode: false,
+    redlineMode: false,
+    redlineDraft: null,     // { floor, x1, z1, x2, z2 } while actively drawing
     selectedPinId: null,
+    selectedRedlineId: null,
+    showMarkups: true,
+    redlineRibbon: true,
+    expandComments: true,
     options: {
       flexFrenchDoors: true,
       garageSideBsmtEntry: true,
@@ -563,6 +649,7 @@
     wallOverrides: {}, // wallId -> { color: '#hex', tex: 'drywall'|'shiplap'|'wood'|'brick'|'stone'|'tile' }
     furniture: [],
     pins: [],
+    redlines: [],      // { id, floor, x1, z1, x2, z2, roomFrom, roomTo, note }
   };
 
   const Y_BSMT = -10.0, H_BSMT = 9.0;
@@ -673,6 +760,7 @@
 
   let nextFurnId = 1;
   let nextPinId = 1;
+  let nextRedlineId = 1;
   function getDefaultFurniture() {
     nextFurnId = 1;
     const mk = (floor, type, x, z, rot, color) => {
@@ -727,27 +815,42 @@
     ];
   }
 
+  function applyDesignPayload(d) {
+    if (!d || typeof d !== 'object') return;
+    if (d.options) Object.assign(state.options, d.options);
+    if (d.finishes) Object.assign(state.finishes, d.finishes);
+    if (d.wallOverrides) state.wallOverrides = d.wallOverrides;
+    if (Array.isArray(d.furniture)) {
+      state.furniture = d.furniture;
+      nextFurnId = state.furniture.reduce((m, f) => Math.max(m, f.id || 0), 0) + 1;
+    }
+    if (Array.isArray(d.pins)) {
+      state.pins = d.pins;
+      nextPinId = state.pins.reduce((m, p) => Math.max(m, p.id || 0), 0) + 1;
+    }
+    if (Array.isArray(d.redlines)) {
+      state.redlines = d.redlines;
+      nextRedlineId = state.redlines.reduce((m, r) => Math.max(m, r.id || 0), 0) + 1;
+    }
+  }
+
   function loadPersisted() {
+    state.furniture = getDefaultFurniture();
+    // 1. Load localStorage first
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
-      if (!raw) { state.furniture = getDefaultFurniture(); return; }
-      const d = JSON.parse(raw);
-      if (d.options) Object.assign(state.options, d.options);
-      if (d.finishes) Object.assign(state.finishes, d.finishes);
-      if (d.wallOverrides) state.wallOverrides = d.wallOverrides;
-      if (Array.isArray(d.furniture)) {
-        state.furniture = d.furniture;
-        nextFurnId = state.furniture.reduce((m, f) => Math.max(m, f.id || 0), 0) + 1;
-      } else {
-        state.furniture = getDefaultFurniture();
+      if (raw) applyDesignPayload(JSON.parse(raw));
+    } catch {}
+    // 2. If opened via a #share=... URL, apply shared markups/finishes!
+    try {
+      const hash = window.location.hash || '';
+      const m = hash.match(/#share=([A-Za-z0-9\-_]+)/);
+      if (m) {
+        const b64 = m[1].replace(/-/g, '+').replace(/_/g, '/');
+        const json = decodeURIComponent(escape(atob(b64)));
+        applyDesignPayload(JSON.parse(json));
       }
-      if (Array.isArray(d.pins)) {
-        state.pins = d.pins;
-        nextPinId = state.pins.reduce((m, p) => Math.max(m, p.id || 0), 0) + 1;
-      }
-    } catch {
-      state.furniture = getDefaultFurniture();
-    }
+    } catch {}
   }
   function savePersisted() {
     try {
@@ -756,7 +859,8 @@
         finishes: state.finishes,
         wallOverrides: state.wallOverrides,
         furniture: state.furniture,
-        pins: state.pins
+        pins: state.pins,
+        redlines: state.redlines
       }));
     } catch {}
   }
@@ -786,122 +890,160 @@
     let seed = 4219;
     const rand = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
 
-    // 0: Skip-trowel plaster / matte drywall
+    // 0: Smooth satin architectural drywall (ultra-subtle fine eggshell texture, no blocky noise)
     {
       const [ox, oy] = org(TEX.FLAT);
-      ctx.fillStyle = '#f5f5f5'; ctx.fillRect(ox, oy, T, T);
-      for (let i = 0; i < 4200; i++) {
-        const g = 236 + Math.floor(rand() * 18);
-        ctx.fillStyle = `rgb(${g},${g},${g})`;
-        ctx.fillRect(ox + rand() * T, oy + rand() * T, 3 + rand() * 9, 3 + rand() * 7);
+      ctx.fillStyle = '#f8f8f7'; ctx.fillRect(ox, oy, T, T);
+      for (let i = 0; i < 6500; i++) {
+        const g = 244 + Math.floor(rand() * 11);
+        ctx.fillStyle = `rgba(${g},${g},${g},0.35)`;
+        ctx.fillRect(ox + rand() * T, oy + rand() * T, 1.5, 1.5);
       }
     }
-    // 1: LVP / Hardwood planks (rich directional wood grain)
+    // 1: LVP / Wide-Plank European Oak (smooth organic wood grain & micro-bevel seams)
     {
       const [ox, oy] = org(TEX.LVP);
-      ctx.fillStyle = '#d9d9d9'; ctx.fillRect(ox, oy, T, T);
+      ctx.fillStyle = '#e2e0dc'; ctx.fillRect(ox, oy, T, T);
       const rows = 8, rh = T / rows;
       for (let r = 0; r < rows; r++) {
-        const off = (r % 3) * 165;
+        const off = ((r * 197) % 340);
         for (let seg = -1; seg <= 2; seg++) {
           const sx = Math.max(0, seg * 256 + off - 256);
           const ex = Math.min(T, sx + 256);
           if (ex <= sx) continue;
-          const tone = 202 + Math.floor(rand() * 42);
-          ctx.fillStyle = `rgb(${tone},${tone},${tone})`;
+          const tone = 216 + Math.floor(rand() * 26);
+          const grad = ctx.createLinearGradient(ox + sx, oy + r * rh, ox + sx, oy + (r + 1) * rh);
+          grad.addColorStop(0, `rgb(${tone-4},${tone-4},${tone-5})`);
+          grad.addColorStop(0.5, `rgb(${tone+4},${tone+4},${tone+3})`);
+          grad.addColorStop(1, `rgb(${tone-6},${tone-6},${tone-7})`);
+          ctx.fillStyle = grad;
           ctx.fillRect(ox + sx, oy + r * rh, ex - sx, rh);
-          for (let g = 0; g < 24; g++) {
-            const gt = tone - 18 + Math.floor(rand() * 28);
-            ctx.fillStyle = `rgba(${gt},${gt},${gt},0.34)`;
-            ctx.fillRect(ox + sx, oy + r * rh + rand() * rh, ex - sx, 1 + rand() * 2.2);
+          // Smooth organic fiber lines
+          ctx.lineWidth = 1;
+          for (let g = 0; g < 14; g++) {
+            const gt = tone - 14 + Math.floor(rand() * 18);
+            ctx.strokeStyle = `rgba(${gt},${gt-2},${gt-4},0.22)`;
+            ctx.beginPath();
+            const gy = oy + r * rh + (g + 0.5) * (rh / 14);
+            ctx.moveTo(ox + sx, gy);
+            ctx.bezierCurveTo(
+              ox + sx + (ex - sx) * 0.33, gy + (rand() - 0.5) * 4,
+              ox + sx + (ex - sx) * 0.66, gy + (rand() - 0.5) * 4,
+              ox + ex, gy + (rand() - 0.5) * 2
+            );
+            ctx.stroke();
           }
-          ctx.strokeStyle = 'rgba(55,45,35,0.32)'; ctx.lineWidth = 2;
+          ctx.strokeStyle = 'rgba(65,55,44,0.22)'; ctx.lineWidth = 1.2;
           ctx.strokeRect(ox + sx + 0.5, oy + r * rh + 0.5, ex - sx - 1, rh - 1);
         }
       }
     }
-    // 2: Plush Carpet / Boucle Fabric
+    // 2: Soft Woven Carpet / Linen Upholstery (subtle textile weave, zero harsh dots)
     {
       const [ox, oy] = org(TEX.CARPET);
-      ctx.fillStyle = '#dcdcdc'; ctx.fillRect(ox, oy, T, T);
-      for (let i = 0; i < 18000; i++) {
-        const g = 200 + Math.floor(rand() * 48);
-        ctx.fillStyle = `rgb(${g},${g},${g})`;
-        ctx.fillRect(ox + rand() * T, oy + rand() * T, 2.5, 2.5);
+      ctx.fillStyle = '#e7e6e4'; ctx.fillRect(ox, oy, T, T);
+      for (let y = 0; y < T; y += 3) {
+        const g = 224 + Math.floor(rand() * 18);
+        ctx.fillStyle = `rgba(${g},${g},${g},0.42)`;
+        ctx.fillRect(ox, oy + y, T, 1.5);
+      }
+      for (let x = 0; x < T; x += 3) {
+        const g = 220 + Math.floor(rand() * 20);
+        ctx.fillStyle = `rgba(${g},${g},${g},0.32)`;
+        ctx.fillRect(ox + x, oy, 1.5, T);
       }
     }
-    // 3: Matte Ceramic / Subway Tile
+    // 3: Large-Format Honed Porcelain / Marble Tile (fine grout + delicate veining)
     {
       const [ox, oy] = org(TEX.TILE);
-      ctx.fillStyle = '#cfcfcf'; ctx.fillRect(ox, oy, T, T);
+      ctx.fillStyle = '#d4d2ce'; ctx.fillRect(ox, oy, T, T);
       const N = 4, sz = T / N;
       for (let r = 0; r < N; r++) for (let col = 0; col < N; col++) {
-        const g = 235 + Math.floor(rand() * 15);
+        const tx = ox + col * sz + 2, ty = oy + r * sz + 2, tw = sz - 4;
+        const g = 240 + Math.floor(rand() * 11);
         ctx.fillStyle = `rgb(${g},${g},${g})`;
-        ctx.fillRect(ox + col * sz + 3, oy + r * sz + 3, sz - 6, sz - 6);
+        ctx.fillRect(tx, ty, tw, tw);
+        // Subtle marble vein across tile
+        ctx.strokeStyle = 'rgba(185,182,176,0.28)';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(tx, ty + rand() * tw);
+        ctx.quadraticCurveTo(tx + tw * 0.5, ty + rand() * tw, tx + tw, ty + rand() * tw);
+        ctx.stroke();
       }
     }
-    // 4: Concrete / Speckled Granite Counter
+    // 4: Smooth Troweled Concrete / Veined Quartz Countertop (no blocky pixels!)
     {
       const [ox, oy] = org(TEX.CONCRETE);
-      ctx.fillStyle = '#cdcdcd'; ctx.fillRect(ox, oy, T, T);
-      for (let i = 0; i < 11000; i++) {
-        const g = 172 + Math.floor(rand() * 68);
-        ctx.fillStyle = `rgba(${g},${g},${g},0.35)`;
-        const r = 1.5 + rand() * 9;
-        ctx.fillRect(ox + rand() * T, oy + rand() * T, r, r);
+      ctx.fillStyle = '#e0dfdc'; ctx.fillRect(ox, oy, T, T);
+      for (let i = 0; i < 420; i++) {
+        const g = 200 + Math.floor(rand() * 44);
+        ctx.fillStyle = `rgba(${g},${g},${g},0.16)`;
+        ctx.beginPath();
+        ctx.arc(ox + rand() * T, oy + rand() * T, 6 + rand() * 26, 0, Math.PI * 2);
+        ctx.fill();
       }
-      ctx.strokeStyle = 'rgba(80,80,80,0.20)'; ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.moveTo(ox, oy + T * 0.5); ctx.lineTo(ox + T, oy + T * 0.5);
-      ctx.moveTo(ox + T * 0.5, oy); ctx.lineTo(ox + T * 0.5, oy + T);
-      ctx.stroke();
+      // Subtle quartz/concrete veining
+      for (let v = 0; v < 18; v++) {
+        ctx.strokeStyle = 'rgba(145,142,138,0.16)';
+        ctx.lineWidth = 1.2 + rand() * 1.8;
+        ctx.beginPath();
+        let vx = ox + rand() * T, vy = oy + rand() * T;
+        ctx.moveTo(vx, vy);
+        ctx.quadraticCurveTo(vx + (rand()-0.5)*140, vy + (rand()-0.5)*140, vx + (rand()-0.5)*220, vy + (rand()-0.5)*220);
+        ctx.stroke();
+      }
     }
-    // 5: Brick / Ledgestone Masonry
+    // 5: Refined Architectural Brick / Ledgestone
     {
       const [ox, oy] = org(TEX.BRICK);
-      ctx.fillStyle = '#bdb7ae'; ctx.fillRect(ox, oy, T, T);
-      const rows = 12, cols = 6, rh = T / rows, cw = T / cols;
+      ctx.fillStyle = '#c8c3ba'; ctx.fillRect(ox, oy, T, T);
+      const rows = 14, cols = 6, rh = T / rows, cw = T / cols;
       for (let r = 0; r < rows; r++) {
         const sh = (r % 2) * (cw * 0.5);
         for (let col = -1; col <= cols; col++) {
           const bx = col * cw + sh;
-          const v = 188 + Math.floor(rand() * 60);
-          const w = Math.floor(rand() * 22);
-          ctx.fillStyle = `rgb(${Math.min(255,v+w)},${v},${Math.max(0,v-w)})`;
-          const x0 = Math.max(0, bx + 3), x1 = Math.min(T, bx + cw - 3);
-          if (x1 > x0) ctx.fillRect(ox + x0, oy + r * rh + 3, x1 - x0, rh - 6);
+          const v = 202 + Math.floor(rand() * 42);
+          const w = Math.floor(rand() * 14);
+          const x0 = Math.max(0, bx + 2.5), x1 = Math.min(T, bx + cw - 2.5);
+          if (x1 > x0) {
+            const g = ctx.createLinearGradient(0, oy + r * rh, 0, oy + (r + 1) * rh);
+            g.addColorStop(0, `rgb(${Math.min(255,v+w+6)},${v+4},${Math.max(0,v-w+2)})`);
+            g.addColorStop(1, `rgb(${Math.min(255,v+w-10)},${v-10},${Math.max(0,v-w-10)})`);
+            ctx.fillStyle = g;
+            ctx.fillRect(ox + x0, oy + r * rh + 2.5, x1 - x0, rh - 5);
+          }
         }
       }
     }
-    // 6: Hardie Lap Siding / Shiplap
+    // 6: Hardie Lap Siding / Shiplap (crisp beveled shadow lines)
     {
       const [ox, oy] = org(TEX.SIDING);
-      const planks = 10, ph = T / planks;
+      const planks = 12, ph = T / planks;
       for (let i = 0; i < planks; i++) {
         const y = oy + i * ph;
         const g = ctx.createLinearGradient(0, y, 0, y + ph);
-        g.addColorStop(0, '#f4f4f4'); g.addColorStop(0.84, '#dddddd'); g.addColorStop(1, '#9d9d9d');
+        g.addColorStop(0, '#f7f7f7'); g.addColorStop(0.86, '#e5e5e5'); g.addColorStop(0.95, '#b6b6b6'); g.addColorStop(1, '#d2d2d2');
         ctx.fillStyle = g; ctx.fillRect(ox, y, T, ph);
       }
     }
-    // 7: Architectural Roof Shingles
+    // 7: Architectural Dimensional Shingles
     {
       const [ox, oy] = org(TEX.SHINGLE);
-      ctx.fillStyle = '#929292'; ctx.fillRect(ox, oy, T, T);
-      const rows = 12, rh = T / rows;
+      ctx.fillStyle = '#9a9a9c'; ctx.fillRect(ox, oy, T, T);
+      const rows = 14, rh = T / rows;
       for (let r = 0; r < rows; r++) {
         let x = -((r * 73) % 90);
         while (x < T) {
-          const w = 64 + Math.floor(rand() * 48);
-          const g = 135 + Math.floor(rand() * 72);
-          ctx.fillStyle = `rgb(${g},${g},${g})`;
+          const w = 60 + Math.floor(rand() * 52);
+          const g = 148 + Math.floor(rand() * 56);
+          ctx.fillStyle = `rgb(${g},${g},${g+2})`;
           const x0 = Math.max(0, x), x1 = Math.min(T, x + w - 2);
-          if (x1 > x0) ctx.fillRect(ox + x0, oy + r * rh + 1, x1 - x0, rh - 3);
+          if (x1 > x0) ctx.fillRect(ox + x0, oy + r * rh + 1, x1 - x0, rh - 2.5);
           x += w;
         }
-        ctx.fillStyle = 'rgba(15,15,15,0.40)';
-        ctx.fillRect(ox, oy + (r + 1) * rh - 3, T, 3);
+        ctx.fillStyle = 'rgba(20,20,24,0.34)';
+        ctx.fillRect(ox, oy + (r + 1) * rh - 2.5, T, 2.5);
       }
     }
 
@@ -1053,9 +1195,9 @@
       vec3 texCol = sampleAtlas(vUV, tid);
       // Subtle micro-bump variation from atlas texture contrast
       float c0 = dot(texCol, vec3(0.333));
-      float cx = dot(sampleAtlas(vUV + vec2(0.012, 0.0), tid), vec3(0.333));
-      float cy = dot(sampleAtlas(vUV + vec2(0.0, 0.012), tid), vec3(0.333));
-      float bumpStrength = (tid > 0.5) ? 0.25 : 0.06;
+      float cx = dot(sampleAtlas(vUV + vec2(0.008, 0.0), tid), vec3(0.333));
+      float cy = dot(sampleAtlas(vUV + vec2(0.0, 0.008), tid), vec3(0.333));
+      float bumpStrength = (tid > 0.5) ? 0.18 : 0.03;
       N = normalize(N + vec3((c0 - cx) * bumpStrength, 0.0, (c0 - cy) * bumpStrength));
 
       vec3 baseCol = vCol.rgb * texCol;
@@ -1064,42 +1206,46 @@
 
       float ndl = dot(N, L);
       float diff = max(ndl, 0.0);
-      float wrapDiff = max(ndl * 0.5 + 0.5, 0.0) * 0.16;
+      float wrapDiff = max(ndl * 0.5 + 0.5, 0.0) * 0.22;
       float shadow = calcShadow(N, L);
 
-      // Hemisphere sky/ground bounce
+      // Hemisphere sky/ground bounce (warmer architectural interior feel)
       float hemi = N.y * 0.5 + 0.5;
-      vec3 amb = mix(uGroundCol, uSkyCol, hemi) * 0.52;
+      vec3 amb = mix(uGroundCol, uSkyCol, hemi) * 0.58;
 
-      // Vertical architectural corner AO near floors & ceilings
+      // Vertical architectural corner AO near both floors & ceilings
       float localY = mod(vPos.y + 100.0, 10.0);
-      float floorAO = mix(0.84, 1.0, smoothstep(0.0, 0.9, localY));
+      float floorAO = mix(0.84, 1.0, smoothstep(0.0, 0.85, localY));
+      float ceilAO  = mix(0.88, 1.0, smoothstep(0.0, 0.85, abs(9.0 - localY)));
+      float cornerAO = mix(floorAO * ceilAO, 1.0, abs(N.y) * 0.5);
 
       // Warm 3000K interior recessed & pendant point lights
       vec3 intLight = vec3(0.0);
-      vec3 warmCol = vec3(1.0, 0.88, 0.72);
+      vec3 warmCol = vec3(1.0, 0.90, 0.76);
       for (int i = 0; i < 6; i++) {
         vec3 toL = uLights[i].xyz - vPos;
         float dist = length(toL);
         float rad = uLights[i].w;
         if (dist < rad) {
           vec3 lDir = toL / max(dist, 0.001);
-          float atten = pow(1.0 - dist / rad, 1.75);
-          float pDiff = max(dot(N, lDir), 0.18);
+          float atten = pow(1.0 - dist / rad, 1.65);
+          float pDiff = max(dot(N, lDir), 0.22);
           intLight += warmCol * pDiff * atten * uIntBoost;
         }
       }
 
       // Blinn-Phong + Fresnel Specular Sheen (granite, hardwood, glass, fixtures)
       vec3 H = normalize(L + V);
-      float fresnel = pow(1.0 - max(dot(N, V), 0.0), 3.0);
-      float spec = pow(max(dot(N, H), 0.0), 42.0) * specAmt * shadow;
-      vec3 envSheen = uSkyCol * fresnel * specAmt * 0.35;
+      float fresnel = pow(1.0 - max(dot(N, V), 0.0), 3.2);
+      float shininess = mix(18.0, 68.0, specAmt);
+      float spec = pow(max(dot(N, H), 0.0), shininess) * specAmt * (0.35 + 0.65 * shadow);
+      vec3 envSheen = mix(uGroundCol, uSkyCol, 0.72) * fresnel * (0.06 + specAmt * 0.42);
 
-      vec3 lit = baseCol * (amb + uSunCol * (diff * 0.72 * shadow + wrapDiff) + intLight) * floorAO
+      vec3 lit = baseCol * (amb + uSunCol * (diff * 0.74 * shadow + wrapDiff) + intLight) * cornerAO
                + vec3(spec) * uSunCol + envSheen;
 
-      // Subtle ACES-like filmic tone curve for richer architectural contrast
+      // Subtle ACES-like filmic tone curve for balanced architectural contrast
+      lit *= 1.06;
       lit = (lit * (2.51 * lit + 0.03)) / (lit * (2.43 * lit + 0.59) + 0.14);
 
       float distCam = length(uCamPos - vPos);
@@ -1192,8 +1338,9 @@
     return i;
   }
 
-  // Pickable wall registry for click-any-wall-to-paint & 3D Pin placement
+  // Pickable wall registry + Floor-level architectural measurements registry
   let pickableWalls = [];
+  let floorMeasurements = [];
   const WTEX_MAP = { drywall: TEX.FLAT, shiplap: TEX.SIDING, wood: TEX.LVP, brick: TEX.BRICK, stone: TEX.CONCRETE, tile: TEX.TILE };
 
   class MeshBuilder {
@@ -1214,6 +1361,63 @@
         p2[0],p2[1],p2[2], n[0],n[1],n[2], col[0],col[1],col[2],col[3], uv2[0],uv2[1], texId, spec
       );
       if (col[3] >= 0.99 && this.collectObj) this.objGroups[this.curGroup].push(p0, p1, p2);
+    }
+
+    pushSmoothTri(arr, p0, n0, p1, n1, p2, n2, col, uv0, uv1, uv2, texId, spec) {
+      arr.push(
+        p0[0],p0[1],p0[2], n0[0],n0[1],n0[2], col[0],col[1],col[2],col[3], uv0[0],uv0[1], texId, spec,
+        p1[0],p1[1],p1[2], n1[0],n1[1],n1[2], col[0],col[1],col[2],col[3], uv1[0],uv1[1], texId, spec,
+        p2[0],p2[1],p2[2], n2[0],n2[1],n2[2], col[0],col[1],col[2],col[3], uv2[0],uv2[1], texId, spec
+      );
+      if (col[3] >= 0.99 && this.collectObj) this.objGroups[this.curGroup].push(p0, p1, p2);
+    }
+
+    // Smooth-shaded cylinder / tapered cone / elliptical tub (replaces blocky cubes!)
+    cyl(cx, y0, cz, rxBot, rzBot, rxTop, rzTop, h, segs, col, texId = TEX.FLAT, uvScale = 0.2, spec = 0.25, capped = true) {
+      const c = col.length === 4 ? col : [col[0], col[1], col[2], 1.0];
+      const arr = c[3] < 0.99 ? this.transparent : this.opaque;
+      const y1 = y0 + h;
+      for (let i = 0; i < segs; i++) {
+        const a0 = (i / segs) * Math.PI * 2, a1 = ((i + 1) / segs) * Math.PI * 2;
+        const c0 = Math.cos(a0), s0 = Math.sin(a0), c1 = Math.cos(a1), s1 = Math.sin(a1);
+        const b0 = [cx + c0 * rxBot, y0, cz + s0 * rzBot];
+        const b1 = [cx + c1 * rxBot, y0, cz + s1 * rzBot];
+        const t0 = [cx + c0 * rxTop, y1, cz + s0 * rzTop];
+        const t1 = [cx + c1 * rxTop, y1, cz + s1 * rzTop];
+        const n0 = [c0, 0.08, s0], n1 = [c1, 0.08, s1];
+        const u0 = (i / segs) * 2 * Math.PI * Math.max(rxBot, rxTop) * uvScale;
+        const u1 = ((i + 1) / segs) * 2 * Math.PI * Math.max(rxBot, rxTop) * uvScale;
+        this.pushSmoothTri(arr, b0, n0, b1, n1, t1, n1, c, [u0, 0], [u1, 0], [u1, h * uvScale], texId, spec);
+        this.pushSmoothTri(arr, b0, n0, t1, n1, t0, n0, c, [u0, 0], [u1, h * uvScale], [u0, h * uvScale], texId, spec);
+        if (capped) {
+          if (rxTop > 0.005) this.pushTri(arr, [cx, y1, cz], t0, t1, [0, 1, 0], c, [0.5, 0.5], [0.5+c0*0.5, 0.5+s0*0.5], [0.5+c1*0.5, 0.5+s1*0.5], texId, spec);
+          if (rxBot > 0.005) this.pushTri(arr, [cx, y0, cz], b1, b0, [0, -1, 0], c, [0.5, 0.5], [0.5+c1*0.5, 0.5+s1*0.5], [0.5+c0*0.5, 0.5+s0*0.5], texId, spec);
+        }
+      }
+    }
+
+    // Smooth-shaded ellipsoid / sphere (organic foliage, bulbs, pillows, rounded decor)
+    sphere(cx, cy, cz, rx, ry, rz, segs, rings, col, texId = TEX.FLAT, uvScale = 0.3, spec = 0.12) {
+      const c = col.length === 4 ? col : [col[0], col[1], col[2], 1.0];
+      const arr = c[3] < 0.99 ? this.transparent : this.opaque;
+      for (let r = 0; r < rings; r++) {
+        const p0 = (r / rings) * Math.PI, p1 = ((r + 1) / rings) * Math.PI;
+        const sp0 = Math.sin(p0), cp0 = Math.cos(p0), sp1 = Math.sin(p1), cp1 = Math.cos(p1);
+        for (let s = 0; s < segs; s++) {
+          const t0 = (s / segs) * Math.PI * 2, t1 = ((s + 1) / segs) * Math.PI * 2;
+          const ct0 = Math.cos(t0), st0 = Math.sin(t0), ct1 = Math.cos(t1), st1 = Math.sin(t1);
+          const n00 = [sp0*ct0, cp0, sp0*st0], n01 = [sp0*ct1, cp0, sp0*st1];
+          const n10 = [sp1*ct0, cp1, sp1*st0], n11 = [sp1*ct1, cp1, sp1*st1];
+          const v00 = [cx + n00[0]*rx, cy + n00[1]*ry, cz + n00[2]*rz];
+          const v01 = [cx + n01[0]*rx, cy + n01[1]*ry, cz + n01[2]*rz];
+          const v10 = [cx + n10[0]*rx, cy + n10[1]*ry, cz + n10[2]*rz];
+          const v11 = [cx + n11[0]*rx, cy + n11[1]*ry, cz + n11[2]*rz];
+          const u0 = s / segs * uvScale * 4, u1 = (s + 1) / segs * uvScale * 4;
+          const vv0 = r / rings * uvScale * 2, vv1 = (r + 1) / rings * uvScale * 2;
+          if (r > 0) this.pushSmoothTri(arr, v00, n00, v10, n10, v01, n01, c, [u0,vv0], [u0,vv1], [u1,vv0], texId, spec);
+          if (r < rings - 1) this.pushSmoothTri(arr, v01, n01, v10, n10, v11, n11, c, [u1,vv0], [u0,vv1], [u1,vv1], texId, spec);
+        }
+      }
     }
 
     quad(p0, p1, p2, p3, col, texId = TEX.FLAT, uvScale = 0.16, spec = 0.08) {
@@ -1266,7 +1470,7 @@
       this.quad(b3,b0,t0,t3,col,texId,uvScale,spec);
     }
 
-    // Wall builder with per-wall click ID, custom paint/texture override, 4" baseboards, real openings!
+    // Wall builder with per-wall click ID, custom paint/texture override, 4" baseboards, real openings & floor measurements!
     wall(x1, z1, x2, z2, y0, fullH, thick, openings, colIn, colOut, texOut = TEX.FLAT, isExterior = false, flipOut = false, meta = null) {
       const dx = x2 - x1, dz = z2 - z1;
       const len = Math.hypot(dx, dz);
@@ -1300,6 +1504,39 @@
           }
         }
       }
+
+      // Record Floor-Level Wall & Opening Measurements (skip upper stacked 2-story GR band on 'main' so dims stay on the floor!)
+      const wallFloor = (meta && meta.floor) ? meta.floor : (y0 < -2 ? 'basement' : (y0 >= 8 ? 'second' : 'main'));
+      const isUpperGRBand = wallFloor === 'main' && y0 > 5.0;
+      if (!this.collectObj && !isUpperGRBand) {
+        const floorY = (y0 < -2 ? Y_BSMT : (y0 >= 8 ? Y_SEC : Y_MAIN)) + 0.14;
+        const inset = isExterior ? -outSign * 0.95 : 0.55;
+        if (len >= 2.8) {
+          const wmx = (x1 + x2) * 0.5 + nx * inset;
+          const wmz = (z1 + z2) * 0.5 + nz * inset;
+          floorMeasurements.push({
+            floor: wallFloor, kind: 'wall',
+            x: wmx, y: floorY, z: wmz,
+            text: fmtFtIn(len)
+          });
+        }
+        for (const op of (openings || [])) {
+          const omx = x1 + ux * op.pos + nx * (isExterior ? -outSign * 0.65 : 0.0);
+          const omz = z1 + uz * op.pos + nz * (isExterior ? -outSign * 0.65 : 0.0);
+          let lbl = '';
+          if (op.type === 'window') lbl = `Win ${fmtFtIn(op.w)}×${fmtFtIn(op.h || 4.5)}`;
+          else if (op.type === 'french') lbl = `French ${fmtFtIn(op.w)}`;
+          else if (op.type === 'arch') lbl = `Arch ${fmtFtIn(op.w)}`;
+          else if (op.type === 'garage') lbl = `Gar ${fmtFtIn(op.w)}×${fmtFtIn(op.h || 8.0)}`;
+          else lbl = `Door ${fmtFtIn(op.w)}`;
+          floorMeasurements.push({
+            floor: wallFloor, kind: 'opening',
+            x: omx, y: floorY + 0.04, z: omz,
+            text: lbl
+          });
+        }
+      }
+
       const isSelected = meta && meta.id && meta.id === state.selectedWallId;
       if (isSelected) {
         // Subtle blue selection highlight cap on top of selected wall
@@ -1460,7 +1697,7 @@
   // 4. COMPLETE KIMBER ELEVATION C 3D ARCHITECTURAL SCENE
   // =========================================================================
   function buildHouseMesh(collectObj = false) {
-    if (!collectObj) pickableWalls = [];
+    if (!collectObj) { pickableWalls = []; floorMeasurements = []; }
     const mb = new MeshBuilder();
     mb.collectObj = collectObj;
 
@@ -1497,15 +1734,18 @@
       mb.box(13.2, gy - 0.1, -11.0, 45.2, gy + 0.06, 0.2, [0.74, 0.73, 0.71], TEX.CONCRETE, 0.10, 0.08);
       mb.box(4.5, gy - 0.05, 79.8, 26.2, gy + 0.08, 83.6, [0.42, 0.31, 0.23], TEX.CARPET, 0.25, 0.03);
       mb.box(26.2, gy - 0.05, 77.8, 41.5, gy + 0.08, 80.6, [0.42, 0.31, 0.23], TEX.CARPET, 0.25, 0.03);
-      // Ornamental landscaping shrubs along front bed (Kimber C exterior!)
-      for (const [sx, sz, sr, sh] of [[7.0,81.4,1.3,1.5],[17.8,81.2,1.1,2.2],[24.6,81.3,1.2,1.6],[28.8,79.2,1.1,1.3],[38.5,79.2,1.3,1.5]]) {
-        mb.box(sx-sr, gy+0.08, sz-sr, sx+sr, gy+0.08+sh, sz+sr, [0.35, 0.50, 0.31], TEX.CARPET, 0.35, 0.04);
+      // Organic rounded landscaping shrubs along front bed (smooth multi-lobe foliage!)
+      for (const [sx, sz, sr, sh] of [[7.0,81.4,1.35,1.5],[17.8,81.2,1.15,2.2],[24.6,81.3,1.25,1.6],[28.8,79.2,1.15,1.35],[38.5,79.2,1.35,1.55]]) {
+        mb.sphere(sx, gy + 0.08 + sh*0.48, sz, sr, sh*0.56, sr*0.95, 10, 6, [0.33, 0.49, 0.30], TEX.CARPET, 0.25, 0.05);
+        mb.sphere(sx + sr*0.35, gy + 0.08 + sh*0.65, sz - sr*0.2, sr*0.62, sh*0.44, sr*0.62, 8, 5, [0.39, 0.56, 0.34], TEX.CARPET, 0.25, 0.05);
       }
       mb.box(23.2, gy - 0.05, 29.8, 41.2, gy + 0.03, 43.2, [0.48, 0.62, 0.39], TEX.CARPET, 0.10, 0.03);
       if (state.options.courtyardPadFirepit) {
         mb.box(28.5, gy, 30.8, 40.5, gy + 0.14, 42.8, [0.80, 0.79, 0.76], TEX.CONCRETE, 0.14, 0.10);
-        mb.box(33.2, gy + 0.14, 35.5, 35.8, gy + 1.45, 38.1, [0.42, 0.41, 0.40], TEX.CONCRETE, 0.3, 0.12);
-        mb.box(33.6, gy + 1.45, 35.9, 35.4, gy + 1.62, 37.7, [0.98, 0.50, 0.14], TEX.FLAT, 0.2, 0.1);
+        // Smooth round stone courtyard firepit + glowing ember bowl
+        mb.cyl(34.5, gy + 0.14, 36.8, 1.55, 1.55, 1.50, 1.50, 1.32, 16, [0.45, 0.44, 0.43], TEX.CONCRETE, 0.25, 0.14);
+        mb.cyl(34.5, gy + 1.44, 36.8, 1.62, 1.62, 1.62, 1.62, 0.14, 16, [0.56, 0.55, 0.53], TEX.CONCRETE, 0.25, 0.18);
+        mb.cyl(34.5, gy + 1.48, 36.8, 1.05, 1.05, 0.95, 0.95, 0.16, 14, [0.98, 0.52, 0.15], TEX.FLAT, 0.2, 0.1);
       }
       mb.box(-4.8, gy, -4.0, -4.5, gy + 5.2, 78.0, [0.76, 0.71, 0.63], TEX.SIDING, 0.2, 0.05);
       mb.box(46.8, gy, 24.0, 47.1, gy + 5.2, 78.0, [0.76, 0.71, 0.63], TEX.SIDING, 0.2, 0.05);
@@ -1797,36 +2037,42 @@
         } else {
           mb.box(0.55, y+4.8, 58.3, 1.85, y+6.3, 60.9, steelCol, TEX.FLAT, 0.2, 0.6);
         }
-        // 2 Black Acadia Maxim Pendant Lights hanging over Kitchen Island!
+        // 2 Black Acadia Maxim Pendant Lights (smooth tapered cones + frosted globes!)
         for (const pz of [59.0, 62.6]) {
-          mb.box(8.55, y+6.2, pz-0.04, 8.65, y+h, pz+0.04, darkMet);
-          mb.box(8.15, y+5.55, pz-0.45, 9.05, y+6.2, pz+0.45, darkMet, TEX.FLAT, 0.2, 0.45);
-          mb.box(8.35, y+5.45, pz-0.25, 8.85, y+5.58, pz+0.25, [1.0, 0.94, 0.80]); // Warm bulb glow
+          mb.cyl(8.6, y+6.25, pz, 0.04, 0.04, 0.04, 0.04, h - 6.25, 8, darkMet, TEX.FLAT, 0.2, 0.5);
+          mb.cyl(8.6, y+5.55, pz, 0.58, 0.58, 0.16, 0.16, 0.72, 14, darkMet, TEX.FLAT, 0.2, 0.45);
+          mb.sphere(8.6, y+5.55, pz, 0.26, 0.24, 0.26, 10, 6, [1.0, 0.95, 0.84], TEX.FLAT, 0.2, 0.1);
         }
-        // Dining Room Black Chandelier
-        mb.box(18.15, y+6.5, 59.95, 18.25, y+h, 60.05, darkMet);
-        mb.box(16.7, y+6.35, 59.88, 19.7, y+6.5, 60.12, darkMet);
-        mb.box(18.08, y+6.35, 58.5, 18.32, y+6.5, 61.5, darkMet);
+        // Dining Room Linear/Wagon Chandelier (smooth ring + 4 glowing frosted globes)
+        mb.cyl(18.2, y+6.4, 60.0, 0.04, 0.04, 0.04, 0.04, h - 6.4, 8, darkMet, TEX.FLAT, 0.2, 0.5);
+        mb.box(16.6, y+6.36, 59.93, 19.8, y+6.46, 60.07, darkMet, TEX.FLAT, 0.2, 0.45);
+        mb.box(18.13, y+6.36, 58.4, 18.27, y+6.46, 61.6, darkMet, TEX.FLAT, 0.2, 0.45);
+        for (const [gx, gz] of [[16.6,60.0],[19.8,60.0],[18.2,58.4],[18.2,61.6]]) {
+          mb.sphere(gx, y+6.62, gz, 0.22, 0.22, 0.22, 8, 5, [1.0, 0.95, 0.85], TEX.FLAT, 0.2, 0.2);
+        }
       }
       mb.box(7.2, y, 50.9, 10.4, y+Math.min(state.wallMode === 'low' ? 1.4 : 6.0, 6.0), 53.6, steelCol, TEX.FLAT, 0.2, 0.6);
       mb.shakerCab(10.4, y, 50.9, 12.0, y+2.9, 53.0, cabCol, '+z');
       mb.box(10.4, y+2.9, 50.9, 12.0, y+3.02, 53.1, cntCol, TEX.CONCRETE, 0.45, 0.55);
 
-      // 4x8 Kitchen Island (separate island color + shaker doors + matte black sink!)
+      // 4x8 Kitchen Island (separate island color + shaker doors + matte black sink & gooseneck faucet!)
       mb.shakerCab(6.6, y, 56.8, 9.7, y+2.9, 64.8, islCol, '-x');
       mb.box(6.5, y+2.9, 56.7, 10.7, y+3.05, 64.9, cntCol, TEX.CONCRETE, 0.45, 0.62);
       mb.box(7.2, y+2.95, 59.4, 8.9, y+3.08, 62.2, darkMet, TEX.FLAT, 0.2, 0.4);
-      mb.box(9.0, y+3.05, 60.7, 9.2, y+4.1, 60.9, darkMet, TEX.FLAT, 0.2, 0.5);
+      mb.cyl(9.1, y+3.05, 60.8, 0.08, 0.08, 0.06, 0.06, 1.05, 10, darkMet, TEX.FLAT, 0.2, 0.55);
+      mb.sphere(8.92, y+4.10, 60.8, 0.24, 0.14, 0.07, 8, 5, darkMet, TEX.FLAT, 0.2, 0.55);
 
-      // Owner's Bath: Tile Shower, Glass Enclosure, Freestanding Oval Tub, Double Vanity + Framed Mirrors
+      // Owner's Bath: Tile Shower, Glass Enclosure, Smooth Freestanding Oval Tub, Double Vanity + Framed Mirrors
       mb.box(4.1, y, 7.7, 9.3, y+0.22, 13.8, [0.85,0.84,0.82], TEX.TILE, 0.6, 0.25);
       mb.box(4.1, y+0.22, 13.65, 9.3, y+(state.wallMode==='low'?1.4:Math.min(7.0,state.wallMode==='cutaway'?4.0:7.0)), 13.8, glassCol, TEX.FLAT, 0.2, 0.9);
-      mb.box(10.0, y, 8.3, 12.6, y+1.9, 13.3, [0.98,0.98,0.97], TEX.FLAT, 0.2, 0.7);
-      mb.box(10.35, y+1.65, 8.7, 12.25, y+1.94, 12.9, [0.84,0.91,0.95], TEX.FLAT, 0.2, 0.85);
+      // Smooth elliptical freestanding soaking tub!
+      mb.cyl(11.3, y, 10.8, 1.15, 2.35, 1.32, 2.55, 1.88, 20, [0.98,0.98,0.97], TEX.FLAT, 0.2, 0.72);
+      mb.cyl(11.3, y+1.65, 10.8, 0.98, 2.15, 0.98, 2.15, 0.26, 18, [0.84,0.91,0.95], TEX.FLAT, 0.2, 0.88);
+      mb.cyl(12.6, y, 10.8, 0.07, 0.07, 0.05, 0.05, 2.35, 8, darkMet, TEX.FLAT, 0.2, 0.55); // Floor tub filler
       mb.shakerCab(11.2, y, 14.2, 13.15, y+2.9, 22.4, cabCol, '-x');
       mb.box(11.1, y+2.9, 14.1, 13.2, y+3.03, 22.5, cntCol, TEX.CONCRETE, 0.45, 0.55);
-      mb.box(11.5, y+2.96, 15.6, 12.6, y+3.07, 17.2, [0.97,0.97,0.97], TEX.FLAT, 0.2, 0.7);
-      mb.box(11.5, y+2.96, 19.4, 12.6, y+3.07, 21.0, [0.97,0.97,0.97], TEX.FLAT, 0.2, 0.7);
+      mb.cyl(12.05, y+2.96, 16.4, 0.52, 0.72, 0.54, 0.75, 0.12, 14, [0.97,0.97,0.97], TEX.FLAT, 0.2, 0.72);
+      mb.cyl(12.05, y+2.96, 20.2, 0.52, 0.72, 0.54, 0.75, 0.12, 14, [0.97,0.97,0.97], TEX.FLAT, 0.2, 0.72);
       if (state.wallMode === 'full' || state.showRoof) {
         // Framed mirrors over double vanity
         for (const mz of [16.4, 20.2]) {
@@ -1834,13 +2080,15 @@
           mb.box(12.96, y+3.82, mz-1.03, 13.06, y+6.38, mz+1.03, mirrorCol, TEX.FLAT, 0.2, 0.92);
         }
       }
-      mb.box(1.4, y, 7.9, 2.9, y+1.4, 10.2, [0.97,0.97,0.97], TEX.FLAT, 0.2, 0.65);
-      mb.box(1.5, y+1.4, 7.9, 2.8, y+2.6, 8.7, [0.97,0.97,0.97], TEX.FLAT, 0.2, 0.65);
+      // Smooth curved toilet
+      mb.cyl(2.15, y, 9.3, 0.55, 0.78, 0.65, 0.92, 1.38, 12, [0.97,0.97,0.97], TEX.FLAT, 0.2, 0.68);
+      mb.box(1.55, y+1.35, 7.9, 2.75, y+2.55, 8.65, [0.97,0.97,0.97], TEX.FLAT, 0.2, 0.65);
 
       // Powder Room + Mudroom Bench + Laundry
       mb.shakerCab(12.6, y, 42.2, 14.3, y+2.8, 44.5, cabCol, '+x');
       mb.box(12.6, y+2.8, 42.1, 14.4, y+2.93, 44.6, cntCol, TEX.CONCRETE, 0.45, 0.55);
-      mb.box(14.8, y, 44.6, 16.3, y+1.4, 46.5, [0.97,0.97,0.97], TEX.FLAT, 0.2, 0.65);
+      mb.cyl(15.55, y, 45.4, 0.55, 0.76, 0.62, 0.88, 1.38, 12, [0.97,0.97,0.97], TEX.FLAT, 0.2, 0.68);
+      mb.box(14.95, y+1.35, 45.95, 16.15, y+2.5, 46.65, [0.97,0.97,0.97], TEX.FLAT, 0.2, 0.65);
       mb.box(26.8, y, 23.1, 29.9, y+1.6, 24.9, [0.76,0.65,0.52], TEX.LVP, 0.25, 0.16);
       mb.shakerCab(30.4, y, 23.1, 33.4, y+2.9, 25.3, cabCol, '+z');
       mb.box(30.3, y+2.9, 23.1, 33.5, y+3.02, 25.4, cntCol, TEX.CONCRETE, 0.45, 0.55);
@@ -1984,6 +2232,53 @@
       }
     }
 
+    // G. 3D ARCHITECTURAL REDLINES & COMMENT STEMS (MARKUP LAYER)
+    if (state.showMarkups && !collectObj) {
+      const redSolid = [0.92, 0.14, 0.14, 1.0];
+      const redSel   = [1.00, 0.35, 0.10, 1.0];
+      const redRib   = [0.94, 0.16, 0.16, 0.28];
+      const pinAmber = [0.92, 0.52, 0.05, 1.0];
+
+      const drawRedline3D = (rl, isDraft = false) => {
+        if (rl.floor === 'main' && !showMain) return;
+        if (rl.floor === 'second' && !showSec) return;
+        if (rl.floor === 'basement' && !showBsmt) return;
+        const fy = (rl.floor === 'main' ? Y_MAIN : rl.floor === 'second' ? Y_SEC : Y_BSMT) + 0.06;
+        const dx = rl.x2 - rl.x1, dz = rl.z2 - rl.z1;
+        const len = Math.hypot(dx, dz);
+        const col = (!isDraft && rl.id === state.selectedRedlineId) ? redSel : redSolid;
+        // Start & end bright red corner posts
+        mb.box(rl.x1 - 0.18, fy, rl.z1 - 0.18, rl.x1 + 0.18, fy + 1.35, rl.z1 + 0.18, col);
+        if (len > 0.1) {
+          mb.box(rl.x2 - 0.18, fy, rl.z2 - 0.18, rl.x2 + 0.18, fy + 1.35, rl.z2 + 0.18, col);
+          const mx = (rl.x1 + rl.x2) / 2, mz = (rl.z1 + rl.z2) / 2;
+          const ang = -Math.atan2(dz, dx) * 180 / Math.PI;
+          // Crisp bold red floor line bar
+          mb.rotBox(mx, fy, mz, len, 0.18, 0.30, ang, col);
+          // Optional 3D translucent red "proposed wall ribbon" so you can visualize a new wall in 3D!
+          if (state.redlineRibbon) {
+            const ribH = state.wallMode === 'low' ? 1.4 : 3.6;
+            mb.rotBox(mx, fy + 0.18, mz, len, ribH, 0.14, ang, redRib);
+            mb.rotBox(mx, fy + 0.18 + ribH, mz, len, 0.08, 0.22, ang, col);
+          }
+        }
+      };
+
+      for (const rl of state.redlines) drawRedline3D(rl, false);
+      if (state.redlineDraft) drawRedline3D(state.redlineDraft, true);
+
+      // 3D Comment Box Pin Stems
+      for (const p of state.pins) {
+        if (p.floor === 'main' && !showMain) continue;
+        if (p.floor === 'second' && !showSec) continue;
+        if (p.floor === 'basement' && !showBsmt) continue;
+        const fy = p.floor === 'main' ? Y_MAIN : p.floor === 'second' ? Y_SEC : Y_BSMT;
+        const py = Math.max(fy + 0.2, p.y);
+        mb.box(p.x - 0.08, fy + 0.05, p.z - 0.08, p.x + 0.08, py + 1.4, p.z + 0.08, pinAmber);
+        mb.box(p.x - 0.24, py + 1.25, p.z - 0.24, p.x + 0.24, py + 1.72, p.z + 0.24, pinAmber);
+      }
+    }
+
     return mb;
   }
 
@@ -1994,6 +2289,12 @@
     const r = f.rot || 0, rad = r * Math.PI / 180, cs = Math.cos(rad), sn = Math.sin(rad);
     const sub = (lx, ly, lz, w, h, d, col, tex = TEX.FLAT, spec = 0.12) => {
       mb.rotBox(f.x + lx*cs - lz*sn, y + ly, f.z + lx*sn + lz*cs, w, h, d, r, col, tex, 0.3, spec);
+    };
+    const subCyl = (lx, ly, lz, rxB, rzB, rxT, rzT, h, segs, col, tex = TEX.FLAT, spec = 0.2) => {
+      mb.cyl(f.x + lx*cs - lz*sn, y + ly, f.z + lx*sn + lz*cs, rxB, rzB, rxT, rzT, h, segs, col, tex, 0.28, spec);
+    };
+    const subSph = (lx, ly, lz, rx, ry, rz, col, tex = TEX.FLAT, spec = 0.1) => {
+      mb.sphere(f.x + lx*cs - lz*sn, y + ly, f.z + lx*sn + lz*cs, rx, ry, rz, 10, 6, col, tex, 0.25, spec);
     };
     if (isSel) {
       mb.rotBox(f.x, y + (cat.elev || 0.02), f.z, cat.w + 0.5, 0.06, cat.d + 0.5, r, [0.20, 0.58, 0.96, 0.65]);
@@ -2014,34 +2315,36 @@
         break;
       }
       case 'floorlamp':
-        sub(0, 0, 0, 1.1, 0.15, 1.1, c, TEX.FLAT, 0.45);
-        sub(0, 0.15, 0, 0.12, 5.2, 0.12, c, TEX.FLAT, 0.5);
-        sub(0, 4.9, 0, 1.35, 1.05, 1.35, [0.97, 0.93, 0.84], TEX.CARPET, 0.1); // Warm linen shade
+        subCyl(0, 0, 0, 0.62, 0.62, 0.56, 0.56, 0.12, 14, c, TEX.FLAT, 0.48);
+        subCyl(0, 0.12, 0, 0.06, 0.06, 0.05, 0.05, 5.1, 10, c, TEX.FLAT, 0.52);
+        subCyl(0, 4.85, 0, 0.78, 0.78, 0.58, 0.58, 1.12, 16, [0.97, 0.94, 0.86], TEX.CARPET, 0.08); // Tapered linen drum shade
         break;
       case 'console':
         sub(0, 2.55, 0, 4.4, 0.18, 1.35, c, TEX.LVP, 0.25);
         sub(-1.9, 0, 0, 0.25, 2.55, 1.15, cd, TEX.LVP, 0.15);
         sub(1.9, 0, 0, 0.25, 2.55, 1.15, cd, TEX.LVP, 0.15);
         sub(0, 0.7, 0, 3.9, 0.12, 1.05, cd, TEX.LVP, 0.15);
-        sub(-1.1, 2.73, 0, 0.55, 0.9, 0.55, [0.92,0.90,0.86], TEX.FLAT, 0.5); // Vase
-        sub(1.2, 2.73, 0, 0.65, 1.1, 0.65, [0.96,0.92,0.82], TEX.FLAT, 0.1);  // Table lamp
+        subCyl(-1.1, 2.73, 0, 0.24, 0.24, 0.16, 0.16, 0.85, 12, [0.93,0.91,0.87], TEX.FLAT, 0.45); // Ceramic vase
+        subCyl(1.2, 2.73, 0, 0.26, 0.26, 0.20, 0.20, 0.58, 12, [0.82,0.78,0.72], TEX.FLAT, 0.35);  // Lamp base
+        subCyl(1.2, 3.25, 0, 0.44, 0.44, 0.34, 0.34, 0.68, 14, [0.97,0.94,0.86], TEX.CARPET, 0.08);// Lamp shade
         break;
       case 'curtain': {
         const ch = (state.wallMode === 'cutaway' && !state.showRoof) ? 3.8 : 7.8;
         sub(-1.85, 0.1, 0, 0.9, ch, 0.35, c, TEX.CARPET, 0.04);
         sub(1.85, 0.1, 0, 0.9, ch, 0.35, c, TEX.CARPET, 0.04);
-        sub(0, ch + 0.05, 0, 4.8, 0.12, 0.12, dark, TEX.FLAT, 0.45);
+        sub(0, ch + 0.05, 0, 4.8, 0.10, 0.10, dark, TEX.FLAT, 0.48);
         break;
       }
       case 'ottoman':
-        sub(0, 0.2, 0, 2.5, 1.25, 2.5, c, TEX.CARPET, 0.08);
-        sub(0, 0, 0, 2.2, 0.2, 2.2, wood, TEX.LVP, 0.2);
+        subCyl(0, 0, 0, 1.18, 1.18, 1.24, 1.24, 0.22, 18, wood, TEX.LVP, 0.22);
+        subCyl(0, 0.22, 0, 1.32, 1.32, 1.28, 1.28, 1.18, 18, c, TEX.CARPET, 0.06);
         break;
       case 'plant':
-        sub(0, 0, 0, 1.25, 1.45, 1.25, [0.78,0.73,0.67], TEX.CONCRETE, 0.12);
-        sub(0, 1.45, 0, 0.22, 1.9, 0.22, wood);
-        sub(0, 2.9, 0, 2.0, 2.3, 2.0, c, TEX.CARPET, 0.05);
-        sub(0.3, 4.2, 0.2, 1.3, 1.2, 1.3, cl, TEX.CARPET, 0.05);
+        subCyl(0, 0, 0, 0.56, 0.56, 0.68, 0.68, 1.45, 14, [0.84,0.80,0.75], TEX.CONCRETE, 0.16); // Tapered ceramic planter
+        subCyl(0, 1.45, 0, 0.11, 0.11, 0.07, 0.07, 2.0, 8, wood, TEX.LVP, 0.12);
+        subSph(0, 3.85, 0, 1.15, 1.05, 1.12, c, TEX.CARPET, 0.06);
+        subSph(0.45, 4.65, 0.25, 0.78, 0.74, 0.78, cl, TEX.CARPET, 0.06);
+        subSph(-0.42, 4.40, -0.32, 0.72, 0.68, 0.72, cd, TEX.CARPET, 0.06);
         break;
       case 'rug':
         sub(0, 0.01, 0, 8.0, 0.04, 10.0, c, TEX.CARPET, 0.03);
@@ -2052,14 +2355,17 @@
         sub(-3.0, 0.2, 1.4, 3.0, 1.2, 3.2, c, TEX.CARPET, 0.05);
         sub(-4.2, 1.2, 0.0, 0.6, 1.1, 6.2, cd, TEX.CARPET, 0.05);
         sub(4.2, 1.2, -1.6, 0.6, 1.1, 3.0, cd, TEX.CARPET, 0.05);
-        sub(-2.2, 1.4, -2.0, 1.3, 0.9, 0.5, pillow, TEX.CARPET, 0.04);
-        sub(2.2, 1.4, -2.0, 1.3, 0.9, 0.5, pillow, TEX.CARPET, 0.04);
+        sub(-2.6, 1.4, -2.05, 1.45, 0.88, 0.36, pillow, TEX.CARPET, 0.04);
+        sub(0.0, 1.4, -2.05, 1.35, 0.82, 0.34, cl, TEX.CARPET, 0.04);
+        sub(2.6, 1.4, -2.05, 1.45, 0.88, 0.36, pillow, TEX.CARPET, 0.04);
         break;
       case 'sofa':
         sub(0, 0.2, 0, 7.2, 1.2, 2.8, c, TEX.CARPET, 0.05);
         sub(0, 1.4, -1.1, 7.2, 1.4, 0.7, cd, TEX.CARPET, 0.05);
         sub(-3.3, 1.1, 0, 0.6, 1.1, 2.8, cd, TEX.CARPET, 0.05);
         sub(3.3, 1.1, 0, 0.6, 1.1, 2.8, cd, TEX.CARPET, 0.05);
+        sub(-2.1, 1.4, -0.58, 1.35, 0.82, 0.34, pillow, TEX.CARPET, 0.04);
+        sub(2.1, 1.4, -0.58, 1.35, 0.82, 0.34, pillow, TEX.CARPET, 0.04);
         break;
       case 'chair':
         sub(0, 0.2, 0, 2.5, 1.1, 2.5, c, TEX.CARPET, 0.06);
@@ -2069,7 +2375,7 @@
         break;
       case 'coffee':
         sub(0, 1.2, 0, 4.2, 0.2, 2.4, c, TEX.LVP, 0.28);
-        for (const [lx,lz] of [[-1.8,-0.9],[1.8,-0.9],[-1.8,0.9],[1.8,0.9]]) sub(lx, 0, lz, 0.2, 1.2, 0.2, dark, TEX.FLAT, 0.4);
+        for (const [lx,lz] of [[-1.8,-0.9],[1.8,-0.9],[-1.8,0.9],[1.8,0.9]]) subCyl(lx, 0, lz, 0.09, 0.09, 0.09, 0.09, 1.2, 8, dark, TEX.FLAT, 0.42);
         break;
       case 'tvconsole':
         sub(0, 0.2, 0, 6.4, 1.8, 1.5, c, TEX.LVP, 0.22);
@@ -2077,29 +2383,33 @@
         break;
       case 'dining':
         sub(0, 2.35, 0, 6.6, 0.2, 3.2, c, TEX.LVP, 0.28);
-        for (const [lx,lz] of [[-2.6,-1.1],[2.6,-1.1],[-2.6,1.1],[2.6,1.1]]) sub(lx, 0, lz, 0.24, 2.35, 0.24, cd);
+        for (const [lx,lz] of [[-2.6,-1.1],[2.6,-1.1],[-2.6,1.1],[2.6,1.1]]) subCyl(lx, 0, lz, 0.12, 0.12, 0.14, 0.14, 2.35, 8, cd, TEX.LVP, 0.2);
         for (const cx of [-2.0, 0, 2.0]) {
           sub(cx, 0, -2.0, 1.4, 1.4, 1.3, cl); sub(cx, 1.4, -2.55, 1.4, 1.5, 0.2, cd);
           sub(cx, 0, 2.0, 1.4, 1.4, 1.3, cl);  sub(cx, 1.4, 2.55, 1.4, 1.5, 0.2, cd);
         }
         break;
       case 'stool':
-        sub(0, 2.0, 0, 1.35, 0.22, 1.35, c, TEX.CARPET, 0.12);
-        sub(0, 2.2, -0.58, 1.35, 0.65, 0.18, c, TEX.CARPET, 0.12);
-        for (const [lx,lz] of [[-0.5,-0.5],[0.5,-0.5],[-0.5,0.5],[0.5,0.5]]) sub(lx, 0, lz, 0.14, 2.0, 0.14, dark, TEX.FLAT, 0.4);
+        subCyl(0, 2.0, 0, 0.72, 0.72, 0.70, 0.70, 0.22, 14, c, TEX.CARPET, 0.12);
+        sub(0, 2.2, -0.58, 1.25, 0.62, 0.16, c, TEX.CARPET, 0.12);
+        for (const [lx,lz] of [[-0.45,-0.45],[0.45,-0.45],[-0.45,0.45],[0.45,0.45]]) subCyl(lx, 0, lz, 0.06, 0.06, 0.06, 0.06, 2.0, 8, dark, TEX.FLAT, 0.42);
         break;
       case 'kingbed':
         sub(0, 0.3, 0, 6.4, 1.5, 6.8, c, TEX.CARPET, 0.04);
         sub(0, 1.5, 0.6, 6.5, 0.45, 5.2, cd, TEX.CARPET, 0.04);
         sub(0, 0.3, -3.3, 6.6, 3.6, 0.35, wood, TEX.LVP, 0.2);
-        sub(-1.6, 1.85, -2.4, 2.4, 0.45, 1.3, pillow); sub(1.6, 1.85, -2.4, 2.4, 0.45, 1.3, pillow);
+        subSph(-1.55, 2.02, -2.35, 1.25, 0.32, 0.68, pillow, TEX.CARPET, 0.04);
+        subSph(1.55, 2.02, -2.35, 1.25, 0.32, 0.68, pillow, TEX.CARPET, 0.04);
         sub(-4.2, 0, -2.4, 1.6, 1.8, 1.5, wood, TEX.LVP, 0.2); sub(4.2, 0, -2.4, 1.6, 1.8, 1.5, wood, TEX.LVP, 0.2);
+        subCyl(-4.2, 1.8, -2.4, 0.36, 0.36, 0.28, 0.28, 0.95, 12, [0.96,0.93,0.85], TEX.CARPET, 0.08);
+        subCyl(4.2, 1.8, -2.4, 0.36, 0.36, 0.28, 0.28, 0.95, 12, [0.96,0.93,0.85], TEX.CARPET, 0.08);
         break;
       case 'queenbed':
         sub(0, 0.3, 0, 5.1, 1.4, 6.6, c, TEX.CARPET, 0.04);
         sub(0, 1.4, 0.5, 5.2, 0.4, 4.9, cd, TEX.CARPET, 0.04);
         sub(0, 0.3, -3.2, 5.3, 3.3, 0.3, wood, TEX.LVP, 0.2);
-        sub(-1.2, 1.75, -2.3, 1.9, 0.4, 1.2, pillow); sub(1.2, 1.75, -2.3, 1.9, 0.4, 1.2, pillow);
+        subSph(-1.2, 1.92, -2.3, 0.98, 0.28, 0.62, pillow, TEX.CARPET, 0.04);
+        subSph(1.2, 1.92, -2.3, 0.98, 0.28, 0.62, pillow, TEX.CARPET, 0.04);
         sub(3.4, 0, -2.3, 1.4, 1.7, 1.4, wood, TEX.LVP, 0.2);
         break;
       case 'desk':
@@ -2155,6 +2465,7 @@
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(mb.transparent), gl.STATIC_DRAW);
     transCount = mb.transparent.length / 14;
     shadowDirty = true;
+    syncFloorDimsDOM();
   }
 
   // =========================================================================
@@ -2278,13 +2589,27 @@
   window.addEventListener('keydown', (e) => {
     if (['INPUT', 'SELECT', 'TEXTAREA'].includes(e.target.tagName)) return;
     const k = e.key.toLowerCase();
+    if (state.camMode === 'walk' && ['arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(k)) {
+      e.preventDefault();
+    }
     keysDown.add(k);
     if (k === 'f') toggleFullscreen();
-    if (k === 'escape' && state.pinMode) setPinMode(false);
+    if (k === 'escape') {
+      if (state.redlineDraft) {
+        state.redlineDraft = null;
+        document.getElementById('redline-hud-msg').textContent = 'Click start point on the floor to draw a red line (auto-snaps straight; Esc to exit)';
+        rebuildGeometry();
+      } else if (state.redlineMode) {
+        setRedlineMode(false);
+      } else if (state.pinMode) {
+        setPinMode(false);
+      }
+    }
     if ((e.key === 'Delete' || e.key === 'Backspace') && state.selectedFurnId) deleteSelectedFurniture();
     if (k === 'r' && state.selectedFurnId) rotateSelectedFurniture(45);
   });
   window.addEventListener('keyup', (e) => keysDown.delete(e.key.toLowerCase()));
+  window.addEventListener('blur', () => keysDown.clear());
 
   function resizeCanvas() {
     const wrap = document.getElementById('viewport-wrap');
@@ -2341,14 +2666,32 @@
     const dt = Math.min(0.05, (now - lastTime) / 1000);
     lastTime = now;
 
+    // Game-Style Walkthrough Navigation:
+    // Up/Down (or W/S) = Move Forward/Back | Left/Right (or A/D) = Turn Left/Right
+    // Shift + Left/Right (or A/D) = Side-Step (Strafe) | Shift + Up/Down (or W/S) = Look Up/Down
     if (state.camMode === 'walk') {
-      const spd = 13.5 * dt;
+      const spd = 12.5 * dt;
+      const turnSpd = 1.65 * dt;
+      const pitchSpd = 1.15 * dt;
+      const shift = keysDown.has('shift');
       const fx = Math.sin(cam.wYaw), fz = Math.cos(cam.wYaw);
-      const rx = Math.cos(cam.wYaw), rz = -Math.sin(cam.wYaw);
-      if (keysDown.has('w') || keysDown.has('arrowup'))    { cam.wx += fx*spd; cam.wz += fz*spd; }
-      if (keysDown.has('s') || keysDown.has('arrowdown'))  { cam.wx -= fx*spd; cam.wz -= fz*spd; }
-      if (keysDown.has('a') || keysDown.has('arrowleft'))  { cam.wx += rx*spd; cam.wz += rz*spd; }
-      if (keysDown.has('d') || keysDown.has('arrowright')) { cam.wx -= rx*spd; cam.wz -= rz*spd; }
+      const lx = Math.cos(cam.wYaw), lz = -Math.sin(cam.wYaw); // Screen-left vector
+      const upPressed    = keysDown.has('w') || keysDown.has('arrowup');
+      const downPressed  = keysDown.has('s') || keysDown.has('arrowdown');
+      const leftPressed  = keysDown.has('a') || keysDown.has('arrowleft');
+      const rightPressed = keysDown.has('d') || keysDown.has('arrowright');
+
+      if (shift) {
+        if (upPressed)    cam.wPitch = Math.min(0.92, cam.wPitch + pitchSpd);
+        if (downPressed)  cam.wPitch = Math.max(-0.92, cam.wPitch - pitchSpd);
+        if (leftPressed)  { cam.wx += lx*spd; cam.wz += lz*spd; }
+        if (rightPressed) { cam.wx -= lx*spd; cam.wz -= lz*spd; }
+      } else {
+        if (upPressed)    { cam.wx += fx*spd; cam.wz += fz*spd; }
+        if (downPressed)  { cam.wx -= fx*spd; cam.wz -= fz*spd; }
+        if (leftPressed)  cam.wYaw += turnSpd;
+        if (rightPressed) cam.wYaw -= turnSpd;
+      }
     } else {
       const k = 1 - Math.exp(-10 * dt);
       cam.tx += (cam.gTx - cam.tx) * k; cam.ty += (cam.gTy - cam.ty) * k; cam.tz += (cam.gTz - cam.tz) * k;
@@ -2433,14 +2776,74 @@
     drawMainBuf(transBuf, transCount);
     gl.depthMask(true);
 
+    updateFloorDims();
     updateLabels();
     updatePinMarkers();
     requestAnimationFrame(render);
   }
 
   // =========================================================================
-  // 6. OVERLAYS: ROOM LABELS + 3D LAYOUT CHANGE PINS
+  // 6. OVERLAYS: FLOOR MEASUREMENTS + ROOM LABELS + 3D REDLINE & COMMENT MARKUP
   // =========================================================================
+  const dimsLayer = document.getElementById('dims-layer');
+  let dimEls = [];
+
+  function syncFloorDimsDOM() {
+    dimsLayer.innerHTML = '';
+    dimEls = floorMeasurements.map((m) => {
+      const el = document.createElement('div');
+      el.className = `dim-chip ${m.kind === 'opening' ? 'opening' : ''}`;
+      el.textContent = m.text;
+      el.style.display = 'none';
+      dimsLayer.appendChild(el);
+      return { m, el };
+    });
+  }
+
+  function currentWalkFloor() {
+    return cam.wy < -1.0 ? 'basement' : (cam.wy >= 9.0 ? 'second' : 'main');
+  }
+
+  function updateFloorDims() {
+    if (!state.showFloorDims || state.showRoof) {
+      dimsLayer.style.display = 'none'; return;
+    }
+    dimsLayer.style.display = 'block';
+    const isWalk = state.camMode === 'walk';
+    const targetLvl = isWalk ? currentWalkFloor() : (state.level === 'all' ? 'main' : state.level);
+    const rect = canvas.getBoundingClientRect();
+    const minDistX = isWalk ? 58 : 78;
+    const minDistY = isWalk ? 20 : 24;
+
+    // Gather visible candidates and sort nearest-first in Walkthrough so your current room always wins
+    const cands = [];
+    for (const item of dimEls) {
+      const { m, el } = item;
+      if (m.floor !== targetLvl) { el.style.display = 'none'; continue; }
+      const d = isWalk ? Math.hypot(m.x - cam.wx, m.z - cam.wz) : 0;
+      if (isWalk && (d > 26.0 || d < 1.2)) { el.style.display = 'none'; continue; }
+      const p = projectToScreen(m.x, m.y, m.z);
+      if (!p || p.z > 1 || p.x < 24 || p.x > rect.width - 24 || p.y < 42 || p.y > rect.height - 32) {
+        el.style.display = 'none'; continue;
+      }
+      cands.push({ item, p, d });
+    }
+    if (isWalk) cands.sort((a, b) => a.d - b.d);
+
+    const placed = [];
+    for (const { item, p } of cands) {
+      let clash = false;
+      for (const q of placed) {
+        if (Math.abs(p.x - q.x) < minDistX && Math.abs(p.y - q.y) < minDistY) { clash = true; break; }
+      }
+      if (clash) { item.el.style.display = 'none'; continue; }
+      placed.push(p);
+      item.el.style.display = 'block';
+      item.el.style.left = `${p.x}px`;
+      item.el.style.top = `${p.y}px`;
+    }
+  }
+
   const labelsLayer = document.getElementById('labels-layer');
   const labelEls = new Map();
   for (const r of ROOMS) {
@@ -2452,17 +2855,20 @@
   }
 
   function updateLabels() {
-    if (!state.showLabels || state.showRoof || state.camMode === 'walk') {
+    if (!state.showLabels || state.showRoof) {
       labelsLayer.style.display = 'none'; return;
     }
     labelsLayer.style.display = 'block';
-    const targetLvl = state.level === 'all' ? 'main' : state.level;
+    const isWalk = state.camMode === 'walk';
+    const targetLvl = isWalk ? currentWalkFloor() : (state.level === 'all' ? 'main' : state.level);
     const rect = canvas.getBoundingClientRect();
     for (const r of ROOMS) {
       const el = labelEls.get(r.id);
       if (r.level !== targetLvl) { el.style.display = 'none'; continue; }
-      const wy = r.level === 'main' ? 1.2 : r.level === 'second' ? 11.2 : -8.8;
-      const p = projectToScreen((r.x1 + r.x2)/2, wy, (r.z1 + r.z2)/2);
+      const rx = (r.x1 + r.x2)/2, rz = (r.z1 + r.z2)/2;
+      if (isWalk && Math.hypot(rx - cam.wx, rz - cam.wz) > 34) { el.style.display = 'none'; continue; }
+      const wy = r.level === 'main' ? (isWalk ? 3.5 : 1.2) : r.level === 'second' ? (isWalk ? 13.5 : 11.2) : (isWalk ? -6.5 : -8.8);
+      const p = projectToScreen(rx, wy, rz);
       if (!p || p.z > 1 || p.x < 10 || p.x > rect.width-10 || p.y < 10 || p.y > rect.height-10) {
         el.style.display = 'none';
       } else {
@@ -2471,43 +2877,135 @@
     }
   }
 
+  function fmtFtIn(feet) {
+    const totalIn = Math.round(feet * 12);
+    const ft = Math.floor(totalIn / 12);
+    const inc = totalIn % 12;
+    return `${ft}'-${inc}"`;
+  }
+  function findRoomAt(floor, x, z) {
+    const rm = ROOMS.find(r => r.level === floor && x >= r.x1 && x <= r.x2 && z >= r.z1 && z <= r.z2);
+    return rm ? rm.name : `${floor} floor`;
+  }
+
   const pinsLayer = document.getElementById('pins-layer');
   const pinEls = new Map();
+  const rlEls = new Map();
+  let draftTagEl = null;
+
   function syncPinMarkersDOM() {
-    pinsLayer.innerHTML = ''; pinEls.clear();
+    pinsLayer.innerHTML = ''; pinEls.clear(); rlEls.clear();
+    // 1. Comment Boxes (expanded card or compact badge)
     for (let idx = 0; idx < state.pins.length; idx++) {
       const pin = state.pins[idx];
       const el = document.createElement('div');
-      el.className = 'pin-marker';
-      el.textContent = `#${idx + 1}`;
-      el.title = pin.note || pin.targetLabel;
+      if (state.expandComments) {
+        el.className = 'comment-box-3d';
+        el.innerHTML = `<div class="cb-head"><span>C${idx + 1}</span><span class="cb-room">${pin.targetLabel}</span></div><div class="cb-body">${pin.note || 'Click to add comment...'}</div>`;
+      } else {
+        el.className = 'pin-marker';
+        el.textContent = `C${idx + 1}`;
+      }
+      el.title = `${pin.targetLabel}: ${pin.note || '(no comment yet)'}`;
       el.addEventListener('click', (e) => { e.stopPropagation(); selectPin(pin.id); });
       pinsLayer.appendChild(el);
       pinEls.set(pin.id, el);
     }
-    document.getElementById('pin-count-badge').textContent = state.pins.length ? `(${state.pins.length})` : '';
+    // 2. Redline Midpoint Callout Tags (R1 • 8'-6" + note)
+    for (let idx = 0; idx < state.redlines.length; idx++) {
+      const rl = state.redlines[idx];
+      const len = Math.hypot(rl.x2 - rl.x1, rl.z2 - rl.z1);
+      const el = document.createElement('div');
+      el.className = 'redline-tag';
+      el.textContent = `R${idx + 1} • ${fmtFtIn(len)}${rl.note ? ' — ' + rl.note : ''}`;
+      el.title = `R${idx + 1} (${fmtFtIn(len)}): ${rl.note || 'Click to add note'}`;
+      el.addEventListener('click', (e) => { e.stopPropagation(); selectRedline(rl.id); });
+      pinsLayer.appendChild(el);
+      rlEls.set(rl.id, el);
+    }
+    // 3. Live Draft Redline Tag
+    draftTagEl = document.createElement('div');
+    draftTagEl.className = 'redline-tag';
+    draftTagEl.style.display = 'none';
+    draftTagEl.style.pointerEvents = 'none';
+    pinsLayer.appendChild(draftTagEl);
+
+    const total = state.pins.length + state.redlines.length;
+    document.getElementById('pin-count-badge').textContent = total ? `(${total})` : '';
   }
 
   function updatePinMarkers() {
+    if (!state.showMarkups) { pinsLayer.style.display = 'none'; return; }
+    pinsLayer.style.display = 'block';
     const rect = canvas.getBoundingClientRect();
+    // Project Comment Boxes
     for (const pin of state.pins) {
       const el = pinEls.get(pin.id);
       if (!el) continue;
       if (state.level !== 'all' && pin.floor !== state.level) { el.style.display = 'none'; continue; }
-      const p = projectToScreen(pin.x, pin.y, pin.z);
+      const fy = pin.floor === 'main' ? Y_MAIN : pin.floor === 'second' ? Y_SEC : Y_BSMT;
+      const py = Math.max(fy + 0.2, pin.y) + 1.85;
+      const p = projectToScreen(pin.x, py, pin.z);
       if (!p || p.z > 1 || p.x < 0 || p.x > rect.width || p.y < 0 || p.y > rect.height) {
         el.style.display = 'none';
       } else {
-        el.style.display = 'flex'; el.style.left = `${p.x}px`; el.style.top = `${p.y}px`;
+        el.style.display = state.expandComments ? 'block' : 'flex';
+        el.style.left = `${p.x}px`; el.style.top = `${p.y}px`;
       }
+    }
+    // Project Redline Tags
+    for (const rl of state.redlines) {
+      const el = rlEls.get(rl.id);
+      if (!el) continue;
+      if (state.level !== 'all' && rl.floor !== state.level) { el.style.display = 'none'; continue; }
+      const fy = (rl.floor === 'main' ? Y_MAIN : rl.floor === 'second' ? Y_SEC : Y_BSMT) + (state.redlineRibbon ? 2.4 : 0.7);
+      const p = projectToScreen((rl.x1 + rl.x2)/2, fy, (rl.z1 + rl.z2)/2);
+      if (!p || p.z > 1 || p.x < 0 || p.x > rect.width || p.y < 0 || p.y > rect.height) {
+        el.style.display = 'none';
+      } else {
+        el.style.display = 'block'; el.style.left = `${p.x}px`; el.style.top = `${p.y}px`;
+      }
+    }
+    // Project Live Draft Redline Length
+    if (draftTagEl && state.redlineDraft) {
+      const d = state.redlineDraft;
+      const len = Math.hypot(d.x2 - d.x1, d.z2 - d.z1);
+      const fy = (d.floor === 'main' ? Y_MAIN : d.floor === 'second' ? Y_SEC : Y_BSMT) + 2.2;
+      const p = projectToScreen((d.x1 + d.x2)/2, fy, (d.z1 + d.z2)/2);
+      if (p && len > 0.15) {
+        draftTagEl.textContent = `Drawing: ${fmtFtIn(len)}`;
+        draftTagEl.style.display = 'block';
+        draftTagEl.style.left = `${p.x}px`; draftTagEl.style.top = `${p.y}px`;
+      } else {
+        draftTagEl.style.display = 'none';
+      }
+    } else if (draftTagEl) {
+      draftTagEl.style.display = 'none';
     }
   }
 
   // =========================================================================
-  // 7. POINTER INTERACTION (ORBIT, WALK, CLICK WALL TO PAINT, DRAG DECOR, PIN)
+  // 7. POINTER INTERACTION (ORBIT, WALK, REDLINE DRAW, COMMENT, WALL PAINT)
   // =========================================================================
   let dragMode = null, lastX = 0, lastY = 0, downX = 0, downY = 0;
   let dragFurnOffset = [0, 0], pinchDist = 0;
+
+  function activeDrawFloor() {
+    return state.level === 'all' ? 'main' : state.level;
+  }
+  function snapRedlinePoint(x, z, anchor) {
+    let sx = Math.round(x * 4) / 4;
+    let sz = Math.round(z * 4) / 4;
+    if (anchor) {
+      const dx = Math.abs(sx - anchor.x1), dz = Math.abs(sz - anchor.z1);
+      const len = Math.hypot(dx, dz);
+      // Auto-snap cleanly to horizontal/vertical walls within ~9 degrees (or forced with Shift)
+      if (len > 0.5 && (keysDown.has('shift') || dx / len < 0.16 || dz / len < 0.16)) {
+        if (dx < dz) sx = anchor.x1; else sz = anchor.z1;
+      }
+    }
+    return [sx, sz];
+  }
 
   canvas.addEventListener('contextmenu', (e) => e.preventDefault());
   canvas.addEventListener('pointerdown', (e) => {
@@ -2516,7 +3014,7 @@
     const mx = e.clientX - rect.left, my = e.clientY - rect.top;
     downX = lastX = mx; downY = lastY = my;
 
-    if (!state.pinMode && e.button === 0 && !e.shiftKey && state.camMode !== 'walk') {
+    if (!state.pinMode && !state.redlineMode && e.button === 0 && !e.shiftKey && state.camMode !== 'walk') {
       const hf = pickFurniture(mx, my);
       if (hf && hf.item.id === state.selectedFurnId) {
         dragMode = 'furn';
@@ -2530,9 +3028,25 @@
   });
 
   canvas.addEventListener('pointermove', (e) => {
-    if (!dragMode) return;
     const rect = canvas.getBoundingClientRect();
     const mx = e.clientX - rect.left, my = e.clientY - rect.top;
+
+    // Live preview while drawing a 3D redline (between start click and end click!)
+    if (state.redlineMode && state.redlineDraft && !dragMode) {
+      const fl = state.redlineDraft.floor;
+      const fy = fl === 'main' ? Y_MAIN : fl === 'second' ? Y_SEC : Y_BSMT;
+      const hit = rayPlane(mx, my, fy + 0.08);
+      if (hit) {
+        const [sx, sz] = snapRedlinePoint(hit[0], hit[2], state.redlineDraft);
+        if (sx !== state.redlineDraft.x2 || sz !== state.redlineDraft.z2) {
+          state.redlineDraft.x2 = sx; state.redlineDraft.z2 = sz;
+          rebuildGeometry();
+        }
+      }
+      return;
+    }
+
+    if (!dragMode) return;
     const dx = mx - lastX, dy = my - lastY;
     lastX = mx; lastY = my;
 
@@ -2569,9 +3083,54 @@
     const mx = e.clientX - rect.left, my = e.clientY - rect.top;
     const moved = Math.hypot(mx - downX, my - downY);
     dragMode = null;
+    if (moved < 5 && e.button === 2) {
+      state.showLabels = !state.showLabels;
+      document.getElementById('chk-labels').checked = state.showLabels;
+      showToast(`Room labels: ${state.showLabels ? 'Shown' : 'Hidden'}`);
+      return;
+    }
     if (moved >= 5 || e.button !== 0) return;
 
-    // 1. Pin Edit Mode -> Drop numbered 3D Layout Change Pin
+    // 1A. Redline Drawing Mode (Click 1 = start, Click 2 = end)
+    if (state.redlineMode) {
+      const fl = state.redlineDraft ? state.redlineDraft.floor : activeDrawFloor();
+      const fy = fl === 'main' ? Y_MAIN : fl === 'second' ? Y_SEC : Y_BSMT;
+      const hit = rayPlane(mx, my, fy + 0.08);
+      if (!hit) return;
+      if (!state.redlineDraft) {
+        const [sx, sz] = snapRedlinePoint(hit[0], hit[2], null);
+        state.redlineDraft = { floor: fl, x1: sx, z1: sz, x2: sx, z2: sz };
+        document.getElementById('redline-hud-msg').textContent = 'Move & click end point to finish red line (Esc cancels)';
+        rebuildGeometry();
+      } else {
+        const [ex, ez] = snapRedlinePoint(hit[0], hit[2], state.redlineDraft);
+        const len = Math.hypot(ex - state.redlineDraft.x1, ez - state.redlineDraft.z1);
+        if (len < 0.4) { showToast('Move further to draw a red line'); return; }
+        const rl = {
+          id: nextRedlineId++,
+          floor: fl,
+          x1: state.redlineDraft.x1, z1: state.redlineDraft.z1,
+          x2: ex, z2: ez,
+          roomFrom: findRoomAt(fl, state.redlineDraft.x1, state.redlineDraft.z1),
+          roomTo: findRoomAt(fl, ex, ez),
+          note: ''
+        };
+        state.redlines.push(rl);
+        state.redlineDraft = null;
+        state.showMarkups = true;
+        document.getElementById('chk-show-markups').checked = true;
+        document.getElementById('redline-hud-msg').textContent = 'Click start point on the floor to draw another red line (Esc to exit)';
+        rebuildGeometry();
+        syncPinMarkersDOM();
+        renderPinsList();
+        selectRedline(rl.id);
+        savePersisted();
+        showToast(`Drew Redline R${state.redlines.length} (${fmtFtIn(len)})`);
+      }
+      return;
+    }
+
+    // 1B. Comment Box Mode -> Drop floating 3D Comment Box
     if (state.pinMode) {
       const hw = pickWall(mx, my);
       const tgtLvl = state.level === 'all' ? (hw ? hw.wall.floor : 'main') : state.level;
@@ -2579,22 +3138,26 @@
       const fp = rayPlane(mx, my, fy + 0.5);
       const pt = hw ? hw.pt : fp;
       if (pt) {
-        const rm = ROOMS.find(r => r.level === tgtLvl && pt[0] >= r.x1 && pt[0] <= r.x2 && pt[2] >= r.z1 && pt[2] <= r.z2);
+        const rmName = findRoomAt(tgtLvl, pt[0], pt[2]);
         const pin = {
           id: nextPinId++,
           floor: tgtLvl,
           x: Math.round(pt[0]*10)/10, y: Math.round(pt[1]*10)/10, z: Math.round(pt[2]*10)/10,
+          room: rmName,
           wallId: hw ? hw.wall.id : null,
-          targetLabel: hw ? `${hw.wall.label} (${hw.wall.id})` : (rm ? rm.name : `${tgtLvl} floor`),
+          targetLabel: hw ? `${rmName} — ${hw.wall.label}` : rmName,
           note: ''
         };
         state.pins.push(pin);
+        state.showMarkups = true;
+        document.getElementById('chk-show-markups').checked = true;
         setPinMode(false);
+        rebuildGeometry();
         syncPinMarkersDOM();
         renderPinsList();
         selectPin(pin.id);
         savePersisted();
-        showToast(`Dropped Pin #${state.pins.length} on ${pin.targetLabel}`);
+        showToast(`Added Comment C${state.pins.length} in ${rmName}`);
       }
       return;
     }
@@ -2647,12 +3210,12 @@
   }, { passive: true });
 
   // =========================================================================
-  // 8. UI CONTROLLERS (PAINT, OPTIONS, DECOR, LAYOUT PINS, FULLSCREEN, EXPORT)
+  // 8. UI CONTROLLERS (PAINT, OPTIONS, DECOR, REDLINE/COMMENT MARKUP, EXPORT)
   // =========================================================================
   function showToast(msg) {
     const el = document.getElementById('toast');
     el.textContent = msg; el.classList.add('show');
-    clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove('show'), 2600);
+    clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove('show'), 2800);
   }
 
   function inspectRoom(rm) {
@@ -2665,7 +3228,6 @@
   function setTab(tab) {
     document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
     document.querySelectorAll('.panel').forEach(p => p.classList.toggle('active', p.id === `panel-${tab}`));
-    // Ensure sidebar is open when picking wall/decor/pin
     document.getElementById('sidebar').classList.remove('collapsed');
   }
   document.querySelectorAll('.tab-btn').forEach(b => b.addEventListener('click', () => setTab(b.dataset.tab)));
@@ -2694,7 +3256,7 @@
     if (mode === 'walk') {
       state.wallMode = 'full'; setLevel('all', true);
       cam.wx = 21.8; cam.wy = 5.4; cam.wz = 74.2; cam.wYaw = Math.PI; cam.wPitch = -0.02;
-      showToast('Walkthrough Mode: WASD to move, drag to look, click any wall to paint!');
+      showToast('Walkthrough: ↑↓ Move • ←→ Turn • Shift+←→ Strafe • Shift+↑↓ Look');
     } else if (mode === 'plan') {
       state.showRoof = false; if (state.level === 'all') state.level = 'main';
       cam.gTx = 21.0; cam.gTz = 44.0; cam.gDist = 86;
@@ -2702,12 +3264,27 @@
     syncControls(); rebuildGeometry();
   }
 
+  function setRedlineMode(on) {
+    if (on) setPinMode(false);
+    state.redlineMode = on;
+    state.redlineDraft = null;
+    document.getElementById('redline-hud').classList.toggle('show', on);
+    document.getElementById('btn-redline-mode').classList.toggle('redline-active', on);
+    document.getElementById('redline-hud-msg').textContent = 'Click start point on the floor to draw a red line (auto-snaps straight; Esc to exit)';
+    canvas.style.cursor = (on || state.pinMode) ? 'crosshair' : 'default';
+    if (on && state.level === 'all') { setLevel('main', true); showToast('Switched to Main Floor for Redline drawing'); }
+    rebuildGeometry();
+  }
   function setPinMode(on) {
+    if (on) { state.redlineMode = false; state.redlineDraft = null; document.getElementById('redline-hud').classList.remove('show'); document.getElementById('btn-redline-mode').classList.remove('redline-active'); }
     state.pinMode = on;
     document.getElementById('pin-hud').classList.toggle('show', on);
     document.getElementById('btn-pin-mode').classList.toggle('pin-active', on);
-    canvas.style.cursor = on ? 'crosshair' : 'default';
+    canvas.style.cursor = (on || state.redlineMode) ? 'crosshair' : 'default';
   }
+  document.getElementById('btn-redline-mode').addEventListener('click', () => setRedlineMode(!state.redlineMode));
+  document.getElementById('btn-redline-mode-2').addEventListener('click', () => setRedlineMode(true));
+  document.getElementById('btn-redline-cancel').addEventListener('click', () => setRedlineMode(false));
   document.getElementById('btn-pin-mode').addEventListener('click', () => setPinMode(!state.pinMode));
   document.getElementById('btn-pin-mode-2').addEventListener('click', () => setPinMode(true));
   document.getElementById('btn-pin-cancel').addEventListener('click', () => setPinMode(false));
@@ -2741,6 +3318,7 @@
     document.querySelectorAll('.wall-btn').forEach(b => b.classList.toggle('active', b.dataset.wall === state.wallMode));
     document.getElementById('chk-roof').checked = state.showRoof;
     document.getElementById('chk-labels').checked = state.showLabels;
+    document.getElementById('chk-floor-dims').checked = state.showFloorDims;
     document.getElementById('chk-shadows').checked = state.showShadows;
     document.getElementById('chk-furn').checked = state.showFurniture;
   }
@@ -2761,6 +3339,7 @@
     syncControls(); rebuildGeometry();
   });
   document.getElementById('chk-labels').addEventListener('change', (e) => { state.showLabels = e.target.checked; });
+  document.getElementById('chk-floor-dims').addEventListener('change', (e) => { state.showFloorDims = e.target.checked; });
   document.getElementById('chk-shadows').addEventListener('change', (e) => { state.showShadows = e.target.checked; shadowDirty = true; });
   document.getElementById('chk-furn').addEventListener('change', (e) => { state.showFurniture = e.target.checked; rebuildGeometry(); });
   document.getElementById('btn-zoom-in').addEventListener('click', () => { cam.gDist = Math.max(11, cam.gDist * 0.8); });
@@ -3009,68 +3588,192 @@
     updateSelectedFurnUI(); rebuildGeometry(); savePersisted(); showToast('Cleared furniture & decor');
   });
 
-  // ---- 3D LAYOUT CHANGE PINS (EDIT REQUEST LOOP) ----
+  // ---- 3D REDLINES & COMMENT BOXES (MARKUP REVIEW LOOP) ----
+  function selectRedline(id) {
+    state.selectedRedlineId = id;
+    state.selectedPinId = null;
+    document.getElementById('pin-editor-box').style.display = 'none';
+    const idx = state.redlines.findIndex(r => r.id === id);
+    const box = document.getElementById('redline-editor-box');
+    if (idx < 0) { box.style.display = 'none'; rebuildGeometry(); return; }
+    const rl = state.redlines[idx];
+    const len = Math.hypot(rl.x2 - rl.x1, rl.z2 - rl.z1);
+    const rmTxt = rl.roomFrom === rl.roomTo ? rl.roomFrom : `${rl.roomFrom} → ${rl.roomTo}`;
+    setTab('pins');
+    box.style.display = 'flex';
+    document.getElementById('rl-ed-title').textContent = `Redline R${idx + 1} (${fmtFtIn(len)})`;
+    document.getElementById('rl-ed-loc').textContent = `${rl.floor.toUpperCase()} • ${rmTxt} • (${rl.x1}',${rl.z1}') → (${rl.x2}',${rl.z2}')`;
+    document.getElementById('rl-ed-note').value = rl.note || '';
+    document.getElementById('rl-ed-note').focus();
+    rebuildGeometry();
+  }
+
   function selectPin(id) {
     state.selectedPinId = id;
+    state.selectedRedlineId = null;
+    document.getElementById('redline-editor-box').style.display = 'none';
     const idx = state.pins.findIndex(p => p.id === id);
     const box = document.getElementById('pin-editor-box');
     if (idx < 0) { box.style.display = 'none'; return; }
     const pin = state.pins[idx];
     setTab('pins');
     box.style.display = 'flex';
-    document.getElementById('pin-ed-title').textContent = `Layout Pin #${idx + 1}`;
+    document.getElementById('pin-ed-title').textContent = `Comment C${idx + 1}`;
     document.getElementById('pin-ed-loc').textContent = `${pin.floor.toUpperCase()} • ${pin.targetLabel} • (${pin.x}', ${pin.z}')`;
     document.getElementById('pin-ed-note').value = pin.note || '';
     document.getElementById('pin-ed-note').focus();
   }
+
   function renderPinsList() {
-    const list = document.getElementById('pins-list'); list.innerHTML = '';
-    if (!state.pins.length) {
-      list.innerHTML = '<div class="muted" style="text-align:center;padding:12px">No layout pins yet. Click "+ Drop 3D Pin" to mark any wall or room change.</div>';
-      return;
-    }
-    state.pins.forEach((p, i) => {
-      const d = document.createElement('div'); d.className = 'pin-item';
-      d.innerHTML = `
-        <div style="display:flex;align-items:center;gap:7px;cursor:pointer">
-          <span class="pin-badge">${i+1}</span>
-          <div style="min-width:0;flex:1">
-            <div class="chk-title">${p.targetLabel}</div>
-            <div class="mono muted">${p.floor} • X:${p.x}' Z:${p.z}'</div>
+    const rlList = document.getElementById('redlines-list');
+    const cmList = document.getElementById('pins-list');
+    document.getElementById('rl-count-lbl').textContent = String(state.redlines.length);
+    document.getElementById('cm-count-lbl').textContent = String(state.pins.length);
+    rlList.innerHTML = '';
+    cmList.innerHTML = '';
+
+    if (!state.redlines.length) {
+      rlList.innerHTML = '<div class="muted" style="text-align:center;padding:8px">No redlines yet. Click "+ Draw Redline" to sketch a wall, door, or layout shift.</div>';
+    } else {
+      state.redlines.forEach((rl, i) => {
+        const len = Math.hypot(rl.x2 - rl.x1, rl.z2 - rl.z1);
+        const rmTxt = rl.roomFrom === rl.roomTo ? rl.roomFrom : `${rl.roomFrom} → ${rl.roomTo}`;
+        const d = document.createElement('div'); d.className = 'pin-item';
+        d.innerHTML = `
+          <div style="display:flex;align-items:center;gap:7px;cursor:pointer">
+            <span class="pin-badge red">R${i + 1}</span>
+            <div style="min-width:0;flex:1">
+              <div class="chk-title">${rmTxt} • ${fmtFtIn(len)}</div>
+              <div class="mono muted">${rl.floor} • (${rl.x1}',${rl.z1}')→(${rl.x2}',${rl.z2}')</div>
+            </div>
           </div>
-        </div>
-        <div class="muted" style="padding-left:27px">${p.note || '(click to add note)'}</div>`;
-      d.addEventListener('click', () => {
-        setLevel(p.floor, true);
-        jumpCamera(p.x, p.y, p.z, 0.55, 0.6, 30);
-        selectPin(p.id);
+          <div class="muted" style="padding-left:31px">${rl.note || '(click to add note)'}</div>`;
+        d.addEventListener('click', () => {
+          const fy = rl.floor === 'main' ? Y_MAIN : rl.floor === 'second' ? Y_SEC : Y_BSMT;
+          setLevel(rl.floor, true);
+          jumpCamera((rl.x1 + rl.x2) / 2, fy + 2, (rl.z1 + rl.z2) / 2, 0.55, 0.72, 34);
+          selectRedline(rl.id);
+        });
+        rlList.appendChild(d);
       });
-      list.appendChild(d);
-    });
+    }
+
+    if (!state.pins.length) {
+      cmList.innerHTML = '<div class="muted" style="text-align:center;padding:8px">No comment boxes yet. Click "+ Comment Box" to drop a note on any room, wall, or tile.</div>';
+    } else {
+      state.pins.forEach((p, i) => {
+        const d = document.createElement('div'); d.className = 'pin-item';
+        d.innerHTML = `
+          <div style="display:flex;align-items:center;gap:7px;cursor:pointer">
+            <span class="pin-badge">C${i + 1}</span>
+            <div style="min-width:0;flex:1">
+              <div class="chk-title">${p.targetLabel}</div>
+              <div class="mono muted">${p.floor} • X:${p.x}' Z:${p.z}'</div>
+            </div>
+          </div>
+          <div class="muted" style="padding-left:31px">${p.note || '(click to add comment)'}</div>`;
+        d.addEventListener('click', () => {
+          setLevel(p.floor, true);
+          jumpCamera(p.x, p.y, p.z, 0.55, 0.6, 30);
+          selectPin(p.id);
+        });
+        cmList.appendChild(d);
+      });
+    }
   }
+
+  document.getElementById('btn-rl-save').addEventListener('click', () => {
+    const rl = state.redlines.find(x => x.id === state.selectedRedlineId); if (!rl) return;
+    rl.note = document.getElementById('rl-ed-note').value.trim();
+    syncPinMarkersDOM(); renderPinsList(); savePersisted();
+    showToast('Saved redline note');
+  });
+  document.getElementById('btn-rl-del').addEventListener('click', () => {
+    state.redlines = state.redlines.filter(x => x.id !== state.selectedRedlineId);
+    state.selectedRedlineId = null; document.getElementById('redline-editor-box').style.display = 'none';
+    rebuildGeometry(); syncPinMarkersDOM(); renderPinsList(); savePersisted();
+    showToast('Deleted redline');
+  });
   document.getElementById('btn-pin-save').addEventListener('click', () => {
     const p = state.pins.find(x => x.id === state.selectedPinId); if (!p) return;
     p.note = document.getElementById('pin-ed-note').value.trim();
     syncPinMarkersDOM(); renderPinsList(); savePersisted();
-    showToast('Saved layout pin note');
+    showToast('Saved comment');
   });
   document.getElementById('btn-pin-del').addEventListener('click', () => {
     state.pins = state.pins.filter(x => x.id !== state.selectedPinId);
     state.selectedPinId = null; document.getElementById('pin-editor-box').style.display = 'none';
-    syncPinMarkersDOM(); renderPinsList(); savePersisted();
+    rebuildGeometry(); syncPinMarkersDOM(); renderPinsList(); savePersisted();
+    showToast('Deleted comment');
   });
-  document.getElementById('btn-copy-pins').addEventListener('click', () => {
-    if (!state.pins.length) { showToast('Drop at least one 3D pin first'); return; }
-    const lines = ['Kimber Elevation C — Layout Change Requests:'];
-    state.pins.forEach((p, i) => {
-      lines.push(`${i+1}. [${p.floor.toUpperCase()} | ${p.targetLabel} | X:${p.x}' Z:${p.z}'] ${p.note || '(update needed)'}`);
-    });
-    const text = lines.join('\n');
+
+  document.getElementById('chk-show-markups').addEventListener('change', (e) => {
+    state.showMarkups = e.target.checked; rebuildGeometry();
+  });
+  document.getElementById('chk-redline-ribbon').addEventListener('change', (e) => {
+    state.redlineRibbon = e.target.checked; rebuildGeometry();
+  });
+  document.getElementById('chk-expand-comments').addEventListener('change', (e) => {
+    state.expandComments = e.target.checked; syncPinMarkersDOM();
+  });
+  document.getElementById('btn-clear-markups').addEventListener('click', () => {
+    if (!state.redlines.length && !state.pins.length) { showToast('No markups to clear'); return; }
+    state.redlines = []; state.pins = [];
+    state.selectedRedlineId = null; state.selectedPinId = null;
+    document.getElementById('redline-editor-box').style.display = 'none';
+    document.getElementById('pin-editor-box').style.display = 'none';
+    rebuildGeometry(); syncPinMarkersDOM(); renderPinsList(); savePersisted();
+    showToast('Cleared all redlines & comments');
+  });
+
+  function copyTextRobust(text, successMsg, fallbackPrompt) {
     if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(text).then(() => showToast('Copied change list! Paste in Antigravity chat'));
+      navigator.clipboard.writeText(text).then(() => showToast(successMsg)).catch(() => prompt(fallbackPrompt, text));
     } else {
-      prompt('Copy your Kimber C layout change list:', text);
+      prompt(fallbackPrompt, text);
     }
+  }
+
+  document.getElementById('btn-copy-pins').addEventListener('click', () => {
+    if (!state.pins.length && !state.redlines.length) {
+      showToast('Draw a redline or add a comment first'); return;
+    }
+    const lines = ['### Kimber Elevation C — Redlines & Comments for Review'];
+    if (state.redlines.length) {
+      lines.push('\n**Redlines (Proposed Walls / Openings / Shifts):**');
+      state.redlines.forEach((rl, i) => {
+        const len = Math.hypot(rl.x2 - rl.x1, rl.z2 - rl.z1);
+        const rmTxt = rl.roomFrom === rl.roomTo ? rl.roomFrom : `${rl.roomFrom} -> ${rl.roomTo}`;
+        lines.push(`- **R${i + 1}** [${rl.floor.toUpperCase()} | ${rmTxt} | Length: ${fmtFtIn(len)} | From (${rl.x1}', ${rl.z1}') to (${rl.x2}', ${rl.z2}')]: ${rl.note || '(see red line location)'}`);
+      });
+    }
+    if (state.pins.length) {
+      lines.push('\n**Comment Boxes:**');
+      state.pins.forEach((p, i) => {
+        const wallPart = p.wallId ? ` | Wall: ${p.wallId}` : '';
+        lines.push(`- **C${i + 1}** [${p.floor.toUpperCase()} | ${p.targetLabel}${wallPart} | Coords: X=${p.x}', Z=${p.z}']: ${p.note || '(comment needed)'}`);
+      });
+    }
+    copyTextRobust(lines.join('\n'), 'Copied Redlines & Comments! Paste in Antigravity chat', 'Copy your Kimber C markup summary:');
+  });
+
+  document.getElementById('btn-copy-share-link').addEventListener('click', () => {
+    const payload = {
+      options: state.options,
+      finishes: state.finishes,
+      wallOverrides: state.wallOverrides,
+      pins: state.pins,
+      redlines: state.redlines
+    };
+    const jsonStr = JSON.stringify(payload);
+    const bytes = new TextEncoder().encode(jsonStr);
+    let bin = '';
+    for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+    const b64 = btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    const isHttp = location.protocol === 'http:' || location.protocol === 'https:';
+    const base = isHttp ? `${location.origin}${location.pathname}` : 'https://jaymart1983.github.io/kimber-c-3d-studio/';
+    const shareUrl = `${base}#share=${b64}`;
+    copyTextRobust(shareUrl, 'Copied Share Link with all markups & finishes!', 'Copy your Kimber C Share Link:');
   });
 
   // ---- EXPORTS (.OBJ, PNG, JSON) ----
@@ -3103,7 +3806,14 @@
   });
 
   document.getElementById('btn-save-json').addEventListener('click', () => {
-    const data = JSON.stringify({ options: state.options, finishes: state.finishes, wallOverrides: state.wallOverrides, furniture: state.furniture, pins: state.pins }, null, 2);
+    const data = JSON.stringify({
+      options: state.options,
+      finishes: state.finishes,
+      wallOverrides: state.wallOverrides,
+      furniture: state.furniture,
+      pins: state.pins,
+      redlines: state.redlines
+    }, null, 2);
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([data], { type: 'application/json' }));
     a.download = 'kimber-c-design.json'; a.click();
@@ -3116,13 +3826,9 @@
     r.onload = () => {
       try {
         const d = JSON.parse(r.result);
-        if (d.options) Object.assign(state.options, d.options);
-        if (d.finishes) Object.assign(state.finishes, d.finishes);
-        if (d.wallOverrides) state.wallOverrides = d.wallOverrides;
-        if (Array.isArray(d.furniture)) { state.furniture = d.furniture; nextFurnId = state.furniture.reduce((m,f)=>Math.max(m,f.id||0),0)+1; }
-        if (Array.isArray(d.pins)) { state.pins = d.pins; nextPinId = state.pins.reduce((m,p)=>Math.max(m,p.id||0),0)+1; }
+        applyDesignPayload(d);
         renderFinishesUI(); syncPinMarkersDOM(); renderPinsList(); rebuildGeometry(); savePersisted();
-        showToast('Imported Kimber C design!');
+        showToast('Imported Kimber C design & markups!');
       } catch { showToast('Invalid JSON file'); }
     };
     r.readAsText(file);
