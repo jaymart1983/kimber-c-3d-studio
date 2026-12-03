@@ -422,18 +422,39 @@
               <span id="sel-furn-title">Selected Item</span>
               <button id="btn-deselect-furn" class="btn seg" style="padding:2px 6px">Done</button>
             </div>
-            <div id="sel-furn-pos" class="mono muted">X: 0' Z: 0' • 0°</div>
-            <div class="grid4">
-              <button id="btn-rot-l" class="btn">-45°</button>
-              <button id="btn-rot-r" class="btn">+45°</button>
-              <button id="btn-dup-furn" class="btn">Copy</button>
-              <button id="btn-del-furn" class="btn danger">Del</button>
+            <div id="sel-furn-pos" class="mono muted">X: 0' Z: 0' • 0° • 100%</div>
+            <div>
+              <div class="sec-head" style="margin-bottom:3px"><span class="muted">Rotate</span><span id="furn-rot-val" class="mono muted">0°</span></div>
+              <input id="slider-furn-rot" type="range" min="0" max="355" step="5" value="0" />
+              <div class="grid4" style="margin-top:4px">
+                <button id="btn-rot-l90" class="btn">-90°</button>
+                <button id="btn-rot-l" class="btn">-15°</button>
+                <button id="btn-rot-r" class="btn">+15°</button>
+                <button id="btn-rot-r90" class="btn">+90°</button>
+              </div>
+            </div>
+            <div>
+              <div class="sec-head" style="margin-bottom:3px"><span class="muted">Size / Fit</span><span id="furn-scale-val" class="mono muted">100%</span></div>
+              <input id="slider-furn-scale" type="range" min="0.6" max="1.5" step="0.05" value="1" />
+            </div>
+            <div>
+              <div class="muted" style="margin-bottom:4px">Nudge Position (6&quot; steps)</div>
+              <div class="grid4">
+                <button id="btn-nudge-w" class="btn" title="Move West (-X)">← W</button>
+                <button id="btn-nudge-n" class="btn" title="Move North (-Z)">↑ N</button>
+                <button id="btn-nudge-s" class="btn" title="Move South (+Z)">↓ S</button>
+                <button id="btn-nudge-e" class="btn" title="Move East (+X)">→ E</button>
+              </div>
+            </div>
+            <div class="grid2">
+              <button id="btn-dup-furn" class="btn">Duplicate</button>
+              <button id="btn-del-furn" class="btn danger">Delete Item</button>
             </div>
             <div>
               <div class="muted" style="margin-bottom:4px">Finish / Upholstery Color</div>
               <div id="sel-furn-colors" class="swatch-row"></div>
             </div>
-            <div class="muted">Drag item in 3D to move • <b>R</b> rotate • <b>Del</b> remove.</div>
+            <div class="muted">Drag item directly in 3D (Orbit, Plan, or Walk) • <b>R</b> rotate • <b>Del</b> remove.</div>
           </div>
           <div>
             <div class="sec-head"><span>Decorations &amp; Botanicals</span></div>

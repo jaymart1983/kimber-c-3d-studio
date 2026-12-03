@@ -745,15 +745,24 @@ import { Y_BSMT, Y_MAIN, Y_SEC, ROOMS, fmtFtIn, findRoomAt, buildKimberScene } f
         rebuildGeometry();
       } else if (state.redlineMode) setRedlineMode(false);
       else if (state.pinMode) setPinMode(false);
+      else if (state.selectedFurnId) selectFurniture(null);
     }
     if ((e.key === 'Delete' || e.key === 'Backspace') && state.selectedFurnId) deleteSelectedFurniture();
-    if (k === 'r' && state.selectedFurnId) rotateSelectedFurniture(45);
+    if (k === 'r' && state.selectedFurnId) rotateSelectedFurniture(e.shiftKey ? -15 : 15);
+    if (state.camMode !== 'walk' && state.selectedFurnId && ['arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(k)) {
+      e.preventDefault();
+      const step = e.shiftKey ? 0.25 : 0.5;
+      if (k === 'arrowleft') nudgeSelectedFurniture(-step, 0);
+      else if (k === 'arrowright') nudgeSelectedFurniture(step, 0);
+      else if (k === 'arrowup') nudgeSelectedFurniture(0, -step);
+      else if (k === 'arrowdown') nudgeSelectedFurniture(0, step);
+    }
   });
   window.addEventListener('keyup', (e) => keysDown.delete(e.key.toLowerCase()));
   window.addEventListener('blur', () => keysDown.clear());
 
   let dragMode = null, lastX = 0, lastY = 0, downX = 0, downY = 0;
-  let dragFurnOffset = [0, 0], pinchDist = 0;
+  let dragFurnOffset = [0, 0], dragFurnPlaneY = Y_MAIN + 0.5, dragFurnJustSelected = false, pinchDist = 0;
 
   function activeDrawFloor() {
     if (state.camMode === 'walk') return currentWalkFloor();
@@ -777,13 +786,35 @@ import { Y_BSMT, Y_MAIN, Y_SEC, ROOMS, fmtFtIn, findRoomAt, buildKimberScene } f
     const rect = canvas.getBoundingClientRect();
     const mx = e.clientX - rect.left, my = e.clientY - rect.top;
     downX = lastX = mx; downY = lastY = my;
+    dragFurnJustSelected = false;
 
-    if (!state.pinMode && !state.redlineMode && e.button === 0 && !e.shiftKey && state.camMode !== 'walk') {
+    if (!state.pinMode && !state.redlineMode && e.button === 0 && !e.shiftKey) {
       const hf = pickFurniture(mx, my);
-      if (hf && hf.item.id === state.selectedFurnId) {
-        dragMode = 'furn';
-        dragFurnOffset = [hf.item.x - hf.pt[0], hf.item.z - hf.pt[2]];
-        return;
+      if (hf) {
+        const hd = pickDoor(mx, my);
+        const hw = pickWall(mx, my);
+        const furnInFront = (!hd || hf.dist < hd.dist) && (!hw || hf.dist < hw.dist + 0.5);
+        // In Orbit/Plan: grabbing any furniture immediately selects & drags it.
+        // In Walkthrough: dragging an already-selected piece moves it while dragging elsewhere looks around.
+        const canStartDrag = furnInFront && (state.camMode !== 'walk' || hf.item.id === state.selectedFurnId);
+        if (canStartDrag) {
+          if (state.selectedFurnId !== hf.item.id) {
+            state.selectedFurnId = hf.item.id;
+            state.selectedWallId = null;
+            dragFurnJustSelected = true;
+            updateSelectedFurnUI();
+            setTab('decor');
+          }
+          const fy = hf.item.floor === 'main' ? Y_MAIN : hf.item.floor === 'second' ? Y_SEC : Y_BSMT;
+          dragFurnPlaneY = fy + 0.5;
+          const startHit = rayPlane(mx, my, dragFurnPlaneY);
+          dragFurnOffset = startHit
+            ? [hf.item.x - startHit[0], hf.item.z - startHit[2]]
+            : [hf.item.x - hf.pt[0], hf.item.z - hf.pt[2]];
+          dragMode = 'furn';
+          canvas.style.cursor = 'grabbing';
+          return;
+        }
       }
     }
     if (state.camMode === 'walk') dragMode = 'walklook';
@@ -830,12 +861,15 @@ import { Y_BSMT, Y_MAIN, Y_SEC, ROOMS, fmtFtIn, findRoomAt, buildKimberScene } f
     } else if (dragMode === 'furn' && state.selectedFurnId) {
       const f = state.furniture.find(i => i.id === state.selectedFurnId);
       if (f) {
-        const fy = f.floor === 'main' ? Y_MAIN : f.floor === 'second' ? Y_SEC : Y_BSMT;
-        const hit = rayPlane(mx, my, fy + 1.0);
+        const hit = rayPlane(mx, my, dragFurnPlaneY);
         if (hit) {
-          f.x = Math.round((hit[0] + dragFurnOffset[0]) * 4) / 4;
-          f.z = Math.round((hit[2] + dragFurnOffset[1]) * 4) / 4;
-          rebuildGeometry(); updateSelectedFurnUI(); savePersisted();
+          const rawX = Math.max(-6, Math.min(48, hit[0] + dragFurnOffset[0]));
+          const rawZ = Math.max(-4, Math.min(86, hit[2] + dragFurnOffset[1]));
+          const snap = e.shiftKey ? 20 : 4; // 0.25 ft (3") snap, or hold Shift for ultra-fine 0.05 ft
+          f.x = Math.round(rawX * snap) / snap;
+          f.z = Math.round(rawZ * snap) / snap;
+          updateFurnTransformLive(f);
+          updateSelectedFurnUI();
         }
       }
     }
@@ -845,7 +879,18 @@ import { Y_BSMT, Y_MAIN, Y_SEC, ROOMS, fmtFtIn, findRoomAt, buildKimberScene } f
     const rect = canvas.getBoundingClientRect();
     const mx = e.clientX - rect.left, my = e.clientY - rect.top;
     const moved = Math.hypot(mx - downX, my - downY);
+    const prevDragMode = dragMode;
     dragMode = null;
+    canvas.style.cursor = '';
+
+    if (prevDragMode === 'furn') {
+      savePersisted();
+      if (dragFurnJustSelected || moved >= 5) {
+        rebuildGeometry();
+        return;
+      }
+      return;
+    }
 
     // Quick Right-Click toggles Room Labels!
     if (moved < 5 && e.button === 2) {
@@ -916,15 +961,16 @@ import { Y_BSMT, Y_MAIN, Y_SEC, ROOMS, fmtFtIn, findRoomAt, buildKimberScene } f
     // 2. Click ANY Door -> Smoothly Open / Close! (Highest priority when closer than wall/furniture!)
     const hd = pickDoor(mx, my);
     const hw = pickWall(mx, my);
-    const hf = state.camMode !== 'walk' ? pickFurniture(mx, my) : null;
+    const hf = pickFurniture(mx, my);
     if (hd && (!hw || hd.dist <= hw.dist + 0.6) && (!hf || hd.dist <= hf.dist + 0.6)) {
       toggleDoor(hd.doorId);
       return;
     }
 
-    // 3. Click Furniture (when in Orbit / Plan)
-    if (hf && (!hw || hf.dist < hw.dist + 1.0)) {
+    // 3. Click Furniture (works in Orbit, 2D Plan, AND Walkthrough!)
+    if (hf && (!hw || hf.dist < hw.dist + 0.8)) {
       selectFurniture(hf.item.id);
+      if (state.camMode === 'walk') showToast('Furniture selected — drag to move, R to rotate, or use Decor panel');
       return;
     }
 
@@ -1466,19 +1512,31 @@ import { Y_BSMT, Y_MAIN, Y_SEC, ROOMS, fmtFtIn, findRoomAt, buildKimberScene } f
       btn.className = 'btn cat-btn';
       btn.innerHTML = `<span>${cat.label}</span><span class="sub">${cat.w}' × ${cat.d}'</span>`;
       btn.addEventListener('click', () => {
-        const fl = state.activeFurnFloor;
-        const cx = Math.max(4, Math.min(38, Math.round(state.camMode === 'walk' ? cam.wx : cam.tx)));
-        const cz = Math.max(12, Math.min(77, Math.round(state.camMode === 'walk' ? cam.wz : cam.tz)));
-        const item = { id: nextFurnId++, floor: fl, type: cat.type, x: cx, z: cz, rot: 0, color: cat.defaultColor };
+        const fl = state.camMode === 'walk' ? currentWalkFloor() : state.activeFurnFloor;
+        const rawX = state.camMode === 'walk' ? (cam.wx + Math.sin(cam.wYaw) * 5.0) : cam.tx;
+        const rawZ = state.camMode === 'walk' ? (cam.wz + Math.cos(cam.wYaw) * 5.0) : cam.tz;
+        const cx = Math.max(2, Math.min(42, Math.round(rawX * 2) / 2));
+        const cz = Math.max(6, Math.min(82, Math.round(rawZ * 2) / 2));
+        const item = { id: nextFurnId++, floor: fl, type: cat.type, x: cx, z: cz, rot: 0, scale: 1, color: cat.defaultColor };
         state.furniture.push(item); state.showFurniture = true;
         selectFurniture(item.id); syncControls(); rebuildGeometry(); savePersisted();
-        showToast(`Placed ${cat.label} — drag in 3D to position`);
+        showToast(`Placed ${cat.label} — drag in 3D to position, R to rotate`);
       });
       cont.appendChild(btn);
     }
   }
   populateCatalog('decor', 'decor-catalog');
   populateCatalog('furn', 'furn-catalog');
+
+  function updateFurnTransformLive(f) {
+    const grp = furnMeshes.find(m => m.userData.furnId === f.id);
+    if (!grp) return false;
+    grp.position.x = f.x;
+    grp.position.z = f.z;
+    grp.rotation.y = -(f.rot || 0) * Math.PI / 180;
+    grp.scale.setScalar(f.scale || 1);
+    return true;
+  }
 
   function selectFurniture(id) {
     state.selectedFurnId = id; if (id) state.selectedWallId = null;
@@ -1490,28 +1548,74 @@ import { Y_BSMT, Y_MAIN, Y_SEC, ROOMS, fmtFtIn, findRoomAt, buildKimberScene } f
     if (!f) { box.style.display = 'none'; return; }
     box.style.display = 'flex';
     const cat = CATALOG.find(c => c.type === f.type) || CATALOG[0];
+    const deg = ((Math.round(f.rot || 0) % 360) + 360) % 360;
+    const sc = f.scale || 1;
+    const pct = Math.round(sc * 100);
     document.getElementById('sel-furn-title').textContent = `${cat.label} (${f.floor})`;
-    document.getElementById('sel-furn-pos').textContent = `X: ${f.x.toFixed(1)}'  Z: ${f.z.toFixed(1)}'  •  ${((f.rot % 360) + 360) % 360}°`;
-    const sw = document.getElementById('sel-furn-colors'); sw.innerHTML = '';
-    for (const hex of ITEM_SWATCHES) {
-      const b = document.createElement('button');
-      b.className = `swatch ${f.color === hex ? 'active' : ''}`;
-      b.style.width = '22px'; b.style.height = '22px'; b.style.backgroundColor = hex;
-      b.addEventListener('click', () => { f.color = hex; rebuildGeometry(); updateSelectedFurnUI(); savePersisted(); });
-      sw.appendChild(b);
+    document.getElementById('sel-furn-pos').textContent = `X: ${f.x.toFixed(1)}'  Z: ${f.z.toFixed(1)}'  •  ${deg}°  •  ${pct}%`;
+    const rotSlider = document.getElementById('slider-furn-rot');
+    if (rotSlider) rotSlider.value = String(deg);
+    const rotVal = document.getElementById('furn-rot-val');
+    if (rotVal) rotVal.textContent = `${deg}°`;
+    const scaleSlider = document.getElementById('slider-furn-scale');
+    if (scaleSlider) scaleSlider.value = String(sc);
+    const scaleVal = document.getElementById('furn-scale-val');
+    if (scaleVal) scaleVal.textContent = `${pct}%`;
+
+    const sw = document.getElementById('sel-furn-colors');
+    if (sw.dataset.furnId !== String(f.id) || sw.dataset.furnColor !== f.color) {
+      sw.dataset.furnId = String(f.id);
+      sw.dataset.furnColor = f.color;
+      sw.innerHTML = '';
+      for (const hex of ITEM_SWATCHES) {
+        const b = document.createElement('button');
+        b.className = `swatch ${f.color === hex ? 'active' : ''}`;
+        b.style.width = '22px'; b.style.height = '22px'; b.style.backgroundColor = hex;
+        b.addEventListener('click', () => { f.color = hex; rebuildGeometry(); updateSelectedFurnUI(); savePersisted(); });
+        sw.appendChild(b);
+      }
     }
   }
   function rotateSelectedFurniture(deg) {
     const f = state.furniture.find(i => i.id === state.selectedFurnId); if (!f) return;
-    f.rot = (f.rot + deg) % 360; rebuildGeometry(); updateSelectedFurnUI(); savePersisted();
+    f.rot = (((f.rot || 0) + deg) % 360 + 360) % 360;
+    if (!updateFurnTransformLive(f)) rebuildGeometry();
+    updateSelectedFurnUI(); savePersisted();
+  }
+  function nudgeSelectedFurniture(dx, dz) {
+    const f = state.furniture.find(i => i.id === state.selectedFurnId); if (!f) return;
+    f.x = Math.round(Math.max(-6, Math.min(48, f.x + dx)) * 4) / 4;
+    f.z = Math.round(Math.max(-4, Math.min(86, f.z + dz)) * 4) / 4;
+    if (!updateFurnTransformLive(f)) rebuildGeometry();
+    updateSelectedFurnUI(); savePersisted();
   }
   function deleteSelectedFurniture() {
     state.furniture = state.furniture.filter(i => i.id !== state.selectedFurnId);
     state.selectedFurnId = null; updateSelectedFurnUI(); rebuildGeometry(); savePersisted();
   }
   document.getElementById('btn-deselect-furn').addEventListener('click', () => selectFurniture(null));
-  document.getElementById('btn-rot-l').addEventListener('click', () => rotateSelectedFurniture(-45));
-  document.getElementById('btn-rot-r').addEventListener('click', () => rotateSelectedFurniture(45));
+  document.getElementById('btn-rot-l90').addEventListener('click', () => rotateSelectedFurniture(-90));
+  document.getElementById('btn-rot-l').addEventListener('click', () => rotateSelectedFurniture(-15));
+  document.getElementById('btn-rot-r').addEventListener('click', () => rotateSelectedFurniture(15));
+  document.getElementById('btn-rot-r90').addEventListener('click', () => rotateSelectedFurniture(90));
+  document.getElementById('slider-furn-rot').addEventListener('input', (e) => {
+    const f = state.furniture.find(i => i.id === state.selectedFurnId); if (!f) return;
+    f.rot = parseFloat(e.target.value) || 0;
+    if (!updateFurnTransformLive(f)) rebuildGeometry();
+    updateSelectedFurnUI();
+  });
+  document.getElementById('slider-furn-rot').addEventListener('change', () => savePersisted());
+  document.getElementById('slider-furn-scale').addEventListener('input', (e) => {
+    const f = state.furniture.find(i => i.id === state.selectedFurnId); if (!f) return;
+    f.scale = parseFloat(e.target.value) || 1;
+    if (!updateFurnTransformLive(f)) rebuildGeometry();
+    updateSelectedFurnUI();
+  });
+  document.getElementById('slider-furn-scale').addEventListener('change', () => savePersisted());
+  document.getElementById('btn-nudge-w').addEventListener('click', () => nudgeSelectedFurniture(-0.5, 0));
+  document.getElementById('btn-nudge-e').addEventListener('click', () => nudgeSelectedFurniture(0.5, 0));
+  document.getElementById('btn-nudge-n').addEventListener('click', () => nudgeSelectedFurniture(0, -0.5));
+  document.getElementById('btn-nudge-s').addEventListener('click', () => nudgeSelectedFurniture(0, 0.5));
   document.getElementById('btn-del-furn').addEventListener('click', deleteSelectedFurniture);
   document.getElementById('btn-dup-furn').addEventListener('click', () => {
     const f = state.furniture.find(i => i.id === state.selectedFurnId); if (!f) return;

@@ -549,5 +549,6 @@ export function buildFurnitureItem(item, mats, wallMode, showRoof, isSelected) {
 
   g.position.set(item.x, 0, item.z);
   g.rotation.y = -(item.rot || 0) * Math.PI / 180;
+  if (item.scale && item.scale !== 1) g.scale.setScalar(item.scale);
   return g;
 }
