@@ -1,0 +1,1293 @@
+import * as THREE from 'three';
+import { buildExteriorShrub, buildFurnitureItem } from './furnitureBuilder.js';
+
+export const Y_BSMT = -10.0, H_BSMT = 9.0;
+export const Y_MAIN = 0.0,   H_MAIN = 9.0;
+export const Y_SEC  = 10.0,  H_SEC  = 8.0;
+export const H_GREAT = 18.08;
+
+export const ROOMS = [
+  { id: 'flex', level: 'main', name: 'Flex Room', dims: "12'-5\" × 11'-1\"", ceil: "9'-0\"", sqft: 138,
+    x1: 6.0, z1: 68.8, x2: 18.2, z2: 79.8, note: 'Kimber C Foyer entrance (separated from kitchen) with front brick bay windows.' },
+  { id: 'foyer', level: 'main', name: 'Foyer', dims: "7'-0\" × 10'-6\"", ceil: "9'-0\"", sqft: 74,
+    x1: 18.2, z1: 68.8, x2: 25.8, z2: 79.8, note: 'Recessed entry from Covered Porch opening into Flex Room & Dining.' },
+  { id: 'porch', level: 'main', name: 'Covered Porch', dims: "15'-0\" × 9'-0\"", ceil: "9'-0\"", sqft: 135,
+    x1: 25.8, z1: 68.8, x2: 41.0, z2: 77.8, note: 'Front Craftsman porch with 3 bracketed white columns & shed roof.' },
+  { id: 'kitchen', level: 'main', name: 'Kitchen', dims: "10'-5\" × 17'-3\"", ceil: "9'-0\"", sqft: 180,
+    x1: 0.5, z1: 50.8, x2: 11.2, z2: 68.8, note: '4×8 shaker island w/ sink & pendants, walk-in corner pantry, Chef layout option.' },
+  { id: 'pantry', level: 'main', name: 'Walk-In Pantry', dims: "5'-3\" × 9'-0\"", ceil: "9'-0\"", sqft: 47,
+    x1: 0.5, z1: 68.8, x2: 5.8, z2: 77.6, note: 'Wrap-around pantry beside Flex Room.' },
+  { id: 'dining', level: 'main', name: 'Dining', dims: "14'-11\" × 14'-7\"", ceil: "9'-0\"", sqft: 218,
+    x1: 11.2, z1: 50.8, x2: 25.8, z2: 68.8, note: 'Open dining bridging Kitchen, Foyer, Covered Patio, and Great Room.' },
+  { id: 'great', level: 'main', name: 'Great Room', dims: "15'-0\" × 18'-0\"", ceil: "18'-1\" (2-Story)", sqft: 270,
+    x1: 25.8, z1: 50.8, x2: 40.8, z2: 68.8, note: 'Two-story 18\'-1" volume with ceiling beams, Loft overlook & gas fireplace bump-in.' },
+  { id: 'patio', level: 'main', name: 'Covered Patio', dims: "17'-7\" × 7'-11\"", ceil: "9'-0\"", sqft: 139,
+    x1: 23.2, z1: 43.0, x2: 40.8, z2: 50.8, note: 'Sheltered patio opening onto the private courtyard & 12×12 firepit pad.' },
+  { id: 'owner', level: 'main', name: "Owner's Suite", dims: "17'-5\" × 14'-8\"", ceil: "9'-0\"", sqft: 255,
+    x1: 0.5, z1: 23.0, x2: 18.0, z2: 37.8, note: 'Main-level primary bedroom suite with WIC & luxury bath.' },
+  { id: 'wic', level: 'main', name: "Owner's W.I.C.", dims: "11'-9\" × 8'-6\"", ceil: "9'-0\"", sqft: 100,
+    x1: 0.5, z1: 38.0, x2: 12.4, z2: 46.6, note: 'Walk-in closet off Owner’s Suite.' },
+  { id: 'ownerbath', level: 'main', name: "Owner's Bath", dims: "12'-8\" × 15'-3\"", ceil: "9'-0\"", sqft: 193,
+    x1: 0.5, z1: 7.4, x2: 13.2, z2: 22.8, note: 'Freestanding oval tub, tiled walk-in shower, double vanity, WC & linen.' },
+  { id: 'pwdr', level: 'main', name: 'Powder', dims: "5'-3\" × 5'-3\"", ceil: "9'-0\"", sqft: 28,
+    x1: 12.6, z1: 41.2, x2: 18.0, z2: 46.6, note: 'Guest half-bath off gallery hall.' },
+  { id: 'mudroom', level: 'main', name: 'Mudroom', dims: "6'-9\" × 6'-8\"", ceil: "9'-0\"", sqft: 45,
+    x1: 23.2, z1: 23.0, x2: 30.0, z2: 29.6, note: 'Garage drop zone with built-in bench.' },
+  { id: 'laundry', level: 'main', name: 'Laundry', dims: "10'-3\" × 6'-8\"", ceil: "9'-0\"", sqft: 68,
+    x1: 30.2, z1: 23.0, x2: 40.6, z2: 29.6, note: 'Main-floor laundry w/ cabinets, counter & courtyard window.' },
+  { id: 'garage', level: 'main', name: '3-Car Garage', dims: "30'-11\" × 22'-1\"", ceil: "9'-0\"", sqft: 683,
+    x1: 13.6, z1: 0.5, x2: 44.5, z2: 22.6, note: 'Alley-loaded 3-car garage with 8\' doors & side man-door.' },
+
+  { id: 'loft', level: 'second', name: 'Loft', dims: "11'-3\" × 15'-4\"", ceil: "8'-0\"", sqft: 173,
+    x1: 14.5, z1: 50.8, x2: 25.8, z2: 66.2, note: 'Upper lounge overlooking 2-story Great Room w/ optional Homework Station.' },
+  { id: 'bed2', level: 'second', name: 'Bedroom 2', dims: "12'-5\" × 10'-7\"", ceil: "8'-0\"", sqft: 131,
+    x1: 6.0, z1: 69.0, x2: 18.2, z2: 79.8, note: 'Front upper bedroom over Flex Room.' },
+  { id: 'bed3', level: 'second', name: 'Bedroom 3', dims: "11'-0\" × 11'-7\"", ceil: "8'-0\"", sqft: 127,
+    x1: 0.5, z1: 50.8, x2: 11.5, z2: 62.4, note: 'Upper bedroom sharing Bath 2.' },
+  { id: 'bed4', level: 'second', name: 'Bedroom 4', dims: "14'-6\" × 11'-6\"", ceil: "8'-0\"", sqft: 167,
+    x1: 8.5, z1: 35.7, x2: 22.8, z2: 46.8, note: 'Private rear upper bedroom with ensuite Bath 3.' },
+  { id: 'bath2', level: 'second', name: 'Bath 2', dims: "5'-3\" × 14'-10\"", ceil: "8'-0\"", sqft: 78,
+    x1: 0.5, z1: 62.6, x2: 5.8, z2: 77.6, note: 'Full bath w/ tub/shower combo & linen.' },
+  { id: 'bath3', level: 'second', name: 'Bath 3', dims: "5'-3\" × 11'-3\"", ceil: "8'-0\"", sqft: 59,
+    x1: 0.5, z1: 35.7, x2: 5.8, z2: 46.8, note: 'Ensuite bath for Bed 4 with 5\' walk-in shower.' },
+
+  { id: 'bsmt_main', level: 'basement', name: 'Unfinished Basement (South)', dims: "40' × 18' + 25' × 11'", ceil: "9'-0\" Unfinished", sqft: 1020,
+    x1: 0.5, z1: 50.8, x2: 40.5, z2: 68.8, note: 'Open 9\' concrete basement under Kitchen/Dining/Great Room/Flex.' },
+  { id: 'bsmt_north', level: 'basement', name: 'Unfinished Basement (North)', dims: "22'-6\" × 28'", ceil: "9'-0\" Unfinished", sqft: 790,
+    x1: 0.5, z1: 23.0, x2: 22.8, z2: 46.6, note: 'Open 9\' concrete basement w/ exterior walk-down entry back by the garage.' },
+  { id: 'bsmt_storage', level: 'basement', name: 'Garage-Side Storage', dims: "17'-6\" × 6'-8\"", ceil: "9'-0\" Unfinished", sqft: 117,
+    x1: 23.0, z1: 23.0, x2: 40.5, z2: 29.6, note: 'Unfinished storage beneath Mudroom/Laundry next to exterior stairs.' },
+  { id: 'bsmt_mech', level: 'basement', name: 'Mechanical Area', dims: "5'-0\" × 8'-6\"", ceil: "9'-0\" Unfinished", sqft: 43,
+    x1: 0.5, z1: 38.0, x2: 5.5, z2: 46.6, note: 'Dual furnaces, tankless water heater & floor drain.' },
+];
+
+export function fmtFtIn(feet) {
+  const totalIn = Math.round(feet * 12);
+  const ft = Math.floor(totalIn / 12);
+  const inc = totalIn % 12;
+  return `${ft}'-${inc}"`;
+}
+
+export function findRoomAt(floor, x, z) {
+  const rm = ROOMS.find(r => r.level === floor && x >= r.x1 && x <= r.x2 && z >= r.z1 && z <= r.z2);
+  return rm ? rm.name : `${floor} floor`;
+}
+
+// Cache flat blueprint floor-dimension text decals (painted right on the floor — zero floating pills!)
+const dimTexCache = new Map();
+function getFloorDimDecalMat(text, isOpening = false) {
+  const key = `${text}|${isOpening ? 'O' : 'W'}`;
+  if (dimTexCache.has(key)) return dimTexCache.get(key);
+  const w = 320, h = 72;
+  const c = document.createElement('canvas');
+  c.width = w; c.height = h;
+  const ctx = c.getContext('2d');
+  ctx.clearRect(0, 0, w, h);
+
+  // Subtle translucent architectural chalk/blueprint pill background right on the floor
+  ctx.fillStyle = isOpening ? 'rgba(29, 78, 216, 0.84)' : 'rgba(24, 28, 34, 0.76)';
+  ctx.beginPath();
+  ctx.roundRect(14, 12, w - 28, h - 24, 12);
+  ctx.fill();
+
+  ctx.fillStyle = '#ffffff';
+  ctx.font = '700 32px ui-monospace, SFMono-Regular, Menlo, monospace';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(text, w / 2, h / 2 + 1);
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  const mat = new THREE.MeshBasicMaterial({
+    map: tex,
+    transparent: true,
+    depthWrite: false,
+    polygonOffset: true,
+    polygonOffsetFactor: -2,
+    side: THREE.DoubleSide
+  });
+  dimTexCache.set(key, mat);
+  return mat;
+}
+
+const WTEX_TO_PBR = { drywall: 'drywall', shiplap: 'siding', wood: 'lvp', brick: 'brick', stone: 'concrete', tile: 'tile' };
+
+export function buildKimberScene(state, mats, opts = {}) {
+  const forExport = !!opts.forExport;
+  const root = new THREE.Group();
+  root.name = 'Kimber_Elevation_C';
+
+  const pickableWallMeshes = [];
+  const interactiveDoors = []; // { id, kind, pivot, pivot2, closedAngle, openAngle, open, currentT, targetT, meshList }
+  const colliders = [];        // { floor, x0, z0, x1, z1, doorId? }
+  const floorDimGroup = new THREE.Group();
+  floorDimGroup.name = 'Floor_Dimension_Lines';
+  if (!forExport) root.add(floorDimGroup);
+
+  const showBsmt = forExport || state.level === 'all' || state.level === 'basement';
+  const showMain = forExport || state.level === 'all' || state.level === 'main';
+  const showSec  = forExport || state.level === 'all' || state.level === 'second';
+  const showCeilings = forExport || state.camMode === 'walk' || state.showRoof;
+  const wallMode = forExport ? 'full' : state.wallMode;
+  const showRoof = forExport || (state.showRoof && state.level === 'all');
+
+  const wallHex = state.finishes.wallPaint;
+  const lvpHex  = state.finishes.lvpWood;
+  const crpHex  = state.finishes.carpet;
+  const cabHex  = state.finishes.cabinets;
+  const islHex  = state.finishes.islandCabinets;
+  const cntHex  = state.finishes.countertop;
+  const sidHex  = state.finishes.exteriorSiding;
+  const brkHex  = state.finishes.exteriorBrick;
+
+  const trimMat  = mats.get('trim', '#f7f5f0', 1, 1, 'Trim_White');
+  const darkMet  = mats.get('blackmetal', '#1d1f23', 1, 1, 'MatteBlack_Metal');
+  const steelMat = mats.get('steel', '#d0d5db', 1, 1, 'Stainless_Steel');
+  const glassMat = mats.get('glass', '#c8e4f2', 1, 1, 'Glass_Window', { opacity: 0.26 });
+  const shwrGlass= mats.get('glass', '#d8eef7', 1, 1, 'Glass_Shower', { opacity: 0.22 });
+  const mirrorMat= mats.get('mirror');
+  const ceramMat = mats.get('ceramic', '#fbfaf7');
+  const warmLens = mats.get('emissive', '#fff2d4', 1, 1, 'Recessed_Light_Lens', { emissiveIntensity: 1.9 });
+  const doorMat  = mats.get('trim', '#f3f1ec', 1, 1, 'Door_Craftsman_White');
+  const extDoorM = mats.get('blackmetal', '#282c32', 1, 1, 'Door_Exterior_Charcoal');
+
+  const addBox = (parent, x0, y0, z0, x1, y1, z1, mat, cast = true, recv = true) => {
+    if (x1 < x0) [x0, x1] = [x1, x0];
+    if (y1 < y0) [y0, y1] = [y1, y0];
+    if (z1 < z0) [z0, z1] = [z1, z0];
+    const w = x1 - x0, h = y1 - y0, d = z1 - z0;
+    if (w < 0.002 || h < 0.002 || d < 0.002) return null;
+    const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+    m.position.set((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2);
+    m.castShadow = cast;
+    m.receiveShadow = recv;
+    parent.add(m);
+    return m;
+  };
+
+  // Recessed ceiling can light fixture (trim bezel + glowing diffuser lens)
+  const addCanLight = (parent, x, ceilY, z) => {
+    const bezel = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 0.04, 16), trimMat);
+    bezel.position.set(x, ceilY - 0.02, z);
+    parent.add(bezel);
+    const lens = new THREE.Mesh(new THREE.CylinderGeometry(0.21, 0.21, 0.05, 14), warmLens);
+    lens.position.set(x, ceilY - 0.03, z);
+    parent.add(lens);
+  };
+
+  // Flat architectural dimension line painted ON THE FLOOR (lines + end ticks + flat text decal)
+  const dimLineMatWall = mats.get('flat', '#1f2937', 1, 1, 'DimLine_Wall', { transparent: true, opacity: 0.72 });
+  const dimLineMatOpen = mats.get('flat', '#1d4ed8', 1, 1, 'DimLine_Open', { transparent: true, opacity: 0.85 });
+
+  const addFloorDimLine = (floor, x1, z1, x2, z2, yFloor, text, isOpening = false) => {
+    if (forExport) return;
+    const dx = x2 - x1, dz = z2 - z1;
+    const len = Math.hypot(dx, dz);
+    if (len < 1.0) return;
+    const ang = -Math.atan2(dz, dx);
+    const mx = (x1 + x2) / 2, mz = (z1 + z2) / 2;
+    const g = new THREE.Group();
+    g.userData.dimFloor = floor;
+    g.position.set(mx, yFloor + 0.032, mz);
+    g.rotation.y = ang;
+
+    const lMat = isOpening ? dimLineMatOpen : dimLineMatWall;
+    const lineW = isOpening ? 0.065 : 0.045;
+    // Main dimension line flat on floor
+    const bar = new THREE.Mesh(new THREE.PlaneGeometry(len, lineW), lMat);
+    bar.rotation.x = -Math.PI / 2;
+    g.add(bar);
+    // End tick marks (perpendicular)
+    for (const sx of [-len / 2, len / 2]) {
+      const tick = new THREE.Mesh(new THREE.PlaneGeometry(lineW, 0.42), lMat);
+      tick.rotation.x = -Math.PI / 2;
+      tick.position.x = sx;
+      g.add(tick);
+    }
+    // Flat readable measurement label right on the floor line
+    const lblW = Math.min(len * 0.88, isOpening ? 2.65 : 1.85);
+    const lblH = lblW * (72 / 320);
+    const decal = new THREE.Mesh(new THREE.PlaneGeometry(lblW, lblH), getFloorDimDecalMat(text, isOpening));
+    decal.rotation.x = -Math.PI / 2;
+    // Keep text right-side-up when rotated > 90deg
+    if (Math.abs(ang) > Math.PI / 2) decal.rotation.z = Math.PI;
+    decal.position.y = 0.008;
+    g.add(decal);
+
+    floorDimGroup.add(g);
+  };
+
+  // Detailed Shaker Cabinet builder (recessed door stiles/rails, toe-kick, matte black pulls!)
+  const addShakerCab = (parent, x0, y0, z0, x1, y1, z1, hexCol, faceAxis) => {
+    const cabM = mats.get('cabinet', hexCol, 1, 1, 'Cabinet_Shaker');
+    const recM = mats.get('cabinet', '#' + new THREE.Color(hexCol).multiplyScalar(0.84).getHexString(), 1, 1, 'Cabinet_Recess');
+    const isBase = (y1 - y0) < 3.2 && (y0 % 10) < 0.2;
+    const toeH = isBase ? 0.30 : 0.0;
+    if (isBase) {
+      const inset = 0.18;
+      addBox(parent,
+        x0 + (faceAxis === '-x' ? inset : 0), y0, z0 + (faceAxis === '-z' ? inset : 0),
+        x1 - (faceAxis === '+x' ? inset : 0), y0 + toeH, z1 - (faceAxis === '+z' ? inset : 0),
+        mats.get('flat', '#2a2c30', 1, 1, 'Cabinet_ToeKick')
+      );
+    }
+    addBox(parent, x0, y0 + toeH, z0, x1, y1, z1, cabM);
+
+    const doorY0 = y0 + toeH + 0.08, doorY1 = y1 - 0.08;
+    const pullY0 = isBase ? (doorY1 - 0.58) : (doorY0 + 0.16);
+    const pullY1 = pullY0 + 0.44;
+    if (faceAxis === '+x' || faceAxis === '-x') {
+      const fx = faceAxis === '+x' ? x1 : x0;
+      const dir = faceAxis === '+x' ? 1 : -1;
+      const doors = Math.max(1, Math.round((z1 - z0) / 1.75));
+      const dw = (z1 - z0) / doors;
+      for (let i = 0; i < doors; i++) {
+        const dz0 = z0 + i * dw + 0.06, dz1 = z0 + (i + 1) * dw - 0.06;
+        // Shaker outer frame + recessed center panel
+        addBox(parent, fx, doorY0, dz0, fx + dir * 0.04, doorY1, dz1, cabM, false, true);
+        addBox(parent, fx + dir * 0.025, doorY0 + 0.18, dz0 + 0.16, fx + dir * 0.05, doorY1 - 0.18, dz1 - 0.16, recM, false, true);
+        // Matte black bar pull
+        const pz = dz0 + (dz1 - dz0) * 0.16;
+        addBox(parent, fx + dir * 0.05, pullY0, pz, fx + dir * 0.12, pullY1, pz + 0.045, darkMet, false, false);
+      }
+    } else {
+      const fz = faceAxis === '+z' ? z1 : z0;
+      const dir = faceAxis === '+z' ? 1 : -1;
+      const doors = Math.max(1, Math.round((x1 - x0) / 1.75));
+      const dw = (x1 - x0) / doors;
+      for (let i = 0; i < doors; i++) {
+        const dx0 = x0 + i * dw + 0.06, dx1 = x0 + (i + 1) * dw - 0.06;
+        addBox(parent, dx0, doorY0, fz, dx1, doorY1, fz + dir * 0.04, cabM, false, true);
+        addBox(parent, dx0 + 0.16, doorY0 + 0.18, fz + dir * 0.025, dx1 - 0.16, doorY1 - 0.18, fz + dir * 0.05, recM, false, true);
+        const px = dx0 + (dx1 - dx0) * 0.16;
+        addBox(parent, px, pullY0, fz + dir * 0.05, px + 0.045, pullY1, fz + dir * 0.12, darkMet, false, false);
+      }
+    }
+  };
+
+  // Interactive 3-Panel Craftsman / Full-Lite / French / Garage Door Builder!
+  let doorAutoSeq = 1;
+  const registerDoorLeaf = (pivot, leafW, leafH, thick, isExt, isFrench, sideDir, doorId) => {
+    const mat = isFrench ? darkMet : (isExt ? extDoorM : doorMat);
+    const leaf = new THREE.Group();
+    const ox = sideDir * (leafW / 2);
+
+    if (isFrench) {
+      // Modern matte-black French door stiles/rails + clear glass pane + black lever
+      addBox(leaf, ox - leafW/2, 0.04, -thick/2, ox - leafW/2 + 0.24, leafH, thick/2, darkMet);
+      addBox(leaf, ox + leafW/2 - 0.24, 0.04, -thick/2, ox + leafW/2, leafH, thick/2, darkMet);
+      addBox(leaf, ox - leafW/2, 0.04, -thick/2, ox + leafW/2, 0.62, thick/2, darkMet);
+      addBox(leaf, ox - leafW/2, leafH - 0.30, -thick/2, ox + leafW/2, leafH, thick/2, darkMet);
+      addBox(leaf, ox - leafW/2 + 0.22, leafH * 0.48, -0.04, ox + leafW/2 - 0.22, leafH * 0.48 + 0.09, 0.04, darkMet);
+      addBox(leaf, ox - leafW/2 + 0.22, 0.60, -0.025, ox + leafW/2 - 0.22, leafH - 0.28, 0.025, glassMat, false, false);
+    } else if (isExt) {
+      // Exterior Charcoal Full-Lite Craftsman door with glass + handle
+      addBox(leaf, ox - leafW/2, 0.04, -thick/2, ox - leafW/2 + 0.45, leafH, thick/2, mat);
+      addBox(leaf, ox + leafW/2 - 0.45, 0.04, -thick/2, ox + leafW/2, leafH, thick/2, mat);
+      addBox(leaf, ox - leafW/2, 0.04, -thick/2, ox + leafW/2, 1.45, thick/2, mat);
+      addBox(leaf, ox - leafW/2, leafH - 0.55, -thick/2, ox + leafW/2, leafH, thick/2, mat);
+      addBox(leaf, ox - leafW/2 + 0.42, 1.42, -0.03, ox + leafW/2 - 0.42, leafH - 0.52, 0.03, glassMat, false, false);
+    } else {
+      // Craftsman 3-Panel Interior White Door (real recessed stiles & panels!)
+      addBox(leaf, ox - leafW/2, 0.04, -thick/2, ox + leafW/2, leafH, thick/2, mat);
+      const recMat = mats.get('trim', '#e7e4dc');
+      const pw = Math.max(0.4, leafW - 0.72);
+      for (const [py0, py1] of [[0.65, 2.35], [2.65, 4.45], [4.75, Math.min(leafH - 0.5, 6.2)]]) {
+        if (py1 > py0 + 0.25 && py1 < leafH - 0.15) {
+          addBox(leaf, ox - pw/2, py0, -thick/2 - 0.015, ox + pw/2, py1, thick/2 + 0.015, recMat, false, true);
+        }
+      }
+    }
+
+    // Matte black lever handle on latch edge (both sides!)
+    const handleX = sideDir > 0 ? (leafW - 0.26) : -(leafW - 0.26);
+    const hy = Math.min(leafH - 0.5, 3.05);
+    addBox(leaf, handleX - 0.08, hy - 0.08, -thick/2 - 0.14, handleX + 0.08, hy + 0.08, thick/2 + 0.14, darkMet, false, false);
+    addBox(leaf, handleX - sideDir * 0.34, hy - 0.035, thick/2 + 0.10, handleX + sideDir * 0.05, hy + 0.035, thick/2 + 0.16, darkMet, false, false);
+    addBox(leaf, handleX - sideDir * 0.34, hy - 0.035, -thick/2 - 0.16, handleX + sideDir * 0.05, hy + 0.035, -thick/2 - 0.10, darkMet, false, false);
+
+    leaf.traverse(obj => { if (obj.isMesh) obj.userData.doorId = doorId; });
+    pivot.add(leaf);
+  };
+
+  // Architectural Wall Builder with PBR Paint/Accent Overrides, Baseboards, Window Trim, Interactive Doors, Colliders & Floor Dimension Lines!
+  const addWall = (parent, x1, z1, x2, z2, y0, fullH, thick, openings, hexIn, hexOut, texOutKind = 'drywall', isExterior = false, flipOut = false, meta = null) => {
+    const dx = x2 - x1, dz = z2 - z1;
+    const len = Math.hypot(dx, dz);
+    if (len < 0.05) return;
+    const ux = dx / len, uz = dz / len;
+    const nx = -uz, nz = ux;
+    const outSign = flipOut ? -1 : 1;
+    const angY = -Math.atan2(dz, dx);
+    const wallFloor = (meta && meta.floor) ? meta.floor : (y0 < -2 ? 'basement' : (y0 >= 8 ? 'second' : 'main'));
+
+    let maxH = fullH;
+    if (wallMode === 'cutaway' && !showRoof) maxH = Math.min(fullH, 4.1);
+    else if (wallMode === 'low' && !showRoof) maxH = Math.min(fullH, 1.4);
+
+    // Per-wall paint / texture override
+    let effHexIn = hexIn;
+    let effTexIn = 'drywall';
+    if (meta && meta.id && state.wallOverrides[meta.id]) {
+      const ov = state.wallOverrides[meta.id];
+      if (ov.color) effHexIn = ov.color;
+      if (ov.tex && WTEX_TO_PBR[ov.tex]) effTexIn = WTEX_TO_PBR[ov.tex];
+    }
+
+    const wallGrp = new THREE.Group();
+    wallGrp.position.set(x1, y0, z1);
+    wallGrp.rotation.y = angY;
+    parent.add(wallGrp);
+
+    const isSelected = !forExport && meta && meta.id && meta.id === state.selectedWallId;
+    if (isSelected) {
+      addBox(wallGrp, 0, maxH, -thick/2, len, maxH + 0.14, thick/2, mats.get('flat', '#2563eb'), false, false);
+    }
+
+    // Record flat blueprint floor dimension lines (skip upper 2nd-story Great Room band on 'main' so lines stay strictly on the floor!)
+    const isUpperGRBand = wallFloor === 'main' && y0 > 5.0;
+    const floorY = y0 < -2 ? Y_BSMT : (y0 >= 8 ? Y_SEC : Y_MAIN);
+    if (!forExport && !isUpperGRBand) {
+      const inset = isExterior ? -outSign * 1.15 : 0.72;
+      if (len >= 3.2) {
+        addFloorDimLine(
+          wallFloor,
+          x1 + nx * inset, z1 + nz * inset,
+          x2 + nx * inset, z2 + nz * inset,
+          floorY, fmtFtIn(len), false
+        );
+      }
+      for (const op of (openings || [])) {
+        const s0 = Math.max(0, op.pos - op.w / 2), s1 = Math.min(len, op.pos + op.w / 2);
+        const oInset = isExterior ? -outSign * 0.55 : 0.0;
+        let lbl = '';
+        if (op.type === 'window') lbl = `Win ${fmtFtIn(op.w)}×${fmtFtIn(op.h || 4.5)}`;
+        else if (op.type === 'french') lbl = `French ${fmtFtIn(op.w)}`;
+        else if (op.type === 'arch') lbl = `Arch ${fmtFtIn(op.w)}`;
+        else if (op.type === 'garage') lbl = `Gar ${fmtFtIn(op.w)}×${fmtFtIn(op.h || 8.0)}`;
+        else lbl = `Door ${fmtFtIn(op.w)}`;
+        addFloorDimLine(
+          wallFloor,
+          x1 + ux * s0 + nx * oInset, z1 + uz * s0 + nz * oInset,
+          x1 + ux * s1 + nx * oInset, z1 + uz * s1 + nz * oInset,
+          floorY + 0.004, lbl, true
+        );
+      }
+    }
+
+    // Helper: add a solid wall segment with separate interior vs exterior PBR materials & 4" baseboards
+    const addSeg = (s0, s1, sy0, sy1, addBase = false, addCollision = false) => {
+      const segW = s1 - s0, segH = sy1 - sy0;
+      if (segW < 0.02 || segH < 0.02) return;
+      const inMat  = mats.get(effTexIn, effHexIn, Math.max(0.5, segW / 6), Math.max(0.5, segH / 6), `Wall_In_${effTexIn}`);
+      const outMat = isExterior
+        ? mats.get(texOutKind, hexOut || effHexIn, Math.max(0.5, segW / 7), Math.max(0.5, segH / 7), `Wall_Ext_${texOutKind}`)
+        : inMat;
+      const capMat = mats.get('drywall', '#' + new THREE.Color(effHexIn).multiplyScalar(0.88).getHexString(), 1, 1, 'Wall_Cap');
+
+      // BoxGeometry material order: [+X, -X, +Y, -Y, +Z, -Z]
+      // Local +Z corresponds to world (-nz? Wait: rotation.y = -atan2(dz,dx) => local +X = (ux, 0, uz), local +Z = (-uz, 0, ux) = (nx, 0, nz))
+      const matPlusZ  = flipOut ? inMat : outMat;
+      const matMinusZ = flipOut ? outMat : inMat;
+      const boxMats = [capMat, capMat, capMat, capMat, matPlusZ, matMinusZ];
+      const mesh = new THREE.Mesh(new THREE.BoxGeometry(segW, segH, thick), boxMats);
+      mesh.position.set((s0 + s1) / 2, (sy0 + sy1) / 2, 0);
+      mesh.castShadow = true; mesh.receiveShadow = true;
+      if (meta && meta.id) {
+        mesh.userData.wallMeta = meta;
+        pickableWallMeshes.push(mesh);
+      }
+      wallGrp.add(mesh);
+
+      // Crisp 4" satin white baseboard on interior faces
+      if (addBase && y0 >= -0.1 && sy0 <= 0.05 && sy1 > 0.42) {
+        const bH = 0.36, bT = 0.045;
+        if (!isExterior || flipOut) addBox(wallGrp, s0, 0, thick/2, s1, bH, thick/2 + bT, trimMat, false, true);
+        if (!isExterior || !flipOut) addBox(wallGrp, s0, 0, -thick/2 - bT, s1, bH, -thick/2, trimMat, false, true);
+      }
+
+      // Register world-space 2D wall collider for solid segment
+      if (addCollision && !isUpperGRBand) {
+        const wx0 = x1 + ux * s0, wz0 = z1 + uz * s0;
+        const wx1 = x1 + ux * s1, wz1 = z1 + uz * s1;
+        const pad = thick / 2 + 0.08;
+        colliders.push({
+          floor: wallFloor,
+          x0: Math.min(wx0, wx1) - pad, z0: Math.min(wz0, wz1) - pad,
+          x1: Math.max(wx0, wx1) + pad, z1: Math.max(wz0, wz1) + pad,
+          doorId: null
+        });
+      }
+    };
+
+    const ops = (openings || []).slice().sort((a, b) => a.pos - b.pos);
+    let cur = 0;
+    for (const op of ops) {
+      const s0 = Math.max(cur, op.pos - op.w / 2);
+      const s1 = Math.min(len, op.pos + op.w / 2);
+      if (s0 > cur + 0.02) addSeg(cur, s0, 0, maxH, true, true);
+
+      const sill = op.sill || 0, oh = op.h || 6.8;
+      const oy0 = sill, oy1 = Math.min(maxH, sill + oh);
+
+      if (sill > 0.05 && Math.min(sill, maxH) > 0) addSeg(s0, s1, 0, Math.min(sill, maxH), true, true);
+      if (sill + oh < maxH - 0.02) addSeg(s0, s1, sill + oh, maxH, false, false);
+
+      if (oy1 > oy0 + 0.1) {
+        const ow = s1 - s0, visH = oy1 - oy0, midS = (s0 + s1) / 2;
+
+        if (op.type === 'window') {
+          // Black architectural sash + muntin grid + interior white window sill/casing + exterior header trim + reflective glass!
+          addBox(wallGrp, s0, oy0, -thick/2 - 0.03, s1, oy0 + 0.13, thick/2 + 0.03, darkMet);
+          if (oy1 >= sill + oh - 0.05) {
+            addBox(wallGrp, s0, oy1 - 0.13, -thick/2 - 0.03, s1, oy1, thick/2 + 0.03, darkMet);
+            if (isExterior) {
+              const exZ = outSign * (thick/2 + 0.06);
+              addBox(wallGrp, s0 - 0.22, oy1, exZ - 0.06, s1 + 0.22, oy1 + 0.34, exZ + 0.06, trimMat);
+            }
+          }
+          // Interior wood sill & side casings
+          const inZ = -outSign * (thick/2 + 0.05);
+          addBox(wallGrp, s0 - 0.18, oy0 - 0.12, inZ - 0.08, s1 + 0.18, oy0 + 0.02, inZ + 0.08, trimMat, false, true);
+          addBox(wallGrp, s0, oy0, -thick/2 - 0.03, s0 + 0.13, oy1, thick/2 + 0.03, darkMet);
+          addBox(wallGrp, s1 - 0.13, oy0, -thick/2 - 0.03, s1, oy1, thick/2 + 0.03, darkMet);
+          if (ow > 2.8) addBox(wallGrp, midS - 0.04, oy0, -0.06, midS + 0.04, oy1, 0.06, darkMet, false, false);
+          if (visH > 2.0) addBox(wallGrp, s0 + 0.12, oy0 + visH * 0.52 - 0.035, -0.05, s1 - 0.12, oy0 + visH * 0.52 + 0.035, 0.05, darkMet, false, false);
+          addBox(wallGrp, s0 + 0.12, oy0 + 0.12, -0.025, s1 - 0.12, oy1 - 0.12, 0.025, glassMat, false, false);
+
+          // Window wall always blocks walking
+          if (!isUpperGRBand) {
+            const wx0 = x1 + ux * s0, wz0 = z1 + uz * s0;
+            const wx1 = x1 + ux * s1, wz1 = z1 + uz * s1;
+            const pad = thick / 2 + 0.08;
+            colliders.push({ floor: wallFloor, x0: Math.min(wx0,wx1)-pad, z0: Math.min(wz0,wz1)-pad, x1: Math.max(wx0,wx1)+pad, z1: Math.max(wz0,wz1)+pad, doorId: null });
+          }
+        } else if (op.type === 'door' || op.type === 'extdoor') {
+          const doorId = op.doorId || `D_${wallFloor}_${doorAutoSeq++}`;
+          // Interior & exterior white door jamb casing
+          addBox(wallGrp, s0 - 0.08, oy0, -thick/2 - 0.06, s0 + 0.10, oy1, thick/2 + 0.06, trimMat);
+          addBox(wallGrp, s1 - 0.10, oy0, -thick/2 - 0.06, s1 + 0.08, oy1, thick/2 + 0.06, trimMat);
+          if (oy1 >= sill + oh - 0.05) addBox(wallGrp, s0 - 0.08, oy1 - 0.04, -thick/2 - 0.06, s1 + 0.08, oy1 + 0.24, thick/2 + 0.06, trimMat);
+
+          const pivot = new THREE.Group();
+          pivot.position.set(s0 + 0.10, oy0, 0);
+          wallGrp.add(pivot);
+          registerDoorLeaf(pivot, ow - 0.20, visH - 0.04, 0.14, op.type === 'extdoor', false, 1, doorId);
+
+          const isOpen = !!state.openDoors[doorId];
+          const swingDir = op.swing || 1;
+          const openAngle = swingDir * (Math.PI * 0.48); // 86° clean open swing!
+          pivot.rotation.y = isOpen ? openAngle : 0;
+
+          interactiveDoors.push({ id: doorId, kind: 'hinge', pivot, pivot2: null, closedAngle: 0, openAngle, currentT: isOpen ? 1 : 0, targetT: isOpen ? 1 : 0 });
+          if (!isUpperGRBand) {
+            const wx0 = x1 + ux * s0, wz0 = z1 + uz * s0;
+            const wx1 = x1 + ux * s1, wz1 = z1 + uz * s1;
+            const pad = thick / 2 + 0.06;
+            colliders.push({ floor: wallFloor, x0: Math.min(wx0,wx1)-pad, z0: Math.min(wz0,wz1)-pad, x1: Math.max(wx0,wx1)+pad, z1: Math.max(wz0,wz1)+pad, doorId });
+          }
+        } else if (op.type === 'french') {
+          const doorId = op.doorId || `DF_${wallFloor}_${doorAutoSeq++}`;
+          addBox(wallGrp, s0 - 0.08, oy0, -thick/2 - 0.06, s0 + 0.10, oy1, thick/2 + 0.06, trimMat);
+          addBox(wallGrp, s1 - 0.10, oy0, -thick/2 - 0.06, s1 + 0.08, oy1, thick/2 + 0.06, trimMat);
+          if (oy1 >= sill + oh - 0.05) addBox(wallGrp, s0 - 0.08, oy1 - 0.04, -thick/2 - 0.06, s1 + 0.08, oy1 + 0.24, thick/2 + 0.06, trimMat);
+
+          const leafW = (ow - 0.24) / 2;
+          const p1 = new THREE.Group(); p1.position.set(s0 + 0.10, oy0, 0); wallGrp.add(p1);
+          const p2 = new THREE.Group(); p2.position.set(s1 - 0.10, oy0, 0); wallGrp.add(p2);
+          registerDoorLeaf(p1, leafW, visH - 0.04, 0.12, false, true,  1, doorId);
+          registerDoorLeaf(p2, leafW, visH - 0.04, 0.12, false, true, -1, doorId);
+
+          const isOpen = !!state.openDoors[doorId];
+          const openAngle = Math.PI * 0.48;
+          p1.rotation.y = isOpen ? -openAngle : 0;
+          p2.rotation.y = isOpen ?  openAngle : 0;
+          interactiveDoors.push({ id: doorId, kind: 'french', pivot: p1, pivot2: p2, closedAngle: 0, openAngle, currentT: isOpen ? 1 : 0, targetT: isOpen ? 1 : 0 });
+          if (!isUpperGRBand) {
+            const wx0 = x1 + ux * s0, wz0 = z1 + uz * s0;
+            const wx1 = x1 + ux * s1, wz1 = z1 + uz * s1;
+            const pad = thick / 2 + 0.06;
+            colliders.push({ floor: wallFloor, x0: Math.min(wx0,wx1)-pad, z0: Math.min(wz0,wz1)-pad, x1: Math.max(wx0,wx1)+pad, z1: Math.max(wz0,wz1)+pad, doorId });
+          }
+        } else if (op.type === 'garage') {
+          const doorId = op.doorId || `DG_${doorAutoSeq++}`;
+          const gPivot = new THREE.Group();
+          gPivot.position.set(midS, oy0, 0);
+          wallGrp.add(gPivot);
+          const panel = addBox(gPivot, -ow/2, 0, -0.10, ow/2, visH, 0.10, mats.get('siding', '#eeece6', ow/4, visH/2, 'Garage_Door'));
+          panel.userData.doorId = doorId;
+          if (visH > 6.0) {
+            for (let i = 0; i < Math.round(ow / 3.8); i++) {
+              const wx = -ow/2 + 1.0 + i * ((ow - 2.0) / Math.max(1, Math.round(ow / 3.8) - 1));
+              const win = addBox(gPivot, wx - 0.75, visH - 1.45, -0.12, wx + 0.75, visH - 0.55, 0.12, mats.get('glass', '#232c35', 1, 1, 'Garage_Win', { opacity: 0.78 }), false, false);
+              win.userData.doorId = doorId;
+            }
+          }
+          const isOpen = !!state.openDoors[doorId];
+          gPivot.position.y = oy0 + (isOpen ? (visH - 0.6) : 0);
+          interactiveDoors.push({ id: doorId, kind: 'garage', pivot: gPivot, pivot2: null, baseY: oy0, liftH: visH - 0.6, currentT: isOpen ? 1 : 0, targetT: isOpen ? 1 : 0 });
+          if (!isUpperGRBand) {
+            const wx0 = x1 + ux * s0, wz0 = z1 + uz * s0;
+            const wx1 = x1 + ux * s1, wz1 = z1 + uz * s1;
+            const pad = thick / 2 + 0.08;
+            colliders.push({ floor: wallFloor, x0: Math.min(wx0,wx1)-pad, z0: Math.min(wz0,wz1)-pad, x1: Math.max(wx0,wx1)+pad, z1: Math.max(wz0,wz1)+pad, doorId });
+          }
+        } else if (op.type === 'arch') {
+          // Cased architectural archway (always walkable — no collider!)
+          addBox(wallGrp, s0 - 0.04, oy0, -thick/2 - 0.04, s0 + 0.08, oy1, thick/2 + 0.04, trimMat);
+          addBox(wallGrp, s1 - 0.08, oy0, -thick/2 - 0.04, s1 + 0.04, oy1, thick/2 + 0.04, trimMat);
+          if (state.options.archedHallway && oy1 >= oh - 0.2) {
+            const corner = Math.min(0.85, ow * 0.22);
+            const archM = mats.get(effTexIn, effHexIn, 1, 1, 'Arch_Spandrel');
+            addBox(wallGrp, s0, oy1 - corner * 0.6, -thick/2, s0 + corner * 0.75, oy1, thick/2, archM);
+            addBox(wallGrp, s1 - corner * 0.75, oy1 - corner * 0.6, -thick/2, s1, oy1, thick/2, archM);
+          }
+        }
+      }
+      cur = Math.max(cur, s1);
+    }
+    if (cur < len - 0.02) addSeg(cur, len, 0, maxH, true, true);
+  };
+
+  // =========================================================================
+  // A. SITE / 55×100 DAYBREAK LOT + ORGANIC LANDSCAPING + FIREPIT
+  // =========================================================================
+  if (state.showSite && (forExport || state.level !== 'basement')) {
+    const siteGrp = new THREE.Group(); siteGrp.name = 'Site_Daybreak_Lot'; root.add(siteGrp);
+    const gy = -0.55;
+    addBox(siteGrp, -14.0, gy - 0.4, -14.0, 58.0, gy, 98.0, mats.get('grass', '#688753', 14, 22, 'Lawn_Grass'), false, true);
+    addBox(siteGrp, -14.0, gy - 0.08, 86.5, 58.0, gy + 0.05, 91.5, mats.get('concrete', '#d8d5cf', 10, 1, 'Sidewalk_Concrete'), false, true);
+    addBox(siteGrp, 31.2, gy - 0.08, 77.8, 35.8, gy + 0.06, 86.6, mats.get('concrete', '#d8d5cf', 1, 2, 'FrontWalk_Concrete'), false, true);
+    addBox(siteGrp, 13.2, gy - 0.08, -14.0, 45.2, gy + 0.06, 0.2, mats.get('concrete', '#c9c6c0', 5, 3, 'Driveway_Concrete'), false, true);
+
+    // Mulch beds + organic sculpted ornamental shrubs (zero Minecraft cubes!)
+    const mulchM = mats.get('concrete', '#4a3525', 4, 1, 'Landscape_Mulch');
+    addBox(siteGrp, 4.5, gy - 0.02, 79.8, 26.2, gy + 0.09, 83.6, mulchM, false, true);
+    addBox(siteGrp, 26.2, gy - 0.02, 77.8, 41.5, gy + 0.09, 80.6, mulchM, false, true);
+    for (const [sx, sz, sr, sh] of [[7.2,81.4,1.35,1.65],[17.8,81.2,1.2,2.2],[24.6,81.3,1.25,1.7],[28.8,79.2,1.15,1.45],[38.5,79.2,1.35,1.65]]) {
+      const shrub = buildExteriorShrub(mats, sr, sh);
+      shrub.position.set(sx, gy + 0.06, sz);
+      siteGrp.add(shrub);
+    }
+
+    // Private Courtyard & Optional 12×12 Pad + Cylindrical Stone Gas Firepit
+    if (state.options.courtyardPadFirepit) {
+      addBox(siteGrp, 28.5, gy, 30.8, 40.5, gy + 0.14, 42.8, mats.get('concrete', '#d6d3cd', 3, 3, 'Courtyard_Pad'), false, true);
+      const pitStone = mats.get('brick', '#686560', 3, 1, 'Firepit_Stone');
+      const pitBase = new THREE.Mesh(new THREE.CylinderGeometry(1.52, 1.58, 1.32, 24), pitStone);
+      pitBase.position.set(34.5, gy + 0.80, 36.8); pitBase.castShadow = true; pitBase.receiveShadow = true; siteGrp.add(pitBase);
+      const pitCap = new THREE.Mesh(new THREE.CylinderGeometry(1.66, 1.66, 0.16, 24), mats.get('quartz', '#bcb7ae', 1, 1, 'Firepit_Cap'));
+      pitCap.position.set(34.5, gy + 1.50, 36.8); pitCap.castShadow = true; siteGrp.add(pitCap);
+      const ember = new THREE.Mesh(new THREE.CylinderGeometry(1.02, 0.96, 0.14, 18), mats.get('emissive', '#ff8c2e', 1, 1, 'Firepit_Embers', { emissiveIntensity: 2.2 }));
+      ember.position.set(34.5, gy + 1.52, 36.8); siteGrp.add(ember);
+    }
+
+    // Perimeter Privacy Fences
+    const fenceM = mats.get('siding', '#c5b8a3', 10, 1, 'Fence_Wood');
+    addBox(siteGrp, -4.8, gy, -4.0, -4.45, gy + 5.4, 78.0, fenceM);
+    addBox(siteGrp, 46.8, gy, 24.0, 47.15, gy + 5.4, 78.0, fenceM);
+  }
+
+  // =========================================================================
+  // B. UNFINISHED 9'-0" BASEMENT + GARAGE-SIDE EXTERIOR WALK-DOWN ENTRY
+  // =========================================================================
+  if (showBsmt) {
+    const bGrp = new THREE.Group(); bGrp.name = 'Basement_9ft_Unfinished'; root.add(bGrp);
+    const y = Y_BSMT, h = H_BSMT;
+    const concFloor = mats.get('concrete', '#c3c1bd', 6, 6, 'Basement_Slab');
+    const concWallHex = '#9e9c98';
+
+    addBox(bGrp, 0.0, y-0.45, 7.2, 13.4, y, 23.0, concFloor, false, true);
+    addBox(bGrp, 0.0, y-0.45, 22.8, 23.2, y, 50.8, concFloor, false, true);
+    addBox(bGrp, 23.0, y-0.45, 22.8, 41.0, y, 29.8, concFloor, false, true);
+    addBox(bGrp, 0.0, y-0.45, 50.6, 41.0, y, 69.0, concFloor, false, true);
+    addBox(bGrp, 0.0, y-0.45, 68.8, 25.8, y, 78.0, concFloor, false, true);
+    addBox(bGrp, 5.8, y-0.45, 77.8, 25.8, y, 80.0, concFloor, false, true);
+
+    if (!forExport && state.level === 'basement') {
+      const unexM = mats.get('concrete', '#6c6a66', 4, 4, 'Unexcavated');
+      addBox(bGrp, 13.4, y, 0.0, 44.8, y+2.2, 22.8, unexM);
+      addBox(bGrp, 23.2, y, 43.0, 41.0, y+2.2, 50.8, unexM);
+      addBox(bGrp, 25.8, y, 69.0, 41.0, y+2.2, 77.8, unexM);
+    }
+
+    addWall(bGrp, 0.35, 7.4, 13.4, 7.4, y, h, 0.7, [{ pos: 6.8, w: 4.0, sill: 4.8, h: 3.4, type: 'window' }], concWallHex, concWallHex, 'concrete', true, true, { id:'W-BSMT-N', label:'Basement North Wall', floor:'basement' });
+    addWall(bGrp, 13.4, 7.4, 13.4, 22.8, y, h, 0.7, [], concWallHex, concWallHex, 'concrete', true, true, { id:'W-BSMT-NE', label:'Basement Garage Wall (North)', floor:'basement' });
+    addWall(bGrp, 13.4, 22.8, 40.8, 22.8, y, h, 0.7, [], concWallHex, concWallHex, 'concrete', true, true, { id:'W-BSMT-GAR', label:'Basement Storage / Garage Wall', floor:'basement' });
+    addWall(bGrp, 40.8, 22.8, 40.8, 29.8, y, h, 0.7, [], concWallHex, concWallHex, 'concrete', true, true, { id:'W-BSMT-STG-E', label:'Basement Storage East Wall', floor:'basement' });
+    addWall(bGrp, 23.0, 29.8, 40.8, 29.8, y, h, 0.7, [], concWallHex, concWallHex, 'concrete', true, false, { id:'W-BSMT-STG-S', label:'Basement Storage South Wall', floor:'basement' });
+
+    const bsmtEntryOps = state.options.garageSideBsmtEntry
+      ? [{ pos: 2.6, w: 3.2, sill: 0.0, h: 6.8, type: 'extdoor', swing: -1, doorId: 'D_BSMT_EXT' }]
+      : [{ pos: 5.5, w: 4.0, sill: 4.8, h: 3.4, type: 'window' }];
+    addWall(bGrp, 23.0, 29.8, 23.0, 50.8, y, h, 0.7, bsmtEntryOps, concWallHex, concWallHex, 'concrete', true, true, { id:'W-BSMT-ENTRY', label:'Basement Garage-Side Entry Wall', floor:'basement' });
+    addWall(bGrp, 23.0, 50.8, 40.8, 50.8, y, h, 0.7, [], concWallHex, concWallHex, 'concrete', true, true, { id:'W-BSMT-PATIO', label:'Basement Patio Wall', floor:'basement' });
+    addWall(bGrp, 40.8, 50.8, 40.8, 68.8, y, h, 0.7, [{ pos: 12.5, w: 4.0, sill: 4.8, h: 3.4, type: 'window' }], concWallHex, concWallHex, 'concrete', true, true, { id:'W-BSMT-E', label:'Basement East Wall', floor:'basement' });
+    addWall(bGrp, 25.8, 68.8, 40.8, 68.8, y, h, 0.7, [], concWallHex, concWallHex, 'concrete', true, false, { id:'W-BSMT-SE', label:'Basement South-East Wall', floor:'basement' });
+    addWall(bGrp, 25.8, 68.8, 25.8, 79.8, y, h, 0.7, [], concWallHex, concWallHex, 'concrete', true, true, { id:'W-BSMT-FOY', label:'Basement Front-Right Wall', floor:'basement' });
+    addWall(bGrp, 5.8, 79.8, 25.8, 79.8, y, h, 0.7, [], concWallHex, concWallHex, 'concrete', true, false, { id:'W-BSMT-S', label:'Basement Front Wall', floor:'basement' });
+    addWall(bGrp, 5.8, 77.8, 5.8, 79.8, y, h, 0.7, [], concWallHex, concWallHex, 'concrete', true, false);
+    addWall(bGrp, 0.35, 77.8, 5.8, 77.8, y, h, 0.7, [], concWallHex, concWallHex, 'concrete', true, false);
+    addWall(bGrp, 0.35, 7.4, 0.35, 77.8, y, h, 0.7, [
+      { pos: 25.5, w: 4.0, sill: 4.8, h: 3.4, type: 'window' },
+      { pos: 57.0, w: 4.0, sill: 4.8, h: 3.4, type: 'window' }
+    ], concWallHex, concWallHex, 'concrete', true, false, { id:'W-BSMT-W', label:'Basement West Wall', floor:'basement' });
+
+    // Exterior Garage-Side Concrete Walk-Down Basement Stairwell
+    if (state.options.garageSideBsmtEntry) {
+      const sx0 = 23.35, sx1 = 27.3;
+      const cheekTop = (!forExport && state.level === 'basement' && wallMode !== 'full') ? (y + 4.3) : -0.35;
+      const cwMat = mats.get('concrete', '#9e9c98', 2, 2, 'Stair_Retaining_Wall');
+      addBox(bGrp, sx0, y - 0.35, 30.0, sx1, y, 34.4, concFloor);
+      addBox(bGrp, sx1 - 0.45, y, 30.0, sx1, cheekTop, 42.6, cwMat);
+      addBox(bGrp, sx0, y, 29.9, sx1, cheekTop, 30.35, cwMat);
+      const steps = 13, rise = (-0.55 - y) / steps, run = (42.2 - 34.4) / steps;
+      for (let i = 0; i < steps; i++) {
+        addBox(bGrp, sx0, y, 34.4 + i*run, sx1 - 0.45, y + (i+1)*rise, 34.4 + (i+1)*run + 0.02, concFloor);
+      }
+      if (wallMode === 'full' || state.level !== 'basement') {
+        for (const rz of [30.15, 36.2, 42.3]) addBox(bGrp, sx1-0.28, -0.35, rz, sx1-0.16, 2.8, rz+0.12, darkMet);
+        addBox(bGrp, sx1-0.28, 2.68, 30.1, sx1-0.16, 2.82, 42.45, darkMet);
+      }
+    }
+
+    // Steel Lally Columns, Overhead Steel I-Beam, Mechanicals & Interior Basement Stairs
+    const colM = mats.get('blackmetal', '#3a3e44');
+    for (const [px, pz] of [[13.2,30.0],[13.2,46.8],[13.2,60.0],[25.8,59.5],[18.2,68.8]]) {
+      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, h - 0.6, 12), colM);
+      post.position.set(px, y + (h - 0.6)/2, pz); post.castShadow = true; bGrp.add(post);
+    }
+    if (wallMode === 'full') {
+      addBox(bGrp, 12.9, y+h-0.75, 22.8, 13.5, y+h, 69.0, colM);
+      addBox(bGrp, 0.5, y+h-0.75, 50.5, 40.5, y+h, 51.1, colM);
+    }
+    // Dual Furnaces + Tankless Water Heater
+    addBox(bGrp, 1.0, y, 43.2, 3.0, y+4.8, 45.2, mats.get('steel', '#8b9096'));
+    addBox(bGrp, 1.2, y+4.8, 43.4, 2.8, y+h-0.2, 45.0, steelMat);
+    addBox(bGrp, 1.0, y, 40.6, 2.6, y+4.6, 42.4, mats.get('steel', '#8b9096'));
+    addBox(bGrp, 1.1, y+3.5, 38.4, 2.2, y+6.2, 39.8, ceramMat);
+
+    // Interior Basement Stairs (X=3.6 at Y=-10 up to X=17.6 at Y=0)
+    const bSteps = 16, bRise = (Y_MAIN - y) / bSteps, bRun = 14.0 / bSteps;
+    const stairWood = mats.get('lvp', '#b9966c', 1, 1, 'Stair_Treads');
+    for (let i = 0; i < bSteps; i++) {
+      addBox(bGrp, 3.6 + i*bRun, y + (i+1)*bRise - 0.22, 47.05, 3.6 + (i+1)*bRun + 0.08, y + (i+1)*bRise, 50.35, stairWood);
+    }
+    addWall(bGrp, 3.0, 46.9, 18.0, 46.9, y, h, 0.35, [], '#c4aa8a');
+    addWall(bGrp, 3.0, 50.6, 18.0, 50.6, y, h, 0.35, [], '#c4aa8a');
+
+    if (showCeilings) {
+      for (const [lx, lz] of [[12,60],[32,60],[14,34],[31,26],[8,16]]) addCanLight(bGrp, lx, y + h, lz);
+    }
+
+    if (state.options.ghostFutureBasement && !forExport) {
+      const gh = Math.min(h, wallMode === 'full' ? 8.5 : 4.0);
+      const gm = mats.get('flat', '#3b82f6', 1, 1, 'Future_Basement_Ghost', { transparent: true, opacity: 0.24 });
+      addBox(bGrp, 0.7, y, 17.5, 13.0, y+gh, 17.8, gm, false, false);
+      addBox(bGrp, 0.7, y, 22.8, 13.0, y+gh, 23.1, gm, false, false);
+      addBox(bGrp, 13.0, y, 23.0, 13.3, y+gh, 37.8, gm, false, false);
+      addBox(bGrp, 0.7, y, 37.8, 13.3, y+gh, 38.1, gm, false, false);
+      addBox(bGrp, 25.6, y, 50.8, 25.9, y+gh, 68.8, gm, false, false);
+      addBox(bGrp, 25.6, y, 58.0, 40.5, y+gh, 58.3, gm, false, false);
+    }
+  }
+
+  // =========================================================================
+  // C. MAIN FLOOR (9'-0" CEILING, 18'-1" 2-STORY GREAT ROOM, REAL MILLWORK)
+  // =========================================================================
+  if (showMain) {
+    const mGrp = new THREE.Group(); mGrp.name = 'Main_Floor'; root.add(mGrp);
+    const y = Y_MAIN, h = H_MAIN;
+    const colH = (wallMode === 'full' || showRoof) ? h : (wallMode === 'cutaway' ? 4.1 : 1.4);
+
+    // Subfloor structure (leaves open stairwell cutout at X=4.2..17.8, Z=47.0..50.6!)
+    const subM = mats.get('drywall', '#dedbd5', 1, 1, 'Subfloor_Deck');
+    addBox(mGrp, 0.0, y-0.95, 7.2, 13.4, y-0.02, 23.0, subM, false, true);
+    addBox(mGrp, 0.0, y-0.95, 22.8, 23.2, y-0.02, 47.0, subM, false, true);
+    addBox(mGrp, 0.0, y-0.95, 47.0, 4.2, y-0.02, 50.6, subM, false, true);
+    addBox(mGrp, 17.8, y-0.95, 47.0, 23.2, y-0.02, 50.6, subM, false, true);
+    addBox(mGrp, 23.0, y-0.95, 22.8, 41.0, y-0.02, 29.8, subM, false, true);
+    addBox(mGrp, 0.0, y-0.95, 50.6, 41.0, y-0.02, 69.0, subM, false, true);
+    addBox(mGrp, 0.0, y-0.95, 68.8, 25.8, y-0.02, 78.0, subM, false, true);
+    addBox(mGrp, 5.8, y-0.95, 77.8, 25.8, y-0.02, 80.0, subM, false, true);
+
+    // Finish Floors (Wide-plank European Oak LVP, Plush Carpet, Large-Format Porcelain Tile)
+    const fy = y + 0.02;
+    addBox(mGrp, 0.5, y-0.02, 50.6, 40.8, fy, 68.8, mats.get('lvp', lvpHex, 5, 3, 'Floor_Main_LVP'), false, true);
+    addBox(mGrp, 0.5, y-0.02, 68.8, 5.8, fy, 77.7, mats.get('lvp', lvpHex, 1, 1.5, 'Floor_Main_LVP'), false, true);
+    addBox(mGrp, 18.2, y-0.02, 68.8, 25.8, fy, 79.8, mats.get('lvp', lvpHex, 1.2, 1.8, 'Floor_Main_LVP'), false, true);
+    addBox(mGrp, 18.0, y-0.02, 23.0, 23.0, fy, 50.8, mats.get('lvp', lvpHex, 1, 4.5, 'Floor_Main_LVP'), false, true);
+    addBox(mGrp, 12.4, y-0.02, 41.2, 18.0, fy, 46.8, mats.get('lvp', lvpHex, 1, 1, 'Floor_Main_LVP'), false, true);
+    addBox(mGrp, 23.0, y-0.02, 23.0, 40.8, fy, 29.6, mats.get('lvp', lvpHex, 2.5, 1, 'Floor_Main_LVP'), false, true);
+    addBox(mGrp, 0.5, y-0.02, 23.0, 18.0, fy, 37.8, mats.get('carpet', crpHex, 4, 3.5, 'Floor_Carpet'), false, true);
+    addBox(mGrp, 0.5, y-0.02, 38.0, 12.4, fy, 46.8, mats.get('carpet', crpHex, 3, 2, 'Floor_Carpet'), false, true);
+    addBox(mGrp, 5.9, y-0.02, 68.8, 18.2, fy, 79.8, mats.get('carpet', crpHex, 3, 2.8, 'Floor_Carpet'), false, true);
+    addBox(mGrp, 0.5, y-0.02, 7.4, 13.2, fy, 22.8, mats.get('tile', '#f3f1ed', 3.5, 4, 'Floor_OwnerBath_Tile'), false, true);
+
+    // 3-Car Garage Concrete Slab + Mudroom Steps (sits cleanly above -0.55 exterior grade!)
+    const gy = y - 0.45;
+    const garConc = mats.get('concrete', '#c8c6c2', 5, 4, 'Garage_Slab');
+    addBox(mGrp, 13.4, gy-0.35, 0.0, 44.8, gy, 22.8, garConc, false, true);
+    addBox(mGrp, 23.6, gy, 21.3, 26.8, gy+0.22, 22.6, garConc);
+    addBox(mGrp, 23.6, gy+0.22, 21.9, 26.8, y-0.02, 22.6, garConc);
+
+    // Covered Patio & Front Covered Porch + Craftsman Bracketed Columns
+    const patioConc = mats.get('concrete', '#d8d5cf', 4, 2, 'Patio_Concrete');
+    addBox(mGrp, 23.0, y-0.55, 43.0, 41.0, y-0.04, 50.8, patioConc, false, true);
+    addBox(mGrp, 40.05, y-0.04, 43.05, 40.85, y+colH, 43.85, trimMat);
+    if (wallMode === 'full' || showRoof) addBox(mGrp, 23.2, y+h-0.7, 43.1, 40.9, y+h, 43.9, trimMat);
+
+    addBox(mGrp, 25.8, y-0.55, 68.8, 41.0, y-0.04, 77.8, patioConc, false, true);
+    addBox(mGrp, 31.2, y-0.55, 77.8, 35.8, y-0.28, 78.9, patioConc, false, true);
+    for (const cx of [26.3, 33.4, 40.4]) {
+      // Tapered stone pedestal base + crisp white Craftsman column + corbel bracket!
+      addBox(mGrp, cx-0.55, y-0.04, 76.78, cx+0.55, y+Math.min(colH, 2.8), 77.86, mats.get('brick', brkHex, 1, 1, 'Porch_Base_Brick'));
+      addBox(mGrp, cx-0.62, y+Math.min(colH, 2.75), 76.70, cx+0.62, y+Math.min(colH, 2.95), 77.94, trimMat);
+      if (colH > 2.95) addBox(mGrp, cx-0.30, y+2.95, 77.02, cx+0.30, y+colH, 77.62, trimMat);
+      if (wallMode === 'full' || showRoof) addBox(mGrp, cx-1.1, y+h-1.35, 77.15, cx+1.1, y+h-0.9, 77.5, trimMat);
+    }
+    if (wallMode === 'full' || showRoof) addBox(mGrp, 25.8, y+h-0.9, 77.0, 41.0, y+h, 77.7, trimMat);
+
+    // Main Floor Exterior Walls
+    addWall(mGrp, 0.25, 7.4, 0.25, 22.8, y, h, 0.55, [], wallHex, sidHex, 'siding', true, false, { id:'W-OBATH-W', label:"Owner's Bath West Wall", floor:'main' });
+    addWall(mGrp, 0.25, 22.8, 0.25, 37.9, y, h, 0.55, [
+      { pos: 5.1, w: 3.4, sill: 2.5, h: 5.0, type: 'window' },
+      { pos: 10.1, w: 3.4, sill: 2.5, h: 5.0, type: 'window' },
+    ], wallHex, sidHex, 'siding', true, false, { id:'W-OWNER-HEAD', label:"Owner's Suite Headboard Wall", floor:'main' });
+    addWall(mGrp, 0.25, 37.9, 0.25, 50.8, y, h, 0.55, [], wallHex, sidHex, 'siding', true, false, { id:'W-WIC-W', label:"Owner's WIC West Wall", floor:'main' });
+    addWall(mGrp, 0.25, 50.8, 0.25, 77.8, y, h, 0.55, [
+      { pos: 4.6, w: 3.4, sill: 3.4, h: 4.0, type: 'window' },
+      { pos: 14.1, w: 3.4, sill: 3.4, h: 4.0, type: 'window' },
+    ], wallHex, sidHex, 'siding', true, false, { id:'W-KITCH-W', label:'Kitchen Range Wall', floor:'main' });
+
+    addWall(mGrp, 0.25, 7.4, 13.4, 7.4, y, h, 0.55, [{ pos: 8.5, w: 3.8, sill: 4.6, h: 2.8, type: 'window' }], wallHex, sidHex, 'siding', true, true, { id:'W-OBATH-N', label:"Owner's Bath Tub/Shower Wall", floor:'main' });
+    addWall(mGrp, 13.4, 0.25, 13.4, 22.8, y-0.65, h+0.65, 0.55, [], '#e4e2dd', sidHex, 'siding', true, false);
+    addWall(mGrp, 13.4, 0.25, 44.8, 0.25, y-0.65, h+0.65, 0.55, [
+      { pos: 10.0, w: 16.0, sill: 0.0, h: 8.0, type: 'garage', doorId: 'DG_DOUBLE' },
+      { pos: 25.0, w: 9.0,  sill: 0.0, h: 8.0, type: 'garage', doorId: 'DG_SINGLE' },
+    ], '#e4e2dd', sidHex, 'siding', true, true);
+    addWall(mGrp, 44.8, 0.25, 44.8, 22.8, y-0.65, h+0.65, 0.55, [{ pos: 16.5, w: 3.0, sill: 0.0, h: 6.8, type: 'door', swing: -1, doorId: 'D_GAR_MAN' }], '#e4e2dd', sidHex, 'siding', true, true);
+    addWall(mGrp, 40.8, 22.8, 44.8, 22.8, y-0.65, h+0.65, 0.55, [], '#e4e2dd', sidHex, 'siding', true, false);
+    addWall(mGrp, 13.4, 22.8, 40.8, 22.8, y, h, 0.55, [{ pos: 11.8, w: 3.0, sill: 0.0, h: 6.8, type: 'door', swing: 1, doorId: 'D_GAR_MUD' }], wallHex, '#e4e2dd', 'drywall', false, false, { id:'W-MUD-N', label:'Mudroom & Laundry Back Wall', floor:'main' });
+
+    addWall(mGrp, 40.8, 22.8, 40.8, 29.8, y, h, 0.55, [], wallHex, sidHex, 'siding', true, true, { id:'W-LAUN-E', label:'Laundry East Wall', floor:'main' });
+    addWall(mGrp, 23.0, 29.8, 40.8, 29.8, y, h, 0.55, [
+      { pos: 3.8, w: 3.2, sill: 2.6, h: 4.8, type: 'window' },
+      { pos: 12.2, w: 4.0, sill: 2.6, h: 4.8, type: 'window' },
+    ], wallHex, sidHex, 'siding', true, false, { id:'W-MUD-S', label:'Mudroom & Laundry Courtyard Wall', floor:'main' });
+    addWall(mGrp, 23.0, 29.8, 23.0, 50.8, y, h, 0.55, [
+      { pos: 4.5, w: 3.2, sill: 2.2, h: 5.5, type: 'window' },
+      { pos: 10.5, w: 3.2, sill: 2.2, h: 5.5, type: 'window' },
+      { pos: 18.0, w: 3.2, sill: 0.0, h: 7.2, type: 'extdoor', swing: 1, doorId: 'D_PATIO_EXT' },
+    ], wallHex, sidHex, 'siding', true, true, { id:'W-HALL-E', label:'Gallery Hallway Courtyard Wall', floor:'main' });
+
+    const isTwoStoryGR = (forExport || state.level === 'all') && (wallMode === 'full' || showRoof);
+    const grBaseH = isTwoStoryGR ? 10.0 : h;
+    addWall(mGrp, 23.0, 50.8, 40.8, 50.8, y, grBaseH, 0.55, [
+      { pos: 6.5, w: 4.6, sill: 2.0, h: 5.6, type: 'window' },
+      { pos: 13.0, w: 4.6, sill: 2.0, h: 5.6, type: 'window' },
+    ], wallHex, sidHex, 'siding', true, true, { id:'W-GR-N', label:'Great Room Patio Wall', floor:'main' });
+    addWall(mGrp, 40.8, 50.8, 40.8, 68.8, y, grBaseH, 0.55, [
+      { pos: 3.5, w: 3.2, sill: 2.2, h: 5.5, type: 'window' },
+      { pos: 14.5, w: 3.2, sill: 2.2, h: 5.5, type: 'window' },
+    ], wallHex, sidHex, 'siding', true, true, { id:'W-GR-FP', label:'Great Room Fireplace Wall', floor:'main' });
+    addWall(mGrp, 25.8, 68.8, 40.8, 68.8, y, grBaseH, 0.55, [
+      { pos: 4.2, w: 3.6, sill: 2.0, h: 5.8, type: 'window' },
+      { pos: 10.8, w: 3.6, sill: 2.0, h: 5.8, type: 'window' },
+    ], wallHex, sidHex, 'siding', true, false, { id:'W-GR-S', label:'Great Room Front Porch Wall', floor:'main' });
+
+    if (isTwoStoryGR) {
+      addWall(mGrp, 23.0, 50.8, 40.8, 50.8, Y_SEC, H_SEC + 0.08, 0.55, [
+        { pos: 6.5, w: 3.6, sill: 2.2, h: 4.0, type: 'window' },
+        { pos: 13.0, w: 3.6, sill: 2.2, h: 4.0, type: 'window' },
+      ], wallHex, sidHex, 'siding', true, true, { id:'W-GR-N', label:'Great Room Patio Wall', floor:'main' });
+      addWall(mGrp, 40.8, 50.8, 40.8, 68.8, Y_SEC, H_SEC + 0.08, 0.55, [
+        { pos: 3.5, w: 3.0, sill: 2.2, h: 4.0, type: 'window' },
+        { pos: 14.5, w: 3.0, sill: 2.2, h: 4.0, type: 'window' },
+      ], wallHex, sidHex, 'siding', true, true, { id:'W-GR-FP', label:'Great Room Fireplace Wall', floor:'main' });
+      addWall(mGrp, 25.8, 68.8, 40.8, 68.8, Y_SEC, H_SEC + 0.08, 0.55, [
+        { pos: 4.2, w: 2.8, sill: 2.2, h: 3.5, type: 'window' },
+        { pos: 10.8, w: 2.8, sill: 2.2, h: 3.5, type: 'window' },
+      ], wallHex, sidHex, 'siding', true, false, { id:'W-GR-S', label:'Great Room Front Porch Wall', floor:'main' });
+
+      if (state.options.greatRoomBeams) {
+        const beamM = mats.get('lvp', '#' + new THREE.Color(lvpHex).multiplyScalar(0.75).getHexString(), 3, 1, 'GreatRoom_Wood_Beams');
+        for (const bz of [54.2, 59.8, 65.4]) addBox(mGrp, 25.8, H_GREAT - 0.85, bz - 0.35, 40.6, H_GREAT, bz + 0.35, beamM);
+        // Sculpted Matte Black Ceiling Fan suspended from 18'-1" ceiling
+        const downrod = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 3.6, 10), darkMet);
+        downrod.position.set(33.25, H_GREAT - 1.8, 59.75); mGrp.add(downrod);
+        const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.46, 0.38, 18), darkMet);
+        hub.position.set(33.25, H_GREAT - 3.65, 59.75); mGrp.add(hub);
+        for (let b = 0; b < 5; b++) {
+          const blade = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.05, 0.42), darkMet);
+          const ba = (b / 5) * Math.PI * 2;
+          blade.position.set(33.25 + Math.cos(ba) * 1.45, H_GREAT - 3.68, 59.75 + Math.sin(ba) * 1.45);
+          blade.rotation.y = -ba;
+          mGrp.add(blade);
+        }
+      }
+    }
+
+    // Great Room Fireplace Bump-In (Tactile Stacked Ledgestone + Hearth + Wood Mantel + Glowing Firebox!)
+    if (state.options.fireplaceBumpIn) {
+      const fpH = isTwoStoryGR ? H_GREAT : (wallMode === 'full' ? h : (wallMode === 'cutaway' ? 4.1 : 1.4));
+      const fpOv = state.wallOverrides['W-GR-FP'];
+      const chHex = fpOv && fpOv.color ? fpOv.color : wallHex;
+      const stoneM = mats.get('brick', '#9a8c7c', 2.5, 2.2, 'Fireplace_Ledgestone');
+      addBox(mGrp, 39.0, y, 57.3, 40.5, y + Math.min(fpH, 5.05), 62.3, stoneM);
+      if (fpH > 5.05) addBox(mGrp, 39.1, y+5.05, 57.4, 40.5, y+fpH, 62.2, mats.get('drywall', chHex, 1, 2, 'Fireplace_Chimney'));
+      if (fpH > 4.6) addBox(mGrp, 38.45, y+4.55, 56.9, 40.5, y+5.08, 62.7, trimMat);
+      addBox(mGrp, 38.65, y, 57.0, 40.5, y+0.32, 62.6, mats.get('quartz', '#c6c0b6', 1, 2, 'Fireplace_Hearth'));
+      addBox(mGrp, 38.92, y+0.95, 58.3, 39.25, y+3.35, 61.3, darkMet);
+      addBox(mGrp, 38.88, y+1.22, 58.68, 38.96, y+2.35, 60.92, mats.get('emissive', '#ff9d3b', 1, 1, 'Fireplace_Flame', { emissiveIntensity: 2.3 }), false, false);
+    }
+
+    // Front Brick Bay & Foyer Entry Door
+    addWall(mGrp, 25.8, 68.8, 25.8, 79.8, y, isTwoStoryGR ? 10.6 : h, 0.55, [{ pos: 5.8, w: 3.4, sill: 0.0, h: 7.2, type: 'extdoor', swing: -1, doorId: 'D_FRONT_ENTRY' }], wallHex, brkHex, 'brick', true, true, { id:'W-FOY-E', label:'Foyer Entry Door Wall', floor:'main' });
+    addWall(mGrp, 5.8, 79.8, 25.8, 79.8, y, isTwoStoryGR ? 10.0 : h, 0.55, [
+      { pos: 4.2, w: 3.2, sill: 2.0, h: 5.8, type: 'window' },
+      { pos: 7.8, w: 3.2, sill: 2.0, h: 5.8, type: 'window' },
+      { pos: 16.0, w: 2.2, sill: 2.6, h: 4.8, type: 'window' },
+    ], wallHex, brkHex, 'brick', true, false, { id:'W-FLEX-S', label:'Flex & Foyer Front Wall', floor:'main' });
+    addWall(mGrp, 5.8, 77.8, 5.8, 79.8, y, isTwoStoryGR ? 10.0 : h, 0.55, [], wallHex, brkHex, 'brick', true, false);
+    addWall(mGrp, 0.25, 77.8, 5.8, 77.8, y, isTwoStoryGR ? 10.0 : h, 0.55, [], wallHex, sidHex, 'siding', true, false);
+
+    // Main Floor Interior Walls
+    addWall(mGrp, 5.8, 68.8, 5.8, 77.8, y, h, 0.4, [], wallHex, null, 'drywall', false, false, { id:'W-FLEX-W', label:'Flex Room West Wall (Pantry)', floor:'main' });
+    addWall(mGrp, 5.8, 68.8, 18.2, 68.8, y, h, 0.4, [], wallHex, null, 'drywall', false, false, { id:'W-FLEX-N', label:'Flex Room Accent Wall (North)', floor:'main' });
+    addWall(mGrp, 18.2, 68.8, 18.2, 79.8, y, h, 0.4, [
+      { pos: 5.5, w: 5.4, sill: 0.0, h: 7.2, type: state.options.flexFrenchDoors ? 'french' : 'arch', doorId: 'DF_FLEX_FOY' }
+    ], wallHex, null, 'drywall', false, false, { id:'W-FLEX-FOY', label:'Flex ↔ Foyer Entry Wall', floor:'main' });
+
+    addWall(mGrp, 12.2, 50.8, 12.2, 53.6, y, h, 0.35, [], wallHex);
+    addWall(mGrp, 18.0, 50.8, 18.0, 53.6, y, h, 0.35, [], wallHex);
+    addWall(mGrp, 12.2, 53.6, 18.0, 53.6, y, h, 0.35, [{ pos: 2.9, w: 3.4, sill: 0.0, h: 6.8, type: 'door', swing: 1, doorId: 'D_DIN_PANTRY' }], wallHex, null, 'drywall', false, false, { id:'W-DIN-N', label:'Dining Pantry Wall', floor:'main' });
+    addWall(mGrp, 0.5, 46.8, 18.0, 46.8, y, h, 0.4, [], wallHex);
+    addWall(mGrp, 4.2, 50.6, 18.0, 50.6, y, h, 0.4, [], wallHex, null, 'drywall', false, false, { id:'W-KITCH-N', label:'Kitchen Fridge / Stair Wall', floor:'main' });
+
+    // Main-to-2nd Staircase (walkable from X=4.2 up to X=17.8!) + Wood Handrail
+    const mSteps = 16, mRise = (Y_SEC - y) / mSteps, mRun = 13.6 / mSteps;
+    const mStairM = mats.get('lvp', lvpHex, 1, 1, 'Main_Stair_Treads');
+    for (let i = 0; i < mSteps; i++) {
+      addBox(mGrp, 4.2 + i*mRun, y + (i+1)*mRise - 0.22, 47.05, 4.2 + (i+1)*mRun + 0.08, y + (i+1)*mRise, 50.35, mStairM);
+      // White painted risers!
+      addBox(mGrp, 4.2 + i*mRun, y + i*mRise, 47.05, 4.2 + i*mRun + 0.08, y + (i+1)*mRise - 0.18, 50.35, trimMat, false, true);
+    }
+
+    addWall(mGrp, 0.5, 37.9, 18.0, 37.9, y, h, 0.4, [{ pos: 3.2, w: 2.8, sill: 0.0, h: 6.8, type: 'door', swing: -1, doorId: 'D_WIC' }], wallHex, null, 'drywall', false, false, { id:'W-OWNER-S', label:"Owner's Suite South Wall", floor:'main' });
+    addWall(mGrp, 12.4, 37.9, 12.4, 46.8, y, h, 0.35, [], wallHex);
+    addWall(mGrp, 12.4, 41.2, 18.0, 41.2, y, h, 0.35, [], wallHex);
+    addWall(mGrp, 18.0, 37.9, 18.0, 46.8, y, h, 0.4, [{ pos: 6.0, w: 2.6, sill: 0.0, h: 6.8, type: 'door', swing: -1, doorId: 'D_PWDR' }], wallHex, null, 'drywall', false, false, { id:'W-HALL-W', label:'Gallery Hallway West Wall', floor:'main' });
+    addWall(mGrp, 18.0, 23.0, 18.0, 37.9, y, h, 0.4, [{ pos: 12.8, w: 3.0, sill: 0.0, h: 6.8, type: 'door', swing: -1, doorId: 'D_OWNER_ENTRY' }], wallHex, null, 'drywall', false, false, { id:'W-OWNER-E', label:"Owner's Suite TV Wall", floor:'main' });
+    addWall(mGrp, 0.5, 22.8, 13.4, 22.8, y, h, 0.4, [{ pos: 4.5, w: 3.0, sill: 0.0, h: 6.8, type: state.options.archedHallway ? 'arch' : 'door', swing: 1, doorId: 'D_OWNER_BATH' }], wallHex, null, 'drywall', false, false, { id:'W-OWNER-N', label:"Owner's Suite / Bath Wall", floor:'main' });
+    addWall(mGrp, 3.9, 7.4, 3.9, 14.0, y, h, 0.35, [], wallHex);
+    addWall(mGrp, 0.5, 14.0, 3.9, 14.0, y, h, 0.35, [{ pos: 1.7, w: 2.4, sill: 0.0, h: 6.8, type: 'door', swing: 1, doorId: 'D_OBATH_WC' }], wallHex);
+    addWall(mGrp, 0.5, 17.8, 3.0, 17.8, y, h, 0.35, [], wallHex);
+    addWall(mGrp, 3.0, 17.8, 3.0, 22.8, y, h, 0.35, [{ pos: 2.5, w: 2.4, sill: 0.0, h: 6.8, type: 'door', swing: 1, doorId: 'D_OBATH_LINEN' }], wallHex);
+
+    if (!state.options.removeHallCloset) {
+      addWall(mGrp, 18.0, 25.5, 23.0, 25.5, y, h, 0.35, [{ pos: 2.5, w: 3.0, sill: 0.0, h: 6.8, type: 'door', swing: 1, doorId: 'D_HALL_CLOSET' }], wallHex);
+    }
+    addWall(mGrp, 23.0, 23.0, 23.0, 29.8, y, h, 0.4, [{ pos: 4.2, w: 3.6, sill: 0.0, h: 7.4, type: 'arch' }], wallHex);
+    addWall(mGrp, 30.1, 23.0, 30.1, 29.8, y, h, 0.35, [{ pos: 4.8, w: 3.2, sill: 0.0, h: 7.4, type: state.options.archedHallway ? 'arch' : 'door', swing: 1, doorId: 'D_LAUNDRY' }], wallHex);
+    if (state.options.archedHallway) {
+      addWall(mGrp, 18.0, 50.8, 23.0, 50.8, y, h, 0.45, [{ pos: 2.5, w: 4.1, sill: 0.0, h: 7.6, type: 'arch' }], wallHex);
+    }
+
+    // ---- DESIGNER KITCHEN MILLWORK, TILE BACKSPLASH, APPLIANCES & PENDANTS ----
+    const fixGrp = new THREE.Group(); fixGrp.name = 'Main_Fixtures'; mGrp.add(fixGrp);
+    const cntMat = mats.get('quartz', cntHex, 2, 2, 'Countertop_Quartz');
+    const bksMat = mats.get('tile', '#f7f5f0', 4, 2, 'Kitchen_Backsplash_Tile');
+    const upperH = state.options.chefKitchen ? 3.5 : 2.5;
+
+    addShakerCab(fixGrp, 0.55, y, 51.0, 2.65, y+2.9, 58.2, cabHex, '+x');
+    addBox(fixGrp, 0.55, y+2.9, 51.0, 2.78, y+3.04, 58.2, cntMat);
+    addShakerCab(fixGrp, 0.55, y, 61.0, 2.65, y+2.9, 68.0, cabHex, '+x');
+    addBox(fixGrp, 0.55, y+2.9, 61.0, 2.78, y+3.04, 68.0, cntMat);
+    // Porcelain tile backsplash behind kitchen range & perimeter counters
+    addBox(fixGrp, 0.53, y+3.04, 51.0, 0.60, y+Math.min(wallMode==='low'?3.2:4.65, 4.65), 68.0, bksMat, false, true);
+
+    // Slide-in 30" Stainless Gas Range with cooktop grates, glass oven window & stainless handle
+    addBox(fixGrp, 0.6, y, 58.3, 2.82, y+3.04, 60.9, steelMat);
+    addBox(fixGrp, 0.78, y+3.04, 58.48, 2.65, y+3.12, 60.72, darkMet);
+    addBox(fixGrp, 2.80, y+0.85, 58.62, 2.87, y+2.25, 60.58, mats.get('glass', '#181c22', 1, 1, 'Oven_Glass', { opacity: 0.90 }));
+    addBox(fixGrp, 2.86, y+2.42, 58.55, 2.98, y+2.50, 60.65, steelMat);
+
+    if (wallMode === 'full' || showRoof) {
+      addShakerCab(fixGrp, 0.55, y+4.65, 51.2, 1.68, y+4.65+upperH, 55.2, cabHex, '+x');
+      addShakerCab(fixGrp, 0.55, y+4.65, 63.6, 1.68, y+4.65+upperH, 67.8, cabHex, '+x');
+      if (state.options.chefKitchen) {
+        addBox(fixGrp, 0.55, y+5.25, 58.2, 2.35, y+6.0, 61.0, steelMat);
+        addBox(fixGrp, 0.55, y+6.0, 59.0, 1.55, y+h, 60.2, steelMat);
+      } else {
+        addBox(fixGrp, 0.55, y+4.8, 58.3, 1.85, y+6.3, 60.9, steelMat);
+      }
+      // Sculpted Matte-Black Acadia Island Pendants + Warm Glowing Frosted Globes!
+      for (const pz of [59.0, 62.6]) {
+        const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, h - 6.25, 8), darkMet);
+        rod.position.set(8.6, y + 6.25 + (h - 6.25)/2, pz); fixGrp.add(rod);
+        const shade = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.62, 0.72, 22, 1, true), darkMet);
+        shade.material.side = THREE.DoubleSide;
+        shade.position.set(8.6, y + 5.92, pz); shade.castShadow = true; fixGrp.add(shade);
+        const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.24, 14, 10), warmLens);
+        bulb.position.set(8.6, y + 5.64, pz); fixGrp.add(bulb);
+      }
+      // Dining Room Modern 6-Globe Chandelier
+      const drod = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, h - 6.35, 10), darkMet);
+      drod.position.set(18.2, y + 6.35 + (h - 6.35)/2, 60.0); fixGrp.add(drod);
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(1.45, 0.055, 10, 28), darkMet);
+      ring.rotation.x = Math.PI / 2; ring.position.set(18.2, y + 6.35, 60.0); fixGrp.add(ring);
+      for (let g = 0; g < 6; g++) {
+        const ga = (g / 6) * Math.PI * 2;
+        const globe = new THREE.Mesh(new THREE.SphereGeometry(0.22, 12, 8), warmLens);
+        globe.position.set(18.2 + Math.cos(ga) * 1.45, y + 6.56, 60.0 + Math.sin(ga) * 1.45);
+        fixGrp.add(globe);
+      }
+    }
+
+    // Stainless French-Door Refrigerator + Handles + Side Pantry Cab
+    const frH = Math.min(wallMode === 'low' ? 1.4 : 6.0, 6.0);
+    addBox(fixGrp, 7.2, y, 50.9, 10.4, y+frH, 53.6, steelMat);
+    if (frH > 3.5) {
+      addBox(fixGrp, 8.78, y+2.0, 53.6, 8.82, y+frH, 53.64, darkMet, false, false);
+      addBox(fixGrp, 8.55, y+3.1, 53.62, 8.62, y+5.2, 53.75, steelMat);
+      addBox(fixGrp, 8.98, y+3.1, 53.62, 9.05, y+5.2, 53.75, steelMat);
+    }
+    addShakerCab(fixGrp, 10.4, y, 50.9, 12.0, y+2.9, 53.0, cabHex, '+z');
+    addBox(fixGrp, 10.4, y+2.9, 50.9, 12.0, y+3.04, 53.12, cntMat);
+
+    // 4×8 Kitchen Island (separate island color + veined quartz overhang + matte black sink & curved gooseneck faucet!)
+    addShakerCab(fixGrp, 6.6, y, 56.8, 9.7, y+2.9, 64.8, islHex, '-x');
+    addBox(fixGrp, 6.45, y+2.9, 56.65, 10.75, y+3.06, 64.95, cntMat);
+    addBox(fixGrp, 7.2, y+2.94, 59.4, 8.9, y+3.08, 62.2, darkMet);
+    const faucetCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(9.12, y+3.06, 60.8),
+      new THREE.Vector3(9.12, y+4.05, 60.8),
+      new THREE.Vector3(8.88, y+4.32, 60.8),
+      new THREE.Vector3(8.62, y+4.02, 60.8),
+    ]);
+    fixGrp.add(new THREE.Mesh(new THREE.TubeGeometry(faucetCurve, 14, 0.045, 8, false), darkMet));
+
+    // ---- OWNER'S BATH SPA SUITE (SCULPTED FREESTANDING OVAL TUB, FRAMELESS GLASS SHOWER, MIRRORS & SCONCES) ----
+    addBox(fixGrp, 4.1, y, 7.7, 9.3, y+0.24, 13.8, mats.get('tile', '#eae7e1', 3, 3, 'Shower_Floor_Tile'), false, true);
+    const shwrH = wallMode === 'low' ? 1.4 : (wallMode === 'cutaway' ? 4.0 : 7.4);
+    addBox(fixGrp, 4.1, y+0.24, 13.68, 9.3, y+shwrH, 13.78, shwrGlass, false, false);
+    addBox(fixGrp, 4.1, y+0.24, 13.65, 4.18, y+shwrH, 13.81, darkMet);
+    addBox(fixGrp, 9.22, y+0.24, 13.65, 9.3, y+shwrH, 13.81, darkMet);
+    if (shwrH > 6.5) {
+      // Matte black rain showerhead
+      addBox(fixGrp, 6.65, y+7.0, 7.7, 6.75, y+7.1, 8.8, darkMet);
+      const rain = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.08, 18), darkMet);
+      rain.position.set(6.7, y+6.95, 8.8); fixGrp.add(rain);
+    }
+
+    // Sculpted Elliptical Freestanding Soaking Tub via LatheGeometry!
+    const tubPts = [
+      new THREE.Vector2(0.0, 0.0), new THREE.Vector2(0.88, 0.0), new THREE.Vector2(1.02, 0.45),
+      new THREE.Vector2(1.16, 1.35), new THREE.Vector2(1.22, 1.92), new THREE.Vector2(1.10, 1.96),
+      new THREE.Vector2(1.04, 1.86), new THREE.Vector2(0.92, 0.35), new THREE.Vector2(0.0, 0.35)
+    ];
+    const tubMesh = new THREE.Mesh(new THREE.LatheGeometry(tubPts, 28), ceramMat);
+    tubMesh.scale.set(1.08, 1.0, 2.05);
+    tubMesh.position.set(11.3, y, 10.8);
+    tubMesh.castShadow = true; tubMesh.receiveShadow = true;
+    fixGrp.add(tubMesh);
+    // Floor-mounted matte black tub filler
+    const fillerCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(12.65, y, 10.8), new THREE.Vector3(12.65, y+2.45, 10.8), new THREE.Vector3(12.25, y+2.58, 10.8), new THREE.Vector3(12.05, y+2.35, 10.8)
+    ]);
+    fixGrp.add(new THREE.Mesh(new THREE.TubeGeometry(fillerCurve, 12, 0.05, 8, false), darkMet));
+
+    // Double Vanity + Porcelain Undermount Sinks + Framed Mirrors + Warm Sconces
+    addShakerCab(fixGrp, 11.2, y, 14.2, 13.15, y+2.9, 22.4, cabHex, '-x');
+    addBox(fixGrp, 11.08, y+2.9, 14.1, 13.2, y+3.04, 22.5, cntMat);
+    for (const sz of [16.4, 20.2]) {
+      const bowl = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.45, 0.14, 18), ceramMat);
+      bowl.scale.set(1.0, 1.0, 1.35); bowl.position.set(12.05, y+3.02, sz); fixGrp.add(bowl);
+      addBox(fixGrp, 12.65, y+3.04, sz-0.04, 12.75, y+3.48, sz+0.04, darkMet);
+      addBox(fixGrp, 12.32, y+3.42, sz-0.035, 12.75, y+3.50, sz+0.035, darkMet);
+      if (wallMode === 'full' || showRoof) {
+        addBox(fixGrp, 13.0, y+3.7, sz-1.18, 13.14, y+6.55, sz+1.18, darkMet);
+        addBox(fixGrp, 12.97, y+3.82, sz-1.06, 13.06, y+6.43, sz+1.06, mirrorMat, false, false);
+        const sconce = new THREE.Mesh(new THREE.SphereGeometry(0.20, 12, 8), warmLens);
+        sconce.position.set(12.88, y+6.92, sz); fixGrp.add(sconce);
+      }
+    }
+    // Smooth Sculpted Toilets (Owner's Bath + Powder)
+    const addToilet = (tx, tz, rotY) => {
+      const tg = new THREE.Group(); tg.position.set(tx, y, tz); tg.rotation.y = rotY;
+      const bowl = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.48, 1.35, 18), ceramMat);
+      bowl.scale.set(1.0, 1.0, 1.32); bowl.position.set(0, 0.68, 0.45); bowl.castShadow = true; tg.add(bowl);
+      addBox(tg, -0.58, 1.32, -0.55, 0.58, 2.52, 0.15, ceramMat);
+      fixGrp.add(tg);
+    };
+    addToilet(2.15, 8.6, 0);
+    addToilet(15.55, 45.8, Math.PI);
+
+    // Powder Vanity + Mudroom Bench + Laundry
+    addShakerCab(fixGrp, 12.6, y, 42.2, 14.3, y+2.8, 44.5, cabHex, '+x');
+    addBox(fixGrp, 12.6, y+2.8, 42.1, 14.42, y+2.94, 44.6, cntMat);
+    addBox(fixGrp, 26.8, y, 23.1, 29.9, y+1.6, 24.9, mats.get('lvp', '#9e7c58', 1, 1, 'Mudroom_Bench'));
+    addShakerCab(fixGrp, 30.4, y, 23.1, 33.4, y+2.9, 25.3, cabHex, '+z');
+    addBox(fixGrp, 30.3, y+2.9, 23.1, 33.5, y+3.04, 25.4, cntMat);
+    addBox(fixGrp, 33.8, y, 23.2, 36.4, y+3.2, 25.8, ceramMat);
+    addBox(fixGrp, 36.7, y, 23.2, 39.3, y+3.2, 25.8, ceramMat);
+
+    // Main Floor Ceilings + Recessed Ceiling Can Lights (shown in Walkthrough, Roof & GLB export!)
+    if (showCeilings) {
+      const ceilM = mats.get('drywall', '#faf9f6', 4, 4, 'Ceiling_White');
+      // Ceiling over Owner's Wing, Mudroom, Laundry, Garage, Kitchen, Dining, Foyer, Flex (leaves 2-story Great Room OPEN above!)
+      addBox(mGrp, 0.3, y+h, 7.4, 13.4, y+h+0.25, 22.8, ceilM, false, true);
+      addBox(mGrp, 0.3, y+h, 22.8, 40.8, y+h+0.25, 29.8, ceilM, false, true);
+      addBox(mGrp, 0.3, y+h, 29.8, 23.0, y+h+0.25, 46.8, ceilM, false, true);
+      addBox(mGrp, 0.3, y+h, 50.6, 25.8, y+h+0.25, 68.8, ceilM, false, true);
+      addBox(mGrp, 0.3, y+h, 68.8, 25.8, y+h+0.25, 79.8, ceilM, false, true);
+      addBox(mGrp, 13.4, y+h, 0.3, 44.8, y+h+0.25, 22.8, ceilM, false, true);
+      // 2-Story Great Room Ceiling at 18'-1"!
+      addBox(mGrp, 25.8, y+H_GREAT, 50.8, 40.8, y+H_GREAT+0.25, 68.8, ceilM, false, true);
+      // Recessed Can Lights across Main Floor
+      for (const [lx, lz] of [[5.2,56],[5.2,64],[18.2,55],[18.2,65],[22.0,74],[12.0,74],[9.5,30],[7.0,16],[20.5,38],[26.5,26.5],[35.0,26.5]]) {
+        addCanLight(mGrp, lx, y + h, lz);
+      }
+      for (const [lx, lz] of [[29.5,55],[37.0,55],[29.5,64.5],[37.0,64.5]]) {
+        addCanLight(mGrp, lx, y + H_GREAT, lz);
+      }
+    }
+  }
+
+  // =========================================================================
+  // D. SECOND FLOOR (8'-0" CEILINGS, LOFT OVERLOOKING 2-STORY GREAT ROOM)
+  // =========================================================================
+  if (showSec) {
+    const sGrp = new THREE.Group(); sGrp.name = 'Second_Floor'; root.add(sGrp);
+    const y = Y_SEC, h = H_SEC;
+    const subM = mats.get('drywall', '#e2dfd9', 1, 1, 'Second_Subfloor');
+    addBox(sGrp, 0.0, y-0.95, 35.5, 23.2, y-0.02, 47.0, subM, false, true);
+    addBox(sGrp, 0.0, y-0.95, 47.0, 4.2, y-0.02, 50.8, subM, false, true);
+    addBox(sGrp, 17.8, y-0.95, 47.0, 23.2, y-0.02, 50.8, subM, false, true);
+    addBox(sGrp, 0.0, y-0.95, 50.6, 25.8, y-0.02, 69.0, subM, false, true);
+    addBox(sGrp, 0.0, y-0.95, 68.8, 18.6, y-0.02, 78.0, subM, false, true);
+    addBox(sGrp, 5.8, y-0.95, 77.8, 18.6, y-0.02, 80.0, subM, false, true);
+
+    const fy = y + 0.02;
+    addBox(sGrp, 5.9, y-0.02, 35.7, 22.8, fy, 46.8, mats.get('carpet', crpHex, 3.5, 2.5, 'Floor_2F_Carpet'), false, true);
+    addBox(sGrp, 17.8, y-0.02, 46.8, 23.0, fy, 50.8, mats.get('carpet', crpHex, 1.5, 1.5, 'Floor_2F_Carpet'), false, true);
+    addBox(sGrp, 0.5, y-0.02, 50.8, 25.7, fy, 68.8, mats.get('carpet', crpHex, 5, 3.5, 'Floor_2F_Carpet'), false, true);
+    addBox(sGrp, 5.9, y-0.02, 68.8, 18.3, fy, 79.8, mats.get('carpet', crpHex, 3, 2.5, 'Floor_2F_Carpet'), false, true);
+    addBox(sGrp, 0.5, y-0.02, 35.7, 5.8, fy, 46.8, mats.get('tile', '#f3f1ed', 2, 3, 'Floor_Bath_Tile'), false, true);
+    addBox(sGrp, 0.5, y-0.02, 62.6, 5.8, fy, 77.6, mats.get('tile', '#f3f1ed', 2, 3.5, 'Floor_Bath_Tile'), false, true);
+
+    addWall(sGrp, 0.25, 35.5, 23.0, 35.5, y, h, 0.55, [{ pos: 18.5, w: 3.4, sill: 2.2, h: 4.5, type: 'window' }], wallHex, sidHex, 'siding', true, true, { id:'W-BED4-N', label:'Bedroom 4 North Wall', floor:'second' });
+    addWall(sGrp, 23.0, 35.5, 23.0, 50.8, y, h, 0.55, [{ pos: 5.5, w: 3.4, sill: 2.2, h: 4.5, type: 'window' }], wallHex, sidHex, 'siding', true, true, { id:'W-BED4-E', label:'Bedroom 4 East Wall', floor:'second' });
+    addWall(sGrp, 0.25, 35.5, 0.25, 77.8, y, h, 0.55, [
+      { pos: 21.0, w: 3.4, sill: 2.2, h: 4.5, type: 'window' },
+      { pos: 37.5, w: 2.2, sill: 3.2, h: 3.2, type: 'window' },
+    ], wallHex, sidHex, 'siding', true, false, { id:'W-2F-W', label:'2nd Floor West Wall (Bed 3/Bath 2)', floor:'second' });
+    addWall(sGrp, 0.25, 77.8, 5.8, 77.8, y, h, 0.55, [], wallHex, sidHex, 'siding', true, false);
+    addWall(sGrp, 5.8, 77.8, 5.8, 79.8, y, h, 0.55, [], wallHex, brkHex, 'brick', true, false);
+    addWall(sGrp, 5.8, 79.8, 18.4, 79.8, y, h, 0.55, [
+      { pos: 4.2, w: 3.2, sill: 2.0, h: 4.8, type: 'window' },
+      { pos: 7.8, w: 3.2, sill: 2.0, h: 4.8, type: 'window' },
+    ], wallHex, brkHex, 'brick', true, false, { id:'W-BED2-S', label:'Bedroom 2 Front Brick Wall', floor:'second' });
+    addWall(sGrp, 18.4, 68.8, 18.4, 79.8, y, h, 0.55, [], wallHex, brkHex, 'brick', true, true, { id:'W-BED2-E', label:'Bedroom 2 East Wall', floor:'second' });
+    addWall(sGrp, 18.4, 68.8, 25.8, 68.8, y, h, 0.55, [], wallHex, sidHex, 'siding', true, false, { id:'W-LOFT-S', label:'Loft Homework Wall', floor:'second' });
+
+    if (!forExport && state.level === 'second') {
+      addWall(sGrp, 23.0, 50.8, 40.8, 50.8, y, h, 0.55, [{ pos:6.5,w:3.6,sill:2.2,h:4.0,type:'window'},{ pos:13.0,w:3.6,sill:2.2,h:4.0,type:'window'}], wallHex, sidHex, 'siding', true, true);
+      addWall(sGrp, 40.8, 50.8, 40.8, 68.8, y, h, 0.55, [{ pos:3.5,w:3.0,sill:2.2,h:4.0,type:'window'},{ pos:14.5,w:3.0,sill:2.2,h:4.0,type:'window'}], wallHex, sidHex, 'siding', true, true);
+      addWall(sGrp, 25.8, 68.8, 40.8, 68.8, y, h, 0.55, [{ pos:4.2,w:2.8,sill:2.2,h:3.4,type:'window'},{ pos:10.8,w:2.8,sill:2.2,h:3.4,type:'window'}], wallHex, sidHex, 'siding', true, false);
+    }
+
+    // Loft Overlook Railing / Pony Wall (+ Collider so you don't walk off the 2nd floor!)
+    if (state.options.openLoftRailing) {
+      addBox(sGrp, 25.55, y, 50.8, 25.85, y+0.2, 68.6, mats.get('lvp', lvpHex));
+      addBox(sGrp, 25.60, y+3.1, 50.8, 25.80, y+3.28, 68.6, darkMet);
+      for (let rz = 51.0; rz <= 68.5; rz += 1.2) addBox(sGrp, 25.66, y+0.2, rz, 25.74, y+3.1, rz+0.07, darkMet);
+    } else {
+      addBox(sGrp, 25.4, y, 50.8, 25.85, y+3.15, 68.6, mats.get('drywall', wallHex));
+      addBox(sGrp, 25.30, y+3.15, 50.8, 25.95, y+3.30, 68.6, trimMat);
+    }
+    colliders.push({ floor: 'second', x0: 25.3, z0: 50.6, x1: 26.0, z1: 68.8, doorId: null });
+    addBox(sGrp, 14.5, y, 50.45, 18.0, y+3.15, 50.75, mats.get('drywall', wallHex));
+
+    addWall(sGrp, 5.8, 35.7, 5.8, 46.8, y, h, 0.35, [{ pos: 9.2, w: 2.6, sill: 0.0, h: 6.8, type: 'door', swing: -1, doorId: 'D_BATH3' }], wallHex);
+    addWall(sGrp, 8.3, 35.7, 8.3, 43.5, y, h, 0.35, [{ pos: 4.0, w: 4.2, sill: 0.0, h: 6.8, type: 'door', swing: 1, doorId: 'D_BED4_CL' }], wallHex);
+    addWall(sGrp, 5.8, 43.5, 8.3, 43.5, y, h, 0.35, [], wallHex);
+    addWall(sGrp, 0.5, 46.8, 22.8, 46.8, y, h, 0.4, [{ pos: 20.5, w: 2.8, sill: 0.0, h: 6.8, type: 'door', swing: -1, doorId: 'D_BED4' }], wallHex, null, 'drywall', false, false, { id:'W-BED4-S', label:'Bedroom 4 South Wall', floor:'second' });
+
+    addWall(sGrp, 0.5, 50.6, 14.5, 50.6, y, h, 0.4, [], wallHex);
+    addWall(sGrp, 14.5, 50.6, 14.5, 62.6, y, h, 0.35, [], wallHex, null, 'drywall', false, false, { id:'W-LOFT-W', label:'Loft Accent Wall (West)', floor:'second' });
+    addWall(sGrp, 11.5, 50.6, 11.5, 60.0, y, h, 0.35, [{ pos: 4.6, w: 4.0, sill: 0.0, h: 6.8, type: 'door', swing: -1, doorId: 'D_BED3_CL' }], wallHex);
+    addWall(sGrp, 0.5, 62.6, 14.5, 62.6, y, h, 0.4, [{ pos: 9.5, w: 2.8, sill: 0.0, h: 6.8, type: 'door', swing: -1, doorId: 'D_BED3' }], wallHex);
+
+    addWall(sGrp, 5.8, 62.6, 5.8, 77.6, y, h, 0.35, [{ pos: 2.2, w: 2.6, sill: 0.0, h: 6.8, type: 'door', swing: -1, doorId: 'D_BATH2' }], wallHex, null, 'drywall', false, false, { id:'W-BED2-W', label:'Bedroom 2 West Wall', floor:'second' });
+    addWall(sGrp, 5.8, 66.2, 18.4, 66.2, y, h, 0.35, [{ pos: 1.5, w: 2.8, sill: 0.0, h: 6.8, type: 'door', swing: 1, doorId: 'D_BED2' }], wallHex);
+    addWall(sGrp, 8.8, 66.2, 8.8, 69.0, y, h, 0.35, [], wallHex);
+    addWall(sGrp, 8.8, 69.0, 18.4, 69.0, y, h, 0.35, [{ pos: 4.8, w: 5.0, sill: 0.0, h: 6.8, type: 'door', swing: 1, doorId: 'D_BED2_CL' }], wallHex);
+
+    const cntMat = mats.get('quartz', cntHex, 2, 2, 'Countertop_Quartz');
+    if (state.options.homeworkStation) {
+      addShakerCab(sGrp, 18.6, y, 66.7, 25.3, y+2.45, 68.5, cabHex, '-z');
+      addBox(sGrp, 18.5, y+2.45, 66.6, 25.4, y+2.58, 68.6, cntMat);
+    }
+    addBox(sGrp, 0.6, y, 35.8, 5.6, y+0.2, 39.0, mats.get('tile', '#eae7e1', 2, 2));
+    addBox(sGrp, 0.6, y+0.2, 38.9, 5.6, y+(wallMode==='low'?1.4:4.2), 39.02, shwrGlass, false, false);
+    addShakerCab(sGrp, 0.6, y, 41.6, 2.4, y+2.8, 44.6, cabHex, '+x');
+    addBox(sGrp, 0.6, y+2.8, 41.5, 2.5, y+2.94, 44.7, cntMat);
+    addShakerCab(sGrp, 0.6, y, 63.0, 2.4, y+2.8, 68.8, cabHex, '+x');
+    addBox(sGrp, 0.6, y+2.8, 62.9, 2.5, y+2.94, 68.9, cntMat);
+    addBox(sGrp, 0.6, y, 72.2, 3.3, y+1.6, 77.4, ceramMat);
+
+    if (showCeilings) {
+      const ceilM = mats.get('drywall', '#faf9f6', 4, 4, 'Ceiling_White');
+      addBox(sGrp, 0.3, y+h, 35.5, 23.0, y+h+0.25, 50.8, ceilM, false, true);
+      addBox(sGrp, 0.3, y+h, 50.8, 25.8, y+h+0.25, 69.0, ceilM, false, true);
+      addBox(sGrp, 0.3, y+h, 69.0, 18.6, y+h+0.25, 79.8, ceilM, false, true);
+      for (const [lx, lz] of [[20,58],[12,74],[6,56],[15,41]]) addCanLight(sGrp, lx, y + h, lz);
+    }
+  }
+
+  // =========================================================================
+  // E. SIGNATURE KIMBER ELEVATION C ROOF & FRONT ARCHITECTURAL FACADE
+  // =========================================================================
+  if (showRoof) {
+    const rGrp = new THREE.Group(); rGrp.name = 'Exterior_Roof_Facade'; root.add(rGrp);
+    const roofM = mats.get('shingle', '#45464a', 5, 3, 'Roof_Shingles');
+    const sidM  = mats.get('siding', sidHex, 3, 2, 'Gable_Siding');
+    const brkM  = mats.get('brick', brkHex, 3, 2, 'Gable_Brick');
+
+    const addQuadMesh = (p0, p1, p2, p3, mat) => {
+      const geo = new THREE.BufferGeometry();
+      const verts = new Float32Array([...p0, ...p1, ...p2, ...p0, ...p2, ...p3]);
+      const uvs = new Float32Array([0,0, 1,0, 1,1, 0,0, 1,1, 0,1]);
+      geo.setAttribute('position', new THREE.BufferAttribute(verts, 3));
+      geo.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
+      geo.computeVertexNormals();
+      const m = new THREE.Mesh(geo, mat);
+      m.material.side = THREE.DoubleSide;
+      m.castShadow = true; m.receiveShadow = true;
+      rGrp.add(m);
+    };
+    const addTriMesh = (p0, p1, p2, mat) => {
+      const geo = new THREE.BufferGeometry();
+      const verts = new Float32Array([...p0, ...p1, ...p2]);
+      const uvs = new Float32Array([0,0, 1,0, 0.5,1]);
+      geo.setAttribute('position', new THREE.BufferAttribute(verts, 3));
+      geo.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
+      geo.computeVertexNormals();
+      const m = new THREE.Mesh(geo, mat);
+      m.material.side = THREE.DoubleSide;
+      m.castShadow = true; m.receiveShadow = true;
+      rGrp.add(m);
+    };
+    const addGable = (x0, x1, z0, z1, eaveY, ridgeY, alongZ, gMat) => {
+      const mx = (x0 + x1) / 2, mz = (z0 + z1) / 2;
+      if (alongZ) {
+        addQuadMesh([x0,eaveY,z1],[mx,ridgeY,z1],[mx,ridgeY,z0],[x0,eaveY,z0], roofM);
+        addQuadMesh([mx,ridgeY,z1],[x1,eaveY,z1],[x1,eaveY,z0],[mx,ridgeY,z0], roofM);
+        addTriMesh([x0,eaveY,z1],[x1,eaveY,z1],[mx,ridgeY,z1], gMat);
+        addTriMesh([x1,eaveY,z0],[x0,eaveY,z0],[mx,ridgeY,z0], gMat);
+      } else {
+        addQuadMesh([x0,eaveY,z1],[x1,eaveY,z1],[x1,ridgeY,mz],[x0,ridgeY,mz], roofM);
+        addQuadMesh([x1,eaveY,z0],[x0,eaveY,z0],[x0,ridgeY,mz],[x1,ridgeY,mz], roofM);
+        addTriMesh([x1,eaveY,z1],[x1,eaveY,z0],[x1,ridgeY,mz], gMat);
+        addTriMesh([x0,eaveY,z0],[x0,eaveY,z1],[x0,ridgeY,mz], gMat);
+      }
+    };
+
+    // Signature Kimber C 2-story white box window surround + standing-seam eyebrow + dark wood shutters
+    addBox(rGrp, 8.0, 1.5, 80.05, 8.45, 17.3, 80.55, trimMat);
+    addBox(rGrp, 15.15, 1.5, 80.05, 15.6, 17.3, 80.55, trimMat);
+    addBox(rGrp, 11.65, 1.5, 80.05, 11.95, 17.3, 80.45, trimMat);
+    addBox(rGrp, 7.8, 1.4, 80.05, 15.8, 2.0, 80.65, trimMat);
+    addBox(rGrp, 8.0, 7.8, 80.05, 15.6, 12.0, 80.38, sidM);
+    addBox(rGrp, 8.0, 7.7, 80.05, 15.6, 8.15, 80.52, trimMat);
+    addBox(rGrp, 8.0, 11.75, 80.05, 15.6, 12.15, 80.52, trimMat);
+    addBox(rGrp, 7.7, 16.9, 80.05, 15.9, 17.45, 80.95, mats.get('steel', '#adb4bc'));
+    addBox(rGrp, 3.8, 2.0, 78.08, 5.4, 7.6, 78.22, mats.get('lvp', '#453831'));
+    addBox(rGrp, 3.8, 12.0, 78.08, 5.4, 16.6, 78.22, mats.get('lvp', '#453831'));
+
+    addGable(-0.8, 41.8, 49.8, 69.8, 18.1, 26.8, false, sidM);
+    addGable(5.0, 19.2, 62.0, 81.0, 18.1, 27.6, true, brkM);
+    addQuadMesh([18.4,18.1,80.4],[26.2,10.6,80.4],[26.2,10.6,68.8],[18.4,18.1,68.8], roofM);
+    addTriMesh([18.4,10.6,80.1],[26.0,10.6,80.1],[18.4,18.1,80.1], brkM);
+    addQuadMesh([25.4,9.2,78.5],[41.6,9.2,78.5],[41.6,11.4,68.8],[25.4,11.4,68.8], roofM);
+    addTriMesh([41.0,9.2,78.0],[41.0,9.2,68.8],[41.0,11.4,68.8], sidM);
+    addGable(-0.6, 23.6, 34.8, 51.5, 18.1, 25.2, true, sidM);
+    addQuadMesh([22.8,9.2,42.4],[41.5,9.2,42.4],[41.5,10.8,51.0],[22.8,10.8,51.0], roofM);
+    addGable(-0.6, 23.4, 6.6, 36.0, 9.2, 16.5, true, sidM);
+    addGable(12.8, 45.6, -0.6, 30.6, 9.2, 17.5, false, sidM);
+  }
+
+  // =========================================================================
+  // F. DESIGNER FURNITURE & ORGANIC BOTANICALS
+  // =========================================================================
+  const furnMeshes = [];
+  if (state.showFurniture) {
+    const fGrp = new THREE.Group(); fGrp.name = 'Furniture_And_Decor'; root.add(fGrp);
+    for (const f of state.furniture) {
+      if (f.floor === 'main' && !showMain) continue;
+      if (f.floor === 'second' && !showSec) continue;
+      if (f.floor === 'basement' && !showBsmt) continue;
+      const fy = (f.floor === 'main' ? Y_MAIN : f.floor === 'second' ? Y_SEC : Y_BSMT) + 0.02;
+      const itemGrp = buildFurnitureItem(f, mats, wallMode, showRoof, !forExport && f.id === state.selectedFurnId);
+      itemGrp.position.y = fy;
+      fGrp.add(itemGrp);
+      furnMeshes.push(itemGrp);
+    }
+  }
+
+  // =========================================================================
+  // G. 3D ARCHITECTURAL REDLINES & COMMENT STEMS (MARKUP LAYER)
+  // =========================================================================
+  if (state.showMarkups && !forExport) {
+    const mupGrp = new THREE.Group(); mupGrp.name = 'Markup_Layer'; root.add(mupGrp);
+    const redSolid = mats.get('flat', '#dc2626', 1, 1, 'Redline_Solid');
+    const redSel   = mats.get('flat', '#f97316', 1, 1, 'Redline_Selected');
+    const redRib   = mats.get('flat', '#ef4444', 1, 1, 'Redline_Ribbon', { transparent: true, opacity: 0.28 });
+    const pinAmber = mats.get('flat', '#d97706', 1, 1, 'Comment_Pin');
+
+    const drawRL = (rl, isDraft = false) => {
+      if (rl.floor === 'main' && !showMain) return;
+      if (rl.floor === 'second' && !showSec) return;
+      if (rl.floor === 'basement' && !showBsmt) return;
+      const fy = (rl.floor === 'main' ? Y_MAIN : rl.floor === 'second' ? Y_SEC : Y_BSMT) + 0.06;
+      const dx = rl.x2 - rl.x1, dz = rl.z2 - rl.z1, len = Math.hypot(dx, dz);
+      const colM = (!isDraft && rl.id === state.selectedRedlineId) ? redSel : redSolid;
+
+      const post1 = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 1.35, 12), colM);
+      post1.position.set(rl.x1, fy + 0.675, rl.z1); mupGrp.add(post1);
+      if (len > 0.1) {
+        const post2 = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 1.35, 12), colM);
+        post2.position.set(rl.x2, fy + 0.675, rl.z2); mupGrp.add(post2);
+        const mx = (rl.x1 + rl.x2)/2, mz = (rl.z1 + rl.z2)/2, ang = -Math.atan2(dz, dx);
+        const bar = new THREE.Mesh(new THREE.BoxGeometry(len, 0.18, 0.28), colM);
+        bar.position.set(mx, fy + 0.09, mz); bar.rotation.y = ang; mupGrp.add(bar);
+        if (state.redlineRibbon) {
+          const ribH = wallMode === 'low' ? 1.4 : 3.6;
+          const rib = new THREE.Mesh(new THREE.BoxGeometry(len, ribH, 0.14), redRib);
+          rib.position.set(mx, fy + 0.18 + ribH/2, mz); rib.rotation.y = ang; mupGrp.add(rib);
+          const cap = new THREE.Mesh(new THREE.BoxGeometry(len, 0.08, 0.20), colM);
+          cap.position.set(mx, fy + 0.18 + ribH + 0.04, mz); cap.rotation.y = ang; mupGrp.add(cap);
+        }
+      }
+    };
+    for (const rl of state.redlines) drawRL(rl, false);
+    if (state.redlineDraft) drawRL(state.redlineDraft, true);
+
+    for (const p of state.pins) {
+      if (p.floor === 'main' && !showMain) continue;
+      if (p.floor === 'second' && !showSec) continue;
+      if (p.floor === 'basement' && !showBsmt) continue;
+      const fy = p.floor === 'main' ? Y_MAIN : p.floor === 'second' ? Y_SEC : Y_BSMT;
+      const py = Math.max(fy + 0.2, p.y);
+      const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, py + 1.4 - fy, 10), pinAmber);
+      stem.position.set(p.x, fy + (py + 1.4 - fy)/2, p.z); mupGrp.add(stem);
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.28, 14, 10), pinAmber);
+      head.position.set(p.x, py + 1.52, p.z); mupGrp.add(head);
+    }
+  }
+
+  return { root, pickableWallMeshes, interactiveDoors, colliders, furnMeshes, floorDimGroup };
+}
