@@ -477,11 +477,12 @@ import { Y_BSMT, Y_MAIN, Y_SEC, ROOMS, fmtFtIn, findRoomAt, buildKimberScene } f
   function moveWalkPlayer(dx, dz) {
     if (Math.abs(dx) < 1e-6 && Math.abs(dz) < 1e-6) return;
     const fl = currentWalkFloor();
-    // Axis-separated smooth wall sliding!
+    const stuckNow = collidesAt(cam.wx, cam.wz, fl);
+    // Axis-separated smooth wall sliding (and allow stepping free if teleported near a wall)
     const tryX = Math.max(-12, Math.min(56, cam.wx + dx));
-    if (!collidesAt(tryX, cam.wz, fl)) cam.wx = tryX;
+    if (stuckNow || !collidesAt(tryX, cam.wz, fl)) cam.wx = tryX;
     const tryZ = Math.max(-12, Math.min(94, cam.wz + dz));
-    if (!collidesAt(cam.wx, tryZ, fl)) cam.wz = tryZ;
+    if (stuckNow || !collidesAt(cam.wx, tryZ, fl)) cam.wz = tryZ;
   }
 
   // =========================================================================
@@ -1209,10 +1210,18 @@ import { Y_BSMT, Y_MAIN, Y_SEC, ROOMS, fmtFtIn, findRoomAt, buildKimberScene } f
     document.getElementById('furn-floor-select').value = state.activeFurnFloor;
     if (lvl !== 'all') state.showRoof = false;
     if (!skipJump) {
-      if (lvl === 'basement') jumpCamera(18, -8, 45, 0.58, 0.65, 76);
-      else if (lvl === 'second') jumpCamera(16, 12, 57, 0.55, 0.68, 56);
-      else if (lvl === 'main') jumpCamera(21, 2, 43, 0.55, 0.72, 84);
-      else jumpCamera(22, 8, 44, 0.55, 0.42, 96);
+      if (state.camMode === 'walk') {
+        cam.stairLock = null;
+        if (lvl === 'basement')    jumpCamera(18.0, Y_BSMT, 36.0, 0.0, 0, 0);
+        else if (lvl === 'second') jumpCamera(20.0, Y_SEC, 58.0, Math.PI, 0, 0);
+        else if (lvl === 'main')   jumpCamera(21.8, Y_MAIN, 73.5, Math.PI, 0, 0);
+        // When clicking 'Full House' in Walkthrough, keep your current safe walkable position!
+      } else {
+        if (lvl === 'basement') jumpCamera(18, -8, 45, 0.58, 0.65, 76);
+        else if (lvl === 'second') jumpCamera(16, 12, 57, 0.55, 0.68, 56);
+        else if (lvl === 'main') jumpCamera(21, 2, 43, 0.55, 0.72, 84);
+        else jumpCamera(22, 8, 44, 0.55, 0.42, 96);
+      }
     }
     syncControls(); rebuildGeometry(); updateSunLighting();
   }

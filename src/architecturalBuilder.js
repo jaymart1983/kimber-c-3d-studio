@@ -715,7 +715,7 @@ export function buildKimberScene(state, mats, opts = {}) {
     // Finish Floors (Wide-plank European Oak LVP, Plush Carpet, Large-Format Porcelain Tile)
     const fy = y + 0.02;
     addBox(mGrp, 0.5, y-0.02, 50.6, 40.8, fy, 68.8, mats.get('lvp', lvpHex, 5, 3, 'Floor_Main_LVP'), false, true);
-    addBox(mGrp, 0.5, y-0.02, 68.8, 5.8, fy, 77.7, mats.get('lvp', lvpHex, 1, 1.5, 'Floor_Main_LVP'), false, true);
+    addBox(mGrp, 0.5, y-0.02, 68.8, 5.8, fy, 77.7, mats.get('tile', '#eae7e1', 2, 3, 'Floor_Pantry_Tile'), false, true);
     addBox(mGrp, 18.2, y-0.02, 68.8, 25.8, fy, 79.8, mats.get('lvp', lvpHex, 1.2, 1.8, 'Floor_Main_LVP'), false, true);
     addBox(mGrp, 18.0, y-0.02, 23.0, 23.0, fy, 50.8, mats.get('lvp', lvpHex, 1, 4.5, 'Floor_Main_LVP'), false, true);
     addBox(mGrp, 12.4, y-0.02, 41.2, 18.0, fy, 46.8, mats.get('lvp', lvpHex, 1, 1, 'Floor_Main_LVP'), false, true);
@@ -851,10 +851,15 @@ export function buildKimberScene(state, mats, opts = {}) {
       { pos: 16.0, w: 2.2, sill: 2.6, h: 4.8, type: 'window' },
     ], wallHex, brkHex, 'brick', true, false, { id:'W-FLEX-S', label:'Flex & Foyer Front Wall', floor:'main' });
     addWall(mGrp, 5.8, 77.8, 5.8, 79.8, y, isTwoStoryGR ? 10.0 : h, 0.55, [], wallHex, brkHex, 'brick', true, false);
-    addWall(mGrp, 0.25, 77.8, 5.8, 77.8, y, isTwoStoryGR ? 10.0 : h, 0.55, [], wallHex, sidHex, 'siding', true, false);
+    addWall(mGrp, 0.25, 77.8, 5.8, 77.8, y, isTwoStoryGR ? 10.0 : h, 0.55, [
+      { pos: 3.1, w: 2.6, sill: 2.8, h: 4.6, type: 'window' }
+    ], wallHex, sidHex, 'siding', true, false, { id:'W-PANTRY-S', label:'Walk-In Pantry Window Wall', floor:'main' });
 
-    // Main Floor Interior Walls
-    addWall(mGrp, 5.8, 68.8, 5.8, 77.8, y, h, 0.4, [], wallHex, null, 'drywall', false, false, { id:'W-FLEX-W', label:'Flex Room West Wall (Pantry)', floor:'main' });
+    // Main Floor Interior Walls (including Walk-In Pantry framed portal past kitchen counter!)
+    addWall(mGrp, 0.25, 68.8, 5.8, 68.8, y, h, 0.4, [
+      { pos: 3.65, w: 3.2, sill: 0.0, h: 7.8, type: 'arch' }
+    ], wallHex, null, 'drywall', false, false, { id:'W-PANTRY-PORTAL', label:'Walk-In Pantry Entry Wall', floor:'main' });
+    addWall(mGrp, 5.8, 68.8, 5.8, 77.8, y, h, 0.4, [], wallHex, null, 'drywall', false, false, { id:'W-FLEX-W', label:'Flex / Pantry Shared Wall', floor:'main' });
     addWall(mGrp, 5.8, 68.8, 18.2, 68.8, y, h, 0.4, [], wallHex, null, 'drywall', false, false, { id:'W-FLEX-N', label:'Flex Room Accent Wall (North)', floor:'main' });
     addWall(mGrp, 18.2, 68.8, 18.2, 79.8, y, h, 0.4, [
       { pos: 5.5, w: 5.4, sill: 0.0, h: 7.2, type: state.options.flexFrenchDoors ? 'french' : 'arch', doorId: 'DF_FLEX_FOY' }
@@ -946,16 +951,38 @@ export function buildKimberScene(state, mats, opts = {}) {
       }
     }
 
-    // Stainless French-Door Refrigerator + Handles + Side Pantry Cab
-    const frH = Math.min(wallMode === 'low' ? 1.4 : 6.0, 6.0);
-    addBox(fixGrp, 7.2, y, 50.9, 10.4, y+frH, 53.6, steelMat);
-    if (frH > 3.5) {
-      addBox(fixGrp, 8.78, y+2.0, 53.6, 8.82, y+frH, 53.64, darkMet, false, false);
-      addBox(fixGrp, 8.55, y+3.1, 53.62, 8.62, y+5.2, 53.75, steelMat);
-      addBox(fixGrp, 8.98, y+3.1, 53.62, 9.05, y+5.2, 53.75, steelMat);
+    // Built-In Walk-In Pantry Millwork (extending past kitchen counter: base cabs + counter + tall white pantry storage + glass pendant!)
+    addShakerCab(fixGrp, 0.55, y, 69.2, 2.05, y+2.9, 73.4, cabHex, '+x');
+    addBox(fixGrp, 0.55, y+2.9, 69.2, 2.15, y+3.04, 73.4, cntMat);
+    const pantryTallH = wallMode === 'low' ? 1.4 : (wallMode === 'cutaway' ? 4.0 : 8.2);
+    addShakerCab(fixGrp, 0.55, y, 73.4, 2.05, y + pantryTallH, 77.3, '#f3f1ec', '+x');
+    if (wallMode === 'full' || showRoof) {
+      // Open upper shelves over pantry counter + hanging glass pendant light!
+      for (const sy of [4.6, 5.8, 7.0]) addBox(fixGrp, 0.55, y+sy, 69.3, 1.55, y+sy+0.10, 73.3, mats.get('lvp', lvpHex, 1, 1, 'Pantry_Shelf'));
+      const prod = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 1.85, 8), darkMet);
+      prod.position.set(3.65, y + h - 0.92, 73.3); fixGrp.add(prod);
+      const pshade = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.52, 0.62, 18, 1, true), mats.get('glass', '#fff8eb', 1, 1, 'Pantry_Pendant_Glass', { opacity: 0.45 }));
+      pshade.material.side = THREE.DoubleSide; pshade.position.set(3.65, y + h - 2.0, 73.3); fixGrp.add(pshade);
+      const pbulb = new THREE.Mesh(new THREE.SphereGeometry(0.18, 12, 8), warmLens);
+      pbulb.position.set(3.65, y + h - 2.02, 73.3); fixGrp.add(pbulb);
     }
-    addShakerCab(fixGrp, 10.4, y, 50.9, 12.0, y+2.9, 53.0, cabHex, '+z');
-    addBox(fixGrp, 10.4, y+2.9, 50.9, 12.0, y+3.04, 53.12, cntMat);
+
+    // Built-In Refrigerator Alcove (aligned to C-Main.webp REF + upper cabinet + beverage/prep counter!)
+    const frH = Math.min(wallMode === 'low' ? 1.4 : 6.1, 6.1);
+    addBox(fixGrp, 5.4, y, 50.9, 8.6, y+frH, 53.55, steelMat);
+    if (frH > 3.5) {
+      addBox(fixGrp, 6.98, y+2.0, 53.55, 7.02, y+frH, 53.60, darkMet, false, false);
+      addBox(fixGrp, 6.75, y+3.1, 53.58, 6.82, y+5.2, 53.72, steelMat);
+      addBox(fixGrp, 7.18, y+3.1, 53.58, 7.25, y+5.2, 53.72, steelMat);
+      // Side panel enclose + upper fridge cabinet in Full Height mode
+      const surH = wallMode === 'full' ? 8.3 : 4.1;
+      addBox(fixGrp, 5.25, y, 50.9, 5.42, y+surH, 53.6, mats.get('cabinet', cabHex));
+      addBox(fixGrp, 8.58, y, 50.9, 8.75, y+surH, 53.6, mats.get('cabinet', cabHex));
+      if (wallMode === 'full' || showRoof) addShakerCab(fixGrp, 5.3, y+6.15, 50.9, 8.7, y+8.3, 53.55, cabHex, '+z');
+    }
+    addShakerCab(fixGrp, 8.75, y, 50.9, 12.1, y+2.9, 53.0, cabHex, '+z');
+    addBox(fixGrp, 8.75, y+2.9, 50.9, 12.1, y+3.04, 53.15, cntMat);
+    if (wallMode === 'full' || showRoof) addShakerCab(fixGrp, 8.75, y+4.65, 50.9, 12.1, y+4.65+upperH, 52.1, cabHex, '+z');
 
     // 4×8 Kitchen Island (separate island color + veined quartz overhang + matte black sink & curved gooseneck faucet!)
     addShakerCab(fixGrp, 6.6, y, 56.8, 9.7, y+2.9, 64.8, islHex, '-x');
