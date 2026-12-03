@@ -155,12 +155,25 @@ import { Y_BSMT, Y_MAIN, Y_SEC, ROOMS, fmtFtIn, findRoomAt, buildKimberScene } f
     if (loadedHash) return;
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
-      if (raw) applyDesignPayload(JSON.parse(raw));
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        applyDesignPayload(parsed);
+        if (!parsed.migratedRev2 && Array.isArray(state.furniture)) {
+          const stoolZ = { 8: [58.2, 55.4], 9: [60.2, 57.3], 10: [62.2, 59.2], 11: [64.2, 61.1] };
+          for (const f of state.furniture) {
+            if (f.id === 16 && f.type === 'kingbed' && f.rot === 90) { f.rot = 270; f.x = 4.3; }
+            if (f.id === 24 && f.type === 'queenbed' && f.rot === 90) { f.rot = 270; f.x = 4.0; }
+            if (stoolZ[f.id] && f.type === 'stool' && Math.abs(f.z - stoolZ[f.id][0]) < 0.4) f.z = stoolZ[f.id][1];
+          }
+          savePersisted();
+        }
+      }
     } catch {}
   }
   function savePersisted() {
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify({
+        migratedRev2: true,
         options: state.options,
         finishes: state.finishes,
         wallOverrides: state.wallOverrides,
@@ -372,7 +385,7 @@ import { Y_BSMT, Y_MAIN, Y_SEC, ROOMS, fmtFtIn, findRoomAt, buildKimberScene } f
   function collidesAt(nx, nz, floorName) {
     const r = 0.88;
     // Allow smooth passage inside active stair corridors without floor-boundary wall snagging
-    const inInteriorStair = (nx >= 3.2 && nx <= 18.2 && nz >= 47.0 && nz <= 50.5);
+    const inInteriorStair = (nx >= 2.8 && nx <= 18.2 && nz >= 47.0 && nz <= 50.6);
     const inExtBsmtStair  = (nx >= 23.2 && nx <= 27.1 && nz >= 30.2 && nz <= 42.6 && cam.floorY < -0.2);
 
     for (const c of colliders) {
@@ -410,7 +423,7 @@ import { Y_BSMT, Y_MAIN, Y_SEC, ROOMS, fmtFtIn, findRoomAt, buildKimberScene } f
     }
 
     // 2. Interior Stairwell (Main <-> 2nd Floor AND Main <-> 9' Basement!)
-    if (inStairZ && x >= 3.4 && x <= 18.2) {
+    if (inStairZ && x >= 2.8 && x <= 18.2) {
       if (!cam.stairLock) {
         if (cam.floorY > 5.0) {
           cam.stairLock = 'main_sec'; // Walking down from 2nd floor
@@ -422,7 +435,7 @@ import { Y_BSMT, Y_MAIN, Y_SEC, ROOMS, fmtFtIn, findRoomAt, buildKimberScene } f
         }
       }
       if (cam.stairLock === 'main_sec') {
-        const t = Math.max(0, Math.min(1, (x - 4.2) / (17.8 - 4.2)));
+        const t = Math.max(0, Math.min(1, (x - 5.0) / (17.8 - 5.0)));
         return Y_MAIN + t * (Y_SEC - Y_MAIN);
       }
       if (cam.stairLock === 'bsmt_main') {
