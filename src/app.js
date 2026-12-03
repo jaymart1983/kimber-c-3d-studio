@@ -2,9 +2,9 @@ import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { Sky } from 'three/addons/objects/Sky.js';
 import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
-import { createPBRTextureLibrary, PBRMaterialManager } from './pbrTextures.js';
-import { CATALOG, getDefaultFurniture } from './furnitureBuilder.js';
-import { Y_BSMT, Y_MAIN, Y_SEC, ROOMS, fmtFtIn, findRoomAt, buildKimberScene } from './architecturalBuilder.js';
+import { createPBRTextureLibrary, PBRMaterialManager } from './pbrTextures.js?v=6';
+import { CATALOG, getDefaultFurniture } from './furnitureBuilder.js?v=6';
+import { Y_BSMT, Y_MAIN, Y_SEC, ROOMS, fmtFtIn, findRoomAt, buildKimberScene } from './architecturalBuilder.js?v=6';
 
 (() => {
   'use strict';
@@ -114,6 +114,7 @@ import { Y_BSMT, Y_MAIN, Y_SEC, ROOMS, fmtFtIn, findRoomAt, buildKimberScene } f
     furniture: getDefaultFurniture(),
     pins: [],
     redlines: [],
+    markupFilter: 'all', // 'all' | 'open' | 'addressed'
   };
 
   let nextFurnId = 100, nextPinId = 1, nextRedlineId = 1;
@@ -138,6 +139,46 @@ import { Y_BSMT, Y_MAIN, Y_SEC, ROOMS, fmtFtIn, findRoomAt, buildKimberScene } f
     }
   }
 
+  // Known addressed comment snippets from our completed revision pass
+  const ADDRESSED_SIGNATURES = [
+    'stairs to the 2nd floor',
+    'butler area',
+    'not a pantry with a door',
+    'closet space',
+    'along the short wall',
+    'single vanity not counter',
+    'headboard is under the window',
+    'singe vanity, toilet and shower tub',
+    'closet doors not a full swinging door',
+    'hinged on the other side',
+    'rotated 180 degress',
+  ];
+
+  function migrateDefaultFurniture(forceRev3 = false) {
+    if (Array.isArray(state.furniture)) {
+      const stoolZ = { 8: [58.2, 55.4], 9: [60.2, 57.3], 10: [62.2, 59.2], 11: [64.2, 61.1] };
+      for (const f of state.furniture) {
+        if (f.id === 4  && f.type === 'wallart'   && f.rot === 270) { f.rot = 90; }
+        if (f.id === 14 && f.type === 'chair'     && f.rot === 45)  { f.rot = 225; f.x = 8.0; f.z = 77.0; }
+        if (f.id === 16 && f.type === 'kingbed'   && f.rot === 90)  { f.rot = 270; f.x = 4.3; }
+        if (f.id === 17 && f.type === 'tvconsole' && f.rot === 270) { f.rot = 90; }
+        if (f.id === 21 && f.type === 'sofa'      && f.rot === 90)  { f.rot = 270; f.x = 16.5; }
+        if (f.id === 24 && f.type === 'queenbed'  && f.rot === 90)  { f.rot = 270; f.x = 4.0; }
+        if (f.id === 25 && f.type === 'queenbed'  && Math.abs(f.z - 40.0) < 0.2 && f.rot === 0) { f.z = 39.2; }
+        if (stoolZ[f.id] && f.type === 'stool' && Math.abs(f.z - stoolZ[f.id][0]) < 0.4) f.z = stoolZ[f.id][1];
+      }
+    }
+    if (Array.isArray(state.pins)) {
+      for (const p of state.pins) {
+        if (p.addressed === undefined && p.note) {
+          const low = p.note.toLowerCase();
+          if (ADDRESSED_SIGNATURES.some(sig => low.includes(sig))) p.addressed = true;
+        }
+      }
+    }
+    if (forceRev3) savePersisted();
+  }
+
   function loadPersisted() {
     let loadedHash = false;
     try {
@@ -149,6 +190,7 @@ import { Y_BSMT, Y_MAIN, Y_SEC, ROOMS, fmtFtIn, findRoomAt, buildKimberScene } f
         for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
         const d = JSON.parse(new TextDecoder().decode(bytes));
         applyDesignPayload(d);
+        migrateDefaultFurniture(false);
         loadedHash = true;
       }
     } catch {}
@@ -158,15 +200,7 @@ import { Y_BSMT, Y_MAIN, Y_SEC, ROOMS, fmtFtIn, findRoomAt, buildKimberScene } f
       if (raw) {
         const parsed = JSON.parse(raw);
         applyDesignPayload(parsed);
-        if (!parsed.migratedRev2 && Array.isArray(state.furniture)) {
-          const stoolZ = { 8: [58.2, 55.4], 9: [60.2, 57.3], 10: [62.2, 59.2], 11: [64.2, 61.1] };
-          for (const f of state.furniture) {
-            if (f.id === 16 && f.type === 'kingbed' && f.rot === 90) { f.rot = 270; f.x = 4.3; }
-            if (f.id === 24 && f.type === 'queenbed' && f.rot === 90) { f.rot = 270; f.x = 4.0; }
-            if (stoolZ[f.id] && f.type === 'stool' && Math.abs(f.z - stoolZ[f.id][0]) < 0.4) f.z = stoolZ[f.id][1];
-          }
-          savePersisted();
-        }
+        if (!parsed.migratedRev3) migrateDefaultFurniture(true);
       }
     } catch {}
   }
@@ -174,6 +208,7 @@ import { Y_BSMT, Y_MAIN, Y_SEC, ROOMS, fmtFtIn, findRoomAt, buildKimberScene } f
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify({
         migratedRev2: true,
+        migratedRev3: true,
         options: state.options,
         finishes: state.finishes,
         wallOverrides: state.wallOverrides,
@@ -353,7 +388,7 @@ import { Y_BSMT, Y_MAIN, Y_SEC, ROOMS, fmtFtIn, findRoomAt, buildKimberScene } f
 
   function syncFloorDimVisibility() {
     if (!floorDimGroup) return;
-    if (!state.showFloorDims || state.showRoof) {
+    if (!state.showFloorDims || (state.showRoof && state.camMode !== 'walk')) {
       floorDimGroup.visible = false;
       return;
     }
@@ -528,11 +563,12 @@ import { Y_BSMT, Y_MAIN, Y_SEC, ROOMS, fmtFtIn, findRoomAt, buildKimberScene } f
     { name: 'Garage Bsmt Entry', fn: () => { state.showRoof = false; state.wallMode = 'cutaway'; setLevel('basement', true); syncControls(); jumpCamera(25, -6, 35, 0.74, 0.62, 32); } },
   ];
 
-  // Interactive Mini-Map Zones (Interior Rooms + Exterior Yard/Courtyard/Porch/Driveway!)
+  // Interactive Mini-Map Zones (Front Door + Exterior Yard/Courtyard/Driveway + Interior Rooms!)
   const EXTERIOR_ZONES = [
-    { id: 'ext_front',   level: 'main', name: 'Front Yard',   x1: 2,  z1: 80.5, x2: 43, z2: 89.5, y: -0.55, yaw: Math.PI },
-    { id: 'ext_courtyd', level: 'main', name: 'Courtyard',    x1: 27.5,z1: 30.2, x2: 42.5,z2: 42.8, y: -0.55, yaw: -1.2 },
-    { id: 'ext_drive',   level: 'main', name: 'Driveway',     x1: 13.5,z1: -9.5, x2: 44.5,z2: -0.5, y: -0.55, yaw: 0.0 },
+    { id: 'ext_fdoor',   level: 'main', name: 'Front Door',   x1: 25.8, z1: 70.8, x2: 33.4, z2: 77.8, y: Y_MAIN, yaw: -Math.PI / 2 },
+    { id: 'ext_front',   level: 'main', name: 'Front Yard',   x1: 2,    z1: 80.5, x2: 43,   z2: 89.5, y: -0.55,  yaw: Math.PI },
+    { id: 'ext_courtyd', level: 'main', name: 'Courtyard',    x1: 27.5, z1: 30.2, x2: 42.5, z2: 42.8, y: -0.55,  yaw: -1.2 },
+    { id: 'ext_drive',   level: 'main', name: 'Driveway',     x1: 13.5, z1: -9.5, x2: 44.5, z2: -0.5, y: -0.55,  yaw: 0.0 },
     { id: 'ext_bstair',  level: 'basement', name: 'Ext. Stairs', x1: 23.4, z1: 30.0, x2: 27.3, z2: 42.4, y: Y_BSMT, yaw: -Math.PI/2 },
   ];
 
@@ -559,23 +595,7 @@ import { Y_BSMT, Y_MAIN, Y_SEC, ROOMS, fmtFtIn, findRoomAt, buildKimberScene } f
     mmCtx.fillRect(0, 0, W, H);
 
     const fl = state.minimapFloor;
-    // Draw Exterior clickable zones
-    for (const ez of EXTERIOR_ZONES) {
-      if (ez.level !== fl) continue;
-      const [x1, y1] = worldToMM(ez.x1, ez.z1);
-      const [x2, y2] = worldToMM(ez.x2, ez.z2);
-      mmCtx.fillStyle = ez.id === 'ext_drive' ? 'rgba(148,163,184,0.30)' : 'rgba(74,160,92,0.28)';
-      mmCtx.strokeStyle = 'rgba(74,160,92,0.70)';
-      mmCtx.lineWidth = 1;
-      mmCtx.fillRect(x1, y1, x2 - x1, y2 - y1);
-      mmCtx.strokeRect(x1, y1, x2 - x1, y2 - y1);
-      mmCtx.fillStyle = isDark ? '#cbd5e1' : '#1e293b';
-      mmCtx.font = '600 9px system-ui, sans-serif';
-      mmCtx.textAlign = 'center'; mmCtx.textBaseline = 'middle';
-      mmCtx.fillText(ez.name, (x1 + x2) / 2, (y1 + y2) / 2);
-    }
-
-    // Draw Interior Rooms for selected minimap floor
+    // Draw Interior Rooms first
     for (const r of ROOMS) {
       if (r.level !== fl) continue;
       const [x1, y1] = worldToMM(r.x1, r.z1);
@@ -588,8 +608,25 @@ import { Y_BSMT, Y_MAIN, Y_SEC, ROOMS, fmtFtIn, findRoomAt, buildKimberScene } f
       mmCtx.fillStyle = isDark ? '#f1f5f9' : '#0f172a';
       mmCtx.font = '700 8.5px system-ui, sans-serif';
       mmCtx.textAlign = 'center'; mmCtx.textBaseline = 'middle';
-      const shortName = r.name.replace('Unfinished Basement ', 'Bsmt ').replace("Owner's ", "Mstr ").replace('Walk-In ', '').replace('Covered ', '').replace('3-Car ', '');
+      const shortName = r.name.replace('Unfinished Basement ', 'Bsmt ').replace("Owner's ", "Mstr ").replace("Butler's ", "Butler ").replace('Covered ', '').replace('3-Car ', '');
       mmCtx.fillText(shortName, (x1 + x2) / 2, (y1 + y2) / 2);
+    }
+
+    // Draw Exterior & Front Door clickable zones on top so Front Door stands out cleanly!
+    for (const ez of EXTERIOR_ZONES) {
+      if (ez.level !== fl) continue;
+      const [x1, y1] = worldToMM(ez.x1, ez.z1);
+      const [x2, y2] = worldToMM(ez.x2, ez.z2);
+      const isFDoor = ez.id === 'ext_fdoor';
+      mmCtx.fillStyle = isFDoor ? 'rgba(217,119,6,0.34)' : (ez.id === 'ext_drive' ? 'rgba(148,163,184,0.30)' : 'rgba(74,160,92,0.28)');
+      mmCtx.strokeStyle = isFDoor ? '#d97706' : 'rgba(74,160,92,0.75)';
+      mmCtx.lineWidth = isFDoor ? 1.6 : 1;
+      mmCtx.fillRect(x1, y1, x2 - x1, y2 - y1);
+      mmCtx.strokeRect(x1, y1, x2 - x1, y2 - y1);
+      mmCtx.fillStyle = isFDoor ? (isDark ? '#fde68a' : '#92400e') : (isDark ? '#cbd5e1' : '#1e293b');
+      mmCtx.font = isFDoor ? '800 8.5px system-ui, sans-serif' : '600 9px system-ui, sans-serif';
+      mmCtx.textAlign = 'center'; mmCtx.textBaseline = 'middle';
+      mmCtx.fillText(ez.name, (x1 + x2) / 2, (y1 + y2) / 2);
     }
 
     // Draw Stairwell indicator
@@ -627,25 +664,28 @@ import { Y_BSMT, Y_MAIN, Y_SEC, ROOMS, fmtFtIn, findRoomAt, buildKimberScene } f
     const fl = state.minimapFloor;
     const fy = fl === 'basement' ? Y_BSMT : fl === 'second' ? Y_SEC : Y_MAIN;
 
-    // Check exterior zone first, then interior room, else exact clicked coordinate
+    // Check Front Door / exterior zone first, then interior room, else exact clicked coordinate
     const ez = EXTERIOR_ZONES.find(z => z.level === fl && wx >= z.x1 && wx <= z.x2 && wz >= z.z1 && wz <= z.z2);
     const rm = ROOMS.find(r => r.level === fl && wx >= r.x1 && wx <= r.x2 && wz >= r.z1 && wz <= r.z2);
 
+    // Always drop straight into Full-House Walkthrough (5.5' eye height, full roof & exterior) when clicking Mini-Map!
     if (state.camMode !== 'walk') setCamMode('walk');
     cam.stairLock = null;
     if (ez) {
-      cam.wx = wx; cam.wz = wz; cam.floorY = ez.y; cam.wy = ez.y + EYE_HEIGHT; cam.wYaw = ez.yaw;
-      showToast(`Teleported to ${ez.name}`);
+      const tx = ez.id === 'ext_fdoor' ? 29.2 : wx;
+      const tz = ez.id === 'ext_fdoor' ? 74.6 : wz;
+      cam.wx = tx; cam.wz = tz; cam.floorY = ez.y; cam.wy = ez.y + EYE_HEIGHT; cam.wYaw = ez.yaw; cam.wPitch = -0.02;
+      showToast(`Walkthrough: ${ez.name}${ez.id === 'ext_fdoor' ? ' — click door to open!' : ''}`);
     } else if (rm) {
-      const surfaceY = (rm.id === 'garage') ? -0.65 : fy;
-      cam.wx = wx; cam.wz = wz; cam.floorY = surfaceY; cam.wy = surfaceY + EYE_HEIGHT;
-      showToast(`Teleported to ${rm.name}`);
+      const surfaceY = (rm.id === 'garage') ? -0.45 : fy;
+      cam.wx = wx; cam.wz = wz; cam.floorY = surfaceY; cam.wy = surfaceY + EYE_HEIGHT; cam.wPitch = -0.02;
+      showToast(`Walkthrough: ${rm.name}`);
     } else {
       const surfaceY = fl === 'main' ? computeWalkSurfaceY(wx, wz) : fy;
-      cam.wx = wx; cam.wz = wz; cam.floorY = surfaceY; cam.wy = surfaceY + EYE_HEIGHT;
-      showToast(`Jumped to (${wx.toFixed(0)}', ${wz.toFixed(0)}')`);
+      cam.wx = wx; cam.wz = wz; cam.floorY = surfaceY; cam.wy = surfaceY + EYE_HEIGHT; cam.wPitch = -0.02;
+      showToast(`Walkthrough: (${wx.toFixed(0)}', ${wz.toFixed(0)}')`);
     }
-    syncFloorDimVisibility();
+    syncFloorDimVisibility(); updateSunLighting();
   });
 
   function toggleMinimap(force) {
@@ -721,6 +761,124 @@ import { Y_BSMT, Y_MAIN, Y_SEC, ROOMS, fmtFtIn, findRoomAt, buildKimberScene } f
     return item ? { item, dist: hits[0].distance, pt: [hits[0].point.x, hits[0].point.y, hits[0].point.z] } : null;
   }
 
+  // Raycast ANY physical surface in the 3D scene (cabinets, fridge, countertops, fixtures, doors, furniture, walls, roof, floors!)
+  function pickAnySurface(mx, my) {
+    if (!houseRoot) return null;
+    setRay(mx, my);
+    const hits = raycaster.intersectObjects(houseRoot.children, true);
+    for (const hit of hits) {
+      const mesh = hit.object;
+      if (!mesh.isMesh || !mesh.visible) continue;
+      // Skip Markup overlays, floor dimension lines, and invisible/shadow helper planes
+      let skip = false;
+      let cur = mesh;
+      while (cur) {
+        if (cur.name === 'Markup_Layer' || cur.name === 'Floor_Dimension_Lines') { skip = true; break; }
+        cur = cur.parent;
+      }
+      if (skip) continue;
+      const mat = Array.isArray(mesh.material)
+        ? (mesh.material[hit.face ? hit.face.materialIndex : 0] || mesh.material[0])
+        : mesh.material;
+      if (mat && mat.transparent && mat.opacity < 0.42 && !(mat.name && mat.name.toLowerCase().includes('glass'))) continue;
+
+      // Determine smart human-readable object name, wallMeta, and paintable finishKey!
+      let partLabel = null, wallId = null, wallMeta = null, finishKey = null;
+      const isExtFace = !!(mesh.userData && mesh.userData.isExterior && hit.face && hit.face.materialIndex === mesh.userData.extFaceIdx);
+      cur = mesh;
+      while (cur) {
+        if (cur.userData && cur.userData.wallMeta) {
+          wallMeta = cur.userData.wallMeta;
+          partLabel = wallMeta.label;
+          wallId = wallMeta.id;
+          if (isExtFace) {
+            finishKey = (cur.userData.extKind === 'brick') ? 'exteriorBrick' : 'exteriorSiding';
+            partLabel = (cur.userData.extKind === 'brick') ? 'Exterior Brick' : 'Exterior Siding';
+          }
+          break;
+        }
+        if (cur.userData && cur.userData.furnId) {
+          const item = state.furniture.find(f => f.id === cur.userData.furnId);
+          if (item) {
+            const cat = CATALOG.find(c => c.type === item.type);
+            partLabel = cat ? cat.label : item.type;
+            break;
+          }
+        }
+        if (cur.userData && cur.userData.doorId) {
+          partLabel = `Door (${cur.userData.doorId.replace(/^D_/, '').replace(/_/g, ' ')})`;
+          break;
+        }
+        cur = cur.parent;
+      }
+      if (!wallMeta && mat && mat.name) {
+        const mn = mat.name.toLowerCase();
+        if (mn.includes('cabinet')) {
+          const isIsland = hit.point.y >= -0.5 && hit.point.y <= 3.5 && hit.point.x >= 6.4 && hit.point.x <= 10.8 && hit.point.z >= 54.0 && hit.point.z <= 62.5;
+          finishKey = isIsland ? 'islandCabinets' : 'cabinets';
+          partLabel = isIsland ? 'Kitchen Island Cabinets' : 'Shaker Cabinets';
+        } else if (mn.includes('quartz') || mn.includes('counter')) {
+          finishKey = 'countertop'; partLabel = 'Quartz Countertop';
+        } else if (mn.includes('floor_main_lvp') || (mn.includes('lvp') && hit.point.y < 0.2 && hit.point.y > -0.2)) {
+          finishKey = 'lvpWood'; partLabel = 'Hardwood LVP Flooring';
+        } else if (mn.includes('floor_carpet') || mn.includes('floor_2f_carpet')) {
+          finishKey = 'carpet'; partLabel = 'Carpet Flooring';
+        } else if (mn.includes('siding')) {
+          finishKey = 'exteriorSiding'; partLabel = 'Exterior Siding';
+        } else if (mn.includes('brick')) {
+          finishKey = 'exteriorBrick'; partLabel = 'Exterior Brick';
+        } else if (mn.includes('steel') || mn.includes('oven')) partLabel = 'Appliance / Fridge';
+        else if (mn.includes('ceramic')) partLabel = 'Bath Fixture';
+        else if (mn.includes('roof') || mn.includes('shingle')) partLabel = 'Roof';
+        else if (mn.includes('stair')) partLabel = 'Stairs';
+        else if (mn.includes('fireplace')) partLabel = 'Fireplace';
+        else if (mn.includes('tile')) partLabel = 'Tile / Backsplash';
+      }
+      const py = hit.point.y;
+      const floor = py < -2.0 ? 'basement' : (py >= 8.5 ? 'second' : 'main');
+      return { pt: [hit.point.x, hit.point.y, hit.point.z], floor, partLabel, wallId, wallMeta, finishKey, isExtFace, dist: hit.distance };
+    }
+    return null;
+  }
+
+  function redlinePathLength(rl) {
+    if (Array.isArray(rl.points) && rl.points.length >= 2) {
+      let tot = 0;
+      for (let i = 1; i < rl.points.length; i++) {
+        const a = rl.points[i - 1], b = rl.points[i];
+        tot += Math.hypot(b.x - a.x, (b.y || 0) - (a.y || 0), b.z - a.z);
+      }
+      return tot;
+    }
+    return Math.hypot((rl.x2 || 0) - (rl.x1 || 0), (rl.z2 || 0) - (rl.z1 || 0));
+  }
+  function redlineMidpoint(rl) {
+    if (Array.isArray(rl.points) && rl.points.length >= 2) {
+      const m = rl.points[Math.floor(rl.points.length / 2)];
+      return [m.x, m.y !== undefined ? m.y : (rl.floor === 'main' ? Y_MAIN : rl.floor === 'second' ? Y_SEC : Y_BSMT), m.z];
+    }
+    const fy = rl.floor === 'main' ? Y_MAIN : rl.floor === 'second' ? Y_SEC : Y_BSMT;
+    return [((rl.x1 || 0) + (rl.x2 || 0)) / 2, fy, ((rl.z1 || 0) + (rl.z2 || 0)) / 2];
+  }
+
+  // Live 60fps freehand Redline preview group (no full scene rebuild while dragging!)
+  const redlinePreviewGroup = new THREE.Group();
+  redlinePreviewGroup.name = 'Redline_Preview';
+  scene.add(redlinePreviewGroup);
+  const redPreviewMat = new THREE.MeshBasicMaterial({ color: 0xdc2626 });
+  function updateRedlinePreview() {
+    while (redlinePreviewGroup.children.length) {
+      const c = redlinePreviewGroup.children[0];
+      redlinePreviewGroup.remove(c);
+      if (c.geometry) c.geometry.dispose();
+    }
+    if (!state.redlineDraft || !state.redlineDraft.points || state.redlineDraft.points.length < 2) return;
+    const pts = state.redlineDraft.points.map(p => new THREE.Vector3(p.x, p.y + 0.08, p.z));
+    const curve = new THREE.CatmullRomCurve3(pts, false, 'centripetal', 0.25);
+    const tube = new THREE.Mesh(new THREE.TubeGeometry(curve, Math.min(180, pts.length * 3), 0.12, 6, false), redPreviewMat);
+    redlinePreviewGroup.add(tube);
+  }
+
   function toggleDoor(doorId) {
     const d = interactiveDoors.find(x => x.id === doorId);
     if (!d) return;
@@ -754,8 +912,7 @@ import { Y_BSMT, Y_MAIN, Y_SEC, ROOMS, fmtFtIn, findRoomAt, buildKimberScene } f
     if (k === 'escape') {
       if (state.redlineDraft) {
         state.redlineDraft = null;
-        document.getElementById('redline-hud-msg').textContent = 'Click start point on the floor to draw a red line (auto-snaps straight; Esc to exit)';
-        rebuildGeometry();
+        updateRedlinePreview();
       } else if (state.redlineMode) setRedlineMode(false);
       else if (state.pinMode) setPinMode(false);
       else if (state.selectedFurnId) selectFurniture(null);
@@ -781,17 +938,6 @@ import { Y_BSMT, Y_MAIN, Y_SEC, ROOMS, fmtFtIn, findRoomAt, buildKimberScene } f
     if (state.camMode === 'walk') return currentWalkFloor();
     return state.level === 'all' ? 'main' : state.level;
   }
-  function snapRedlinePoint(x, z, anchor) {
-    let sx = Math.round(x * 4) / 4, sz = Math.round(z * 4) / 4;
-    if (anchor) {
-      const dx = Math.abs(sx - anchor.x1), dz = Math.abs(sz - anchor.z1);
-      const len = Math.hypot(dx, dz);
-      if (len > 0.5 && (keysDown.has('shift') || dx / len < 0.16 || dz / len < 0.16)) {
-        if (dx < dz) sx = anchor.x1; else sz = anchor.z1;
-      }
-    }
-    return [sx, sz];
-  }
 
   canvas.addEventListener('contextmenu', (e) => e.preventDefault());
   canvas.addEventListener('pointerdown', (e) => {
@@ -800,6 +946,21 @@ import { Y_BSMT, Y_MAIN, Y_SEC, ROOMS, fmtFtIn, findRoomAt, buildKimberScene } f
     const mx = e.clientX - rect.left, my = e.clientY - rect.top;
     downX = lastX = mx; downY = lastY = my;
     dragFurnJustSelected = false;
+
+    // Freehand Redline Draw Mode: press & drag directly to draw smooth 3D red lines!
+    if (state.redlineMode && e.button === 0) {
+      const surf = pickAnySurface(mx, my);
+      const fl = surf ? surf.floor : activeDrawFloor();
+      const fy = fl === 'main' ? Y_MAIN : fl === 'second' ? Y_SEC : Y_BSMT;
+      const pt = surf ? surf.pt : rayPlane(mx, my, fy + 0.08);
+      if (pt) {
+        const p0 = { x: Math.round(pt[0]*10)/10, y: Math.round(pt[1]*10)/10, z: Math.round(pt[2]*10)/10 };
+        state.redlineDraft = { floor: fl, planeY: pt[1], points: [p0] };
+        dragMode = 'redlineDraw';
+        updateRedlinePreview();
+      }
+      return;
+    }
 
     if (!state.pinMode && !state.redlineMode && e.button === 0 && !e.shiftKey) {
       const hf = pickFurniture(mx, my);
@@ -839,23 +1000,30 @@ import { Y_BSMT, Y_MAIN, Y_SEC, ROOMS, fmtFtIn, findRoomAt, buildKimberScene } f
     const rect = canvas.getBoundingClientRect();
     const mx = e.clientX - rect.left, my = e.clientY - rect.top;
 
-    if (state.redlineMode && state.redlineDraft && !dragMode) {
-      const fl = state.redlineDraft.floor;
-      const fy = fl === 'main' ? Y_MAIN : fl === 'second' ? Y_SEC : Y_BSMT;
-      const hit = rayPlane(mx, my, fy + 0.08);
-      if (hit) {
-        const [sx, sz] = snapRedlinePoint(hit[0], hit[2], state.redlineDraft);
-        if (sx !== state.redlineDraft.x2 || sz !== state.redlineDraft.z2) {
-          state.redlineDraft.x2 = sx; state.redlineDraft.z2 = sz;
-          rebuildGeometry();
+    if (!dragMode) return;
+    const dx = mx - lastX, dy = my - lastY;
+    lastX = mx; lastY = my;
+
+    if (dragMode === 'redlineDraw' && state.redlineDraft) {
+      const surf = pickAnySurface(mx, my);
+      const pt = surf ? surf.pt : rayPlane(mx, my, state.redlineDraft.planeY);
+      if (pt) {
+        const np = { x: Math.round(pt[0]*10)/10, y: Math.round(pt[1]*10)/10, z: Math.round(pt[2]*10)/10 };
+        const pts = state.redlineDraft.points;
+        if (e.shiftKey && pts.length >= 1) {
+          // Hold Shift to draw a crisp straight line from start point!
+          state.redlineDraft.points = [pts[0], np];
+          updateRedlinePreview();
+        } else {
+          const prev = pts[pts.length - 1];
+          if (Math.hypot(np.x - prev.x, np.y - prev.y, np.z - prev.z) >= 0.28) {
+            pts.push(np);
+            updateRedlinePreview();
+          }
         }
       }
       return;
     }
-
-    if (!dragMode) return;
-    const dx = mx - lastX, dy = my - lastY;
-    lastX = mx; lastY = my;
 
     if (dragMode === 'orbit') {
       cam.gYaw -= dx * 0.0075;
@@ -894,7 +1062,38 @@ import { Y_BSMT, Y_MAIN, Y_SEC, ROOMS, fmtFtIn, findRoomAt, buildKimberScene } f
     const moved = Math.hypot(mx - downX, my - downY);
     const prevDragMode = dragMode;
     dragMode = null;
-    canvas.style.cursor = '';
+    canvas.style.cursor = (state.redlineMode || state.pinMode) ? 'crosshair' : '';
+
+    // Finish Freehand Redline Stroke!
+    if (prevDragMode === 'redlineDraw') {
+      const draft = state.redlineDraft;
+      state.redlineDraft = null;
+      updateRedlinePreview();
+      if (draft && draft.points.length >= 2) {
+        const len = redlinePathLength(draft);
+        if (len >= 0.35) {
+          const first = draft.points[0], last = draft.points[draft.points.length - 1];
+          const rl = {
+            id: nextRedlineId++,
+            floor: draft.floor,
+            points: draft.points,
+            x1: first.x, z1: first.z, x2: last.x, z2: last.z,
+            roomFrom: findRoomAt(draft.floor, first.x, first.z),
+            roomTo: findRoomAt(draft.floor, last.x, last.z),
+            note: '',
+            addressed: false,
+          };
+          state.redlines.push(rl);
+          state.showMarkups = true;
+          document.getElementById('chk-show-markups').checked = true;
+          rebuildGeometry(); syncPinMarkersDOM(); renderPinsList(); selectRedline(rl.id); savePersisted();
+          showToast(`Drew Redline R${state.redlines.length} (${fmtFtIn(len)})`);
+        } else {
+          showToast('Drag further to draw a red line');
+        }
+      }
+      return;
+    }
 
     if (prevDragMode === 'furn') {
       savePersisted();
@@ -914,59 +1113,27 @@ import { Y_BSMT, Y_MAIN, Y_SEC, ROOMS, fmtFtIn, findRoomAt, buildKimberScene } f
     }
     if (moved >= 5 || e.button !== 0) return;
 
-    // 1A. Redline Draw Mode
-    if (state.redlineMode) {
-      const fl = state.redlineDraft ? state.redlineDraft.floor : activeDrawFloor();
-      const fy = fl === 'main' ? Y_MAIN : fl === 'second' ? Y_SEC : Y_BSMT;
-      const hit = rayPlane(mx, my, fy + 0.08);
-      if (!hit) return;
-      if (!state.redlineDraft) {
-        const [sx, sz] = snapRedlinePoint(hit[0], hit[2], null);
-        state.redlineDraft = { floor: fl, x1: sx, z1: sz, x2: sx, z2: sz };
-        document.getElementById('redline-hud-msg').textContent = 'Move & click end point to finish red line (Esc cancels)';
-        rebuildGeometry();
-      } else {
-        const [ex, ez] = snapRedlinePoint(hit[0], hit[2], state.redlineDraft);
-        const len = Math.hypot(ex - state.redlineDraft.x1, ez - state.redlineDraft.z1);
-        if (len < 0.4) { showToast('Move further to draw a red line'); return; }
-        const rl = {
-          id: nextRedlineId++, floor: fl,
-          x1: state.redlineDraft.x1, z1: state.redlineDraft.z1, x2: ex, z2: ez,
-          roomFrom: findRoomAt(fl, state.redlineDraft.x1, state.redlineDraft.z1),
-          roomTo: findRoomAt(fl, ex, ez), note: ''
-        };
-        state.redlines.push(rl);
-        state.redlineDraft = null;
-        state.showMarkups = true;
-        document.getElementById('chk-show-markups').checked = true;
-        document.getElementById('redline-hud-msg').textContent = 'Click start point on the floor to draw another red line (Esc to exit)';
-        rebuildGeometry(); syncPinMarkersDOM(); renderPinsList(); selectRedline(rl.id); savePersisted();
-        showToast(`Drew Redline R${state.redlines.length} (${fmtFtIn(len)})`);
-      }
-      return;
-    }
-
-    // 1B. Comment Box Mode
+    // 1B. Comment Box Mode — place directly ON ANY clicked 3D surface (cabinet, fridge, door, wall, fixture, roof, floor)!
     if (state.pinMode) {
-      const hw = pickWall(mx, my);
-      const tgtLvl = state.camMode === 'walk' ? currentWalkFloor() : (state.level === 'all' ? (hw ? hw.wall.floor : 'main') : state.level);
+      const surf = pickAnySurface(mx, my);
+      const tgtLvl = surf ? surf.floor : (state.camMode === 'walk' ? currentWalkFloor() : (state.level === 'all' ? 'main' : state.level));
       const fy = tgtLvl === 'main' ? Y_MAIN : tgtLvl === 'second' ? Y_SEC : Y_BSMT;
-      const fp = rayPlane(mx, my, fy + 0.5);
-      const pt = hw ? hw.pt : fp;
+      const pt = surf ? surf.pt : rayPlane(mx, my, fy + 0.1);
       if (pt) {
         const rmName = findRoomAt(tgtLvl, pt[0], pt[2]);
+        const targetLabel = (surf && surf.partLabel) ? `${rmName} — ${surf.partLabel}` : rmName;
         const pin = {
           id: nextPinId++, floor: tgtLvl,
           x: Math.round(pt[0]*10)/10, y: Math.round(pt[1]*10)/10, z: Math.round(pt[2]*10)/10,
-          room: rmName, wallId: hw ? hw.wall.id : null,
-          targetLabel: hw ? `${rmName} — ${hw.wall.label}` : rmName, note: ''
+          room: rmName, wallId: (surf && surf.wallId) ? surf.wallId : null,
+          targetLabel, note: '', addressed: false,
         };
         state.pins.push(pin);
         state.showMarkups = true;
         document.getElementById('chk-show-markups').checked = true;
         setPinMode(false);
         rebuildGeometry(); syncPinMarkersDOM(); renderPinsList(); selectPin(pin.id); savePersisted();
-        showToast(`Added Comment C${state.pins.length} in ${rmName}`);
+        showToast(`Added Comment C${state.pins.length} on ${targetLabel}`);
       }
       return;
     }
@@ -987,7 +1154,18 @@ import { Y_BSMT, Y_MAIN, Y_SEC, ROOMS, fmtFtIn, findRoomAt, buildKimberScene } f
       return;
     }
 
-    // 4. Click ANY Wall -> Open Per-Wall Paint & Accent Editor!
+    // 4. Click ANY Surface (Wall, Cabinet, Island, Countertop, Floor, Carpet, Exterior Siding/Brick) -> Open Paint Editor!
+    const surfHit = pickAnySurface(mx, my);
+    if (surfHit) {
+      if (surfHit.finishKey) {
+        selectFinishSurface(surfHit.finishKey, surfHit.partLabel);
+        return;
+      }
+      if (surfHit.wallMeta) {
+        selectWall(surfHit.wallMeta);
+        return;
+      }
+    }
     if (hw) {
       selectWall(hw.wall);
       return;
@@ -995,7 +1173,7 @@ import { Y_BSMT, Y_MAIN, Y_SEC, ROOMS, fmtFtIn, findRoomAt, buildKimberScene } f
 
     // 5. Inspect room floor
     if (state.selectedFurnId) selectFurniture(null);
-    if (state.selectedWallId) { state.selectedWallId = null; rebuildGeometry(); }
+    if (state.selectedWallId || state.selectedFinishKey) { state.selectedWallId = null; state.selectedFinishKey = null; rebuildGeometry(); }
     const tgtLvl = state.camMode === 'walk' ? currentWalkFloor() : (state.level === 'all' ? 'main' : state.level);
     const fy = tgtLvl === 'main' ? Y_MAIN : tgtLvl === 'second' ? Y_SEC : Y_BSMT;
     const fp = rayPlane(mx, my, fy);
@@ -1040,7 +1218,7 @@ import { Y_BSMT, Y_MAIN, Y_SEC, ROOMS, fmtFtIn, findRoomAt, buildKimberScene } f
   }
 
   function updateLabels() {
-    if (!state.showLabels || state.showRoof) { labelsLayer.style.display = 'none'; return; }
+    if (!state.showLabels || (state.showRoof && state.camMode !== 'walk')) { labelsLayer.style.display = 'none'; return; }
     labelsLayer.style.display = 'block';
     const isWalk = state.camMode === 'walk';
     const targetLvl = isWalk ? currentWalkFloor() : (state.level === 'all' ? 'main' : state.level);
@@ -1064,25 +1242,33 @@ import { Y_BSMT, Y_MAIN, Y_SEC, ROOMS, fmtFtIn, findRoomAt, buildKimberScene } f
   const pinEls = new Map(), rlEls = new Map();
   let draftTagEl = null;
 
+  function passesMarkupFilter(item) {
+    if (state.markupFilter === 'open') return !item.addressed;
+    if (state.markupFilter === 'addressed') return !!item.addressed;
+    return true;
+  }
+
   function syncPinMarkersDOM() {
     pinsLayer.innerHTML = ''; pinEls.clear(); rlEls.clear();
     state.pins.forEach((pin, idx) => {
       const el = document.createElement('div');
+      const addrCls = pin.addressed ? ' addressed' : '';
+      const prefix = pin.addressed ? `✓ C${idx + 1}` : `C${idx + 1}`;
       if (state.expandComments) {
-        el.className = 'comment-box-3d';
-        el.innerHTML = `<div class="cb-head"><span>C${idx + 1}</span><span class="cb-room">${pin.targetLabel}</span></div><div class="cb-body">${pin.note || 'Click to add comment...'}</div>`;
+        el.className = 'comment-box-3d' + addrCls;
+        el.innerHTML = `<div class="cb-head"><span>${prefix}</span><span class="cb-room">${pin.targetLabel}</span></div><div class="cb-body">${pin.note || 'Click to add comment...'}</div>`;
       } else {
-        el.className = 'pin-marker';
-        el.textContent = `C${idx + 1}`;
+        el.className = 'pin-marker' + addrCls;
+        el.textContent = prefix;
       }
       el.addEventListener('click', (e) => { e.stopPropagation(); selectPin(pin.id); });
       pinsLayer.appendChild(el); pinEls.set(pin.id, el);
     });
     state.redlines.forEach((rl, idx) => {
-      const len = Math.hypot(rl.x2 - rl.x1, rl.z2 - rl.z1);
+      const len = redlinePathLength(rl);
       const el = document.createElement('div');
-      el.className = 'redline-tag';
-      el.textContent = `R${idx + 1} • ${fmtFtIn(len)}${rl.note ? ' — ' + rl.note : ''}`;
+      el.className = 'redline-tag' + (rl.addressed ? ' addressed' : '');
+      el.textContent = `${rl.addressed ? '✓ ' : ''}R${idx + 1} • ${fmtFtIn(len)}${rl.note ? ' — ' + rl.note : ''}`;
       el.addEventListener('click', (e) => { e.stopPropagation(); selectRedline(rl.id); });
       pinsLayer.appendChild(el); rlEls.set(rl.id, el);
     });
@@ -1090,8 +1276,9 @@ import { Y_BSMT, Y_MAIN, Y_SEC, ROOMS, fmtFtIn, findRoomAt, buildKimberScene } f
     draftTagEl.className = 'redline-tag'; draftTagEl.style.display = 'none'; draftTagEl.style.pointerEvents = 'none';
     pinsLayer.appendChild(draftTagEl);
 
+    const openCnt = state.pins.filter(p => !p.addressed).length + state.redlines.filter(r => !r.addressed).length;
     const total = state.pins.length + state.redlines.length;
-    document.getElementById('pin-count-badge').textContent = total ? `(${total})` : '';
+    document.getElementById('pin-count-badge').textContent = openCnt ? `(${openCnt})` : (total ? `(✓)` : '');
   }
 
   function updatePinMarkers() {
@@ -1100,24 +1287,25 @@ import { Y_BSMT, Y_MAIN, Y_SEC, ROOMS, fmtFtIn, findRoomAt, buildKimberScene } f
     const rect = canvas.getBoundingClientRect();
     for (const pin of state.pins) {
       const el = pinEls.get(pin.id); if (!el) continue;
-      if (state.level !== 'all' && pin.floor !== state.level) { el.style.display = 'none'; continue; }
+      if (!passesMarkupFilter(pin) || (state.level !== 'all' && pin.floor !== state.level)) { el.style.display = 'none'; continue; }
       const fy = pin.floor === 'main' ? Y_MAIN : pin.floor === 'second' ? Y_SEC : Y_BSMT;
-      const p = projectToScreen(pin.x, Math.max(fy + 0.2, pin.y) + 1.85, pin.z);
+      const py = (typeof pin.y === 'number' && !Number.isNaN(pin.y)) ? pin.y : fy;
+      const p = projectToScreen(pin.x, py + 1.68, pin.z);
       if (!p || p.x < 0 || p.x > rect.width || p.y < 0 || p.y > rect.height) el.style.display = 'none';
       else { el.style.display = state.expandComments ? 'block' : 'flex'; el.style.left = `${p.x}px`; el.style.top = `${p.y}px`; }
     }
     for (const rl of state.redlines) {
       const el = rlEls.get(rl.id); if (!el) continue;
-      if (state.level !== 'all' && rl.floor !== state.level) { el.style.display = 'none'; continue; }
-      const fy = (rl.floor === 'main' ? Y_MAIN : rl.floor === 'second' ? Y_SEC : Y_BSMT) + (state.redlineRibbon ? 2.4 : 0.7);
-      const p = projectToScreen((rl.x1 + rl.x2)/2, fy, (rl.z1 + rl.z2)/2);
+      if (!passesMarkupFilter(rl) || (state.level !== 'all' && rl.floor !== state.level)) { el.style.display = 'none'; continue; }
+      const [mx, my, mz] = redlineMidpoint(rl);
+      const p = projectToScreen(mx, my + (state.redlineRibbon ? 2.1 : 0.7), mz);
       if (!p || p.x < 0 || p.x > rect.width || p.y < 0 || p.y > rect.height) el.style.display = 'none';
       else { el.style.display = 'block'; el.style.left = `${p.x}px`; el.style.top = `${p.y}px`; }
     }
-    if (draftTagEl && state.redlineDraft) {
-      const d = state.redlineDraft, len = Math.hypot(d.x2 - d.x1, d.z2 - d.z1);
-      const fy = (d.floor === 'main' ? Y_MAIN : d.floor === 'second' ? Y_SEC : Y_BSMT) + 2.2;
-      const p = projectToScreen((d.x1 + d.x2)/2, fy, (d.z1 + d.z2)/2);
+    if (draftTagEl && state.redlineDraft && state.redlineDraft.points && state.redlineDraft.points.length >= 2) {
+      const d = state.redlineDraft, len = redlinePathLength(d);
+      const [mx, my, mz] = redlineMidpoint(d);
+      const p = projectToScreen(mx, my + 1.2, mz);
       if (p && len > 0.15) {
         draftTagEl.textContent = `Drawing: ${fmtFtIn(len)}`;
         draftTagEl.style.display = 'block'; draftTagEl.style.left = `${p.x}px`; draftTagEl.style.top = `${p.y}px`;
@@ -1267,7 +1455,16 @@ import { Y_BSMT, Y_MAIN, Y_SEC, ROOMS, fmtFtIn, findRoomAt, buildKimberScene } f
     state.level = lvl;
     if (lvl !== 'all') state.activeFurnFloor = lvl;
     document.getElementById('furn-floor-select').value = state.activeFurnFloor;
-    if (lvl !== 'all') state.showRoof = false;
+    if (lvl === 'all') {
+      // Full House shows the COMPLETE house — full walls, roof, exterior siding/brick & site!
+      state.showRoof = true;
+      state.wallMode = 'full';
+      state.showSite = true;
+      if (state.camMode === 'plan' && !skipJump) state.camMode = 'orbit';
+    } else if (state.camMode !== 'walk') {
+      state.showRoof = false;
+      if (state.wallMode === 'full') state.wallMode = 'cutaway';
+    }
     if (!skipJump) {
       if (state.camMode === 'walk') {
         cam.stairLock = null;
@@ -1279,7 +1476,7 @@ import { Y_BSMT, Y_MAIN, Y_SEC, ROOMS, fmtFtIn, findRoomAt, buildKimberScene } f
         if (lvl === 'basement') jumpCamera(18, -8, 45, 0.58, 0.65, 76);
         else if (lvl === 'second') jumpCamera(16, 12, 57, 0.55, 0.68, 56);
         else if (lvl === 'main') jumpCamera(21, 2, 43, 0.55, 0.72, 84);
-        else jumpCamera(22, 8, 44, 0.55, 0.42, 96);
+        else jumpCamera(22, 9, 44, 0.52, 0.25, 88);
       }
     }
     syncControls(); rebuildGeometry(); updateSunLighting();
@@ -1289,12 +1486,14 @@ import { Y_BSMT, Y_MAIN, Y_SEC, ROOMS, fmtFtIn, findRoomAt, buildKimberScene } f
     state.camMode = mode;
     document.getElementById('walk-hud').classList.toggle('show', mode === 'walk');
     if (mode === 'walk') {
-      state.wallMode = 'full'; state.level = 'all'; state.showRoof = false;
+      // Keep full roof, exterior & ceilings on in Walkthrough so stepping outside shows the complete house!
+      state.wallMode = 'full'; state.level = 'all'; state.showRoof = true; state.showSite = true;
       cam.stairLock = null;
       cam.wx = 21.8; cam.floorY = Y_MAIN; cam.wy = Y_MAIN + EYE_HEIGHT; cam.wz = 74.2; cam.wYaw = Math.PI; cam.wPitch = -0.02;
       showToast('Walkthrough (5.5\' eye): ↑↓ Move • ←→ Turn • Shift+←→ Strafe • Click doors to open!');
     } else if (mode === 'plan') {
       state.showRoof = false; if (state.level === 'all') state.level = 'main';
+      if (state.wallMode === 'full') state.wallMode = 'cutaway';
       cam.gTx = 21.0; cam.gTz = 44.0; cam.gDist = 86;
     }
     syncControls(); rebuildGeometry(); updateSunLighting();
@@ -1303,12 +1502,11 @@ import { Y_BSMT, Y_MAIN, Y_SEC, ROOMS, fmtFtIn, findRoomAt, buildKimberScene } f
   function setRedlineMode(on) {
     if (on) setPinMode(false);
     state.redlineMode = on; state.redlineDraft = null;
+    updateRedlinePreview();
     document.getElementById('redline-hud').classList.toggle('show', on);
     document.getElementById('btn-redline-mode').classList.toggle('redline-active', on);
-    document.getElementById('redline-hud-msg').textContent = 'Click start point on the floor to draw a red line (auto-snaps straight; Esc to exit)';
+    document.getElementById('redline-hud-msg').textContent = 'Press & drag anywhere to draw freehand red lines (hold Shift for straight; Esc to exit)';
     canvas.style.cursor = (on || state.pinMode) ? 'crosshair' : 'default';
-    if (on && state.level === 'all' && state.camMode !== 'walk') { setLevel('main', true); showToast('Switched to Main Floor for Redline drawing'); }
-    rebuildGeometry();
   }
   function setPinMode(on) {
     if (on) { state.redlineMode = false; state.redlineDraft = null; document.getElementById('redline-hud').classList.remove('show'); document.getElementById('btn-redline-mode').classList.remove('redline-active'); }
@@ -1396,39 +1594,80 @@ import { Y_BSMT, Y_MAIN, Y_SEC, ROOMS, fmtFtIn, findRoomAt, buildKimberScene } f
     presetGrid.appendChild(btn);
   }
 
-  // ---- PER-WALL CLICK-TO-PAINT STUDIO ----
+  // ---- UNIVERSAL CLICK-TO-PAINT SURFACE STUDIO (ALL 83 WALLS + CABINETS, ISLAND, COUNTERTOPS, FLOORS, EXTERIOR!) ----
+  const DEFAULT_FINISHES = {
+    wallPaint: '#f0ece4', lvpWood: '#b9966c', carpet: '#c8bfb2', cabinets: '#6c7378',
+    islandCabinets: '#596168', countertop: '#e2dcd2', exteriorSiding: '#4b656b', exteriorBrick: '#8b6855',
+  };
   function selectWall(wall) {
-    state.selectedWallId = wall.id; state.selectedFurnId = null; updateSelectedFurnUI();
+    state.selectedWallId = wall.id;
+    state.selectedFinishKey = null;
+    state.selectedFurnId = null; updateSelectedFurnUI();
     setTab('paint');
     document.getElementById('sel-wall-name').textContent = wall.label;
-    document.getElementById('sel-wall-hint').textContent = `Wall ID: ${wall.id} — Pick a Sherwin-Williams swatch or PBR accent texture below.`;
+    document.getElementById('sel-wall-hint').textContent = `Wall (${wall.floor}) — Pick a Sherwin-Williams swatch, custom color, or accent texture below.`;
     document.getElementById('sel-wall-controls').style.display = 'flex';
     document.getElementById('btn-reset-wall').style.display = 'inline-flex';
     renderWallEditorSwatches(); rebuildGeometry();
     showToast(`Selected wall: ${wall.label}`);
   }
+  function selectFinishSurface(finishKey, label) {
+    state.selectedWallId = null;
+    state.selectedFinishKey = finishKey;
+    state.selectedFurnId = null; updateSelectedFurnUI();
+    setTab('paint');
+    const grp = FINISH_GROUPS.find(g => g.key === finishKey);
+    const title = grp ? grp.title : (label || finishKey);
+    document.getElementById('sel-wall-name').textContent = title;
+    document.getElementById('sel-wall-hint').textContent = `Surface selected — Pick any swatch or custom color below to update immediately.`;
+    document.getElementById('sel-wall-controls').style.display = 'flex';
+    document.getElementById('btn-reset-wall').style.display = 'inline-flex';
+    renderWallEditorSwatches(); rebuildGeometry();
+    showToast(`Selected surface: ${title}`);
+  }
   function renderWallEditorSwatches() {
-    const ov = state.wallOverrides[state.selectedWallId] || {};
-    const curCol = ov.color || state.finishes.wallPaint, curTex = ov.tex || 'drywall';
+    const isFinish = !!state.selectedFinishKey && !state.selectedWallId;
+    const wtexBtns = document.querySelectorAll('.wtex-btn');
+    if (wtexBtns.length && wtexBtns[0].parentElement && wtexBtns[0].parentElement.parentElement) {
+      wtexBtns[0].parentElement.parentElement.style.display = isFinish ? 'none' : '';
+    }
+    let curCol = state.finishes.wallPaint, curTex = 'drywall', palette = SW_WALL_SWATCHES;
+    if (isFinish) {
+      curCol = state.finishes[state.selectedFinishKey] || '#cccccc';
+      const grp = FINISH_GROUPS.find(g => g.key === state.selectedFinishKey);
+      palette = grp ? [...grp.items, ...SW_WALL_SWATCHES.slice(0, 6)] : SW_WALL_SWATCHES;
+    } else {
+      const ov = state.wallOverrides[state.selectedWallId] || {};
+      curCol = ov.color || state.finishes.wallPaint;
+      curTex = ov.tex || 'drywall';
+    }
     document.getElementById('wall-custom-color').value = curCol;
     const sw = document.getElementById('wall-swatches'); sw.innerHTML = '';
-    for (const s of SW_WALL_SWATCHES) {
+    for (const s of palette) {
       const b = document.createElement('button');
       b.className = `swatch ${curCol.toLowerCase() === s.hex.toLowerCase() ? 'active' : ''}`;
       b.style.backgroundColor = s.hex; b.title = s.name;
       b.addEventListener('click', () => {
-        if (!state.selectedWallId) return;
-        state.wallOverrides[state.selectedWallId] = { ...(state.wallOverrides[state.selectedWallId] || {}), color: s.hex };
-        renderWallEditorSwatches(); rebuildGeometry(); savePersisted();
+        if (state.selectedFinishKey && !state.selectedWallId) {
+          state.finishes[state.selectedFinishKey] = s.hex;
+          renderFinishesUI(); renderWallEditorSwatches(); rebuildGeometry(); savePersisted();
+        } else if (state.selectedWallId) {
+          state.wallOverrides[state.selectedWallId] = { ...(state.wallOverrides[state.selectedWallId] || {}), color: s.hex };
+          renderWallEditorSwatches(); rebuildGeometry(); savePersisted();
+        }
       });
       sw.appendChild(b);
     }
-    document.querySelectorAll('.wtex-btn').forEach(b => b.classList.toggle('active', b.dataset.wtex === curTex));
+    wtexBtns.forEach(b => b.classList.toggle('active', b.dataset.wtex === curTex));
   }
   document.getElementById('wall-custom-color').addEventListener('input', (e) => {
-    if (!state.selectedWallId) return;
-    state.wallOverrides[state.selectedWallId] = { ...(state.wallOverrides[state.selectedWallId] || {}), color: e.target.value };
-    rebuildGeometry(); savePersisted();
+    if (state.selectedFinishKey && !state.selectedWallId) {
+      state.finishes[state.selectedFinishKey] = e.target.value;
+      renderFinishesUI(); rebuildGeometry(); savePersisted();
+    } else if (state.selectedWallId) {
+      state.wallOverrides[state.selectedWallId] = { ...(state.wallOverrides[state.selectedWallId] || {}), color: e.target.value };
+      rebuildGeometry(); savePersisted();
+    }
   });
   document.querySelectorAll('.wtex-btn').forEach(b => b.addEventListener('click', () => {
     if (!state.selectedWallId) return;
@@ -1436,6 +1675,11 @@ import { Y_BSMT, Y_MAIN, Y_SEC, ROOMS, fmtFtIn, findRoomAt, buildKimberScene } f
     renderWallEditorSwatches(); rebuildGeometry(); savePersisted();
   }));
   document.getElementById('btn-reset-wall').addEventListener('click', () => {
+    if (state.selectedFinishKey && !state.selectedWallId) {
+      if (DEFAULT_FINISHES[state.selectedFinishKey]) state.finishes[state.selectedFinishKey] = DEFAULT_FINISHES[state.selectedFinishKey];
+      renderFinishesUI(); renderWallEditorSwatches(); rebuildGeometry(); savePersisted(); showToast('Surface color reset');
+      return;
+    }
     if (!state.selectedWallId) return;
     delete state.wallOverrides[state.selectedWallId];
     renderWallEditorSwatches(); rebuildGeometry(); savePersisted(); showToast('Wall reset');
@@ -1470,6 +1714,10 @@ import { Y_BSMT, Y_MAIN, Y_SEC, ROOMS, fmtFtIn, findRoomAt, buildKimberScene } f
     { key: 'exteriorSiding', title: 'Exterior Hardie Siding', items: [
       { name: 'Kimber C Teal', hex: '#4b656b' }, { name: 'Classic White', hex: '#ebe9e2' },
       { name: 'Deep Charcoal', hex: '#3f4448' }, { name: 'Olive Slate', hex: '#5e685c' }
+    ]},
+    { key: 'exteriorBrick', title: 'Exterior Brick & Stone', items: [
+      { name: 'Warm Terracotta Brick', hex: '#8b6855' }, { name: 'Whitewashed Brick', hex: '#dcd7ce' },
+      { name: 'Charcoal Brick', hex: '#46484c' }, { name: 'Sandstone', hex: '#b8a58e' }
     ]},
   ];
   function renderFinishesUI() {
@@ -1644,19 +1892,26 @@ import { Y_BSMT, Y_MAIN, Y_SEC, ROOMS, fmtFtIn, findRoomAt, buildKimberScene } f
     updateSelectedFurnUI(); rebuildGeometry(); savePersisted(); showToast('Cleared furniture & decor');
   });
 
-  // ---- REDLINE & COMMENT BOX MARKUP ----
+  // ---- REDLINE & COMMENT BOX MARKUP (WITH OPEN / ADDRESSED TRACKING & FILTERING) ----
+  function syncAddrBtn(btnId, isAddressed) {
+    const b = document.getElementById(btnId); if (!b) return;
+    b.textContent = isAddressed ? '↺ Reopen' : '✓ Mark Addressed';
+    b.style.borderColor = isAddressed ? '#d97706' : '#16a34a';
+    b.style.color = isAddressed ? '#d97706' : '#16a34a';
+  }
   function selectRedline(id) {
     state.selectedRedlineId = id; state.selectedPinId = null;
     document.getElementById('pin-editor-box').style.display = 'none';
     const idx = state.redlines.findIndex(r => r.id === id);
     const box = document.getElementById('redline-editor-box');
     if (idx < 0) { box.style.display = 'none'; rebuildGeometry(); return; }
-    const rl = state.redlines[idx], len = Math.hypot(rl.x2 - rl.x1, rl.z2 - rl.z1);
+    const rl = state.redlines[idx], len = redlinePathLength(rl);
     const rmTxt = rl.roomFrom === rl.roomTo ? rl.roomFrom : `${rl.roomFrom} → ${rl.roomTo}`;
     setTab('pins'); box.style.display = 'flex';
-    document.getElementById('rl-ed-title').textContent = `Redline R${idx + 1} (${fmtFtIn(len)})`;
-    document.getElementById('rl-ed-loc').textContent = `${rl.floor.toUpperCase()} • ${rmTxt} • (${rl.x1}',${rl.z1}') → (${rl.x2}',${rl.z2}')`;
+    document.getElementById('rl-ed-title').textContent = `${rl.addressed ? '✓ ' : ''}Redline R${idx + 1} (${fmtFtIn(len)})`;
+    document.getElementById('rl-ed-loc').textContent = `${rl.floor.toUpperCase()} • ${rmTxt}${rl.addressed ? ' • ADDRESSED' : ' • OPEN'}`;
     document.getElementById('rl-ed-note').value = rl.note || '';
+    syncAddrBtn('btn-rl-toggle-addr', !!rl.addressed);
     document.getElementById('rl-ed-note').focus();
     rebuildGeometry();
   }
@@ -1668,40 +1923,76 @@ import { Y_BSMT, Y_MAIN, Y_SEC, ROOMS, fmtFtIn, findRoomAt, buildKimberScene } f
     if (idx < 0) { box.style.display = 'none'; return; }
     const pin = state.pins[idx];
     setTab('pins'); box.style.display = 'flex';
-    document.getElementById('pin-ed-title').textContent = `Comment C${idx + 1}`;
-    document.getElementById('pin-ed-loc').textContent = `${pin.floor.toUpperCase()} • ${pin.targetLabel} • (${pin.x}', ${pin.z}')`;
+    document.getElementById('pin-ed-title').textContent = `${pin.addressed ? '✓ ' : ''}Comment C${idx + 1}`;
+    document.getElementById('pin-ed-loc').textContent = `${pin.floor.toUpperCase()} • ${pin.targetLabel} • (${pin.x}', ${pin.y}', ${pin.z}')${pin.addressed ? ' • ADDRESSED' : ' • OPEN'}`;
     document.getElementById('pin-ed-note').value = pin.note || '';
+    syncAddrBtn('btn-pin-toggle-addr', !!pin.addressed);
     document.getElementById('pin-ed-note').focus();
   }
   function renderPinsList() {
     const rlList = document.getElementById('redlines-list'), cmList = document.getElementById('pins-list');
-    document.getElementById('rl-count-lbl').textContent = String(state.redlines.length);
-    document.getElementById('cm-count-lbl').textContent = String(state.pins.length);
+    const visRls = state.redlines.map((rl, i) => ({ rl, i })).filter(({ rl }) => passesMarkupFilter(rl));
+    const visPins = state.pins.map((p, i) => ({ p, i })).filter(({ p }) => passesMarkupFilter(p));
+    const openTot = state.pins.filter(p => !p.addressed).length + state.redlines.filter(r => !r.addressed).length;
+    const addrTot = state.pins.filter(p => p.addressed).length + state.redlines.filter(r => r.addressed).length;
+    const statsEl = document.getElementById('markup-filter-stats');
+    if (statsEl) statsEl.textContent = `${openTot} open • ${addrTot} done`;
+    document.getElementById('rl-count-lbl').textContent = `${visRls.length}/${state.redlines.length}`;
+    document.getElementById('cm-count-lbl').textContent = `${visPins.length}/${state.pins.length}`;
     rlList.innerHTML = ''; cmList.innerHTML = '';
-    if (!state.redlines.length) rlList.innerHTML = '<div class="muted" style="text-align:center;padding:8px">No redlines yet. Click "+ Draw Redline" to sketch a wall or shift.</div>';
-    else state.redlines.forEach((rl, i) => {
-      const len = Math.hypot(rl.x2 - rl.x1, rl.z2 - rl.z1);
+
+    if (!visRls.length) {
+      rlList.innerHTML = `<div class="muted" style="text-align:center;padding:8px">${state.redlines.length ? 'No redlines match current filter.' : 'No redlines yet. Click "+ Draw Redline" and drag to draw.'}</div>`;
+    } else visRls.forEach(({ rl, i }) => {
+      const len = redlinePathLength(rl);
       const rmTxt = rl.roomFrom === rl.roomTo ? rl.roomFrom : `${rl.roomFrom} → ${rl.roomTo}`;
-      const d = document.createElement('div'); d.className = 'pin-item';
-      d.innerHTML = `<div style="display:flex;align-items:center;gap:7px;cursor:pointer"><span class="pin-badge red">R${i+1}</span><div style="min-width:0;flex:1"><div class="chk-title">${rmTxt} • ${fmtFtIn(len)}</div><div class="mono muted">${rl.floor} • (${rl.x1}',${rl.z1}')→(${rl.x2}',${rl.z2}')</div></div></div><div class="muted" style="padding-left:31px">${rl.note || '(click to add note)'}</div>`;
+      const d = document.createElement('div'); d.className = 'pin-item' + (rl.addressed ? ' addressed' : '');
+      d.innerHTML = `<div style="display:flex;align-items:center;gap:6px;cursor:pointer"><span class="pin-badge ${rl.addressed ? 'addressed' : 'red'}">${rl.addressed ? '✓' : ''}R${i+1}</span><div style="min-width:0;flex:1"><div class="chk-title">${rmTxt} • ${fmtFtIn(len)}</div><div class="mono muted">${rl.floor}${rl.addressed ? ' • addressed' : ''}</div></div><button class="btn seg js-addr-btn" style="padding:2px 6px;font-size:10.5px" title="${rl.addressed ? 'Reopen' : 'Mark Addressed'}">${rl.addressed ? '↺' : '✓'}</button></div><div class="muted" style="padding-left:31px">${rl.note || '(click to add note)'}</div>`;
+      d.querySelector('.js-addr-btn').addEventListener('click', (ev) => {
+        ev.stopPropagation();
+        rl.addressed = !rl.addressed;
+        rebuildGeometry(); syncPinMarkersDOM(); renderPinsList();
+        if (state.selectedRedlineId === rl.id) selectRedline(rl.id);
+        savePersisted(); showToast(rl.addressed ? `Marked R${i+1} addressed` : `Reopened R${i+1}`);
+      });
       d.addEventListener('click', () => {
-        const fy = rl.floor === 'main' ? Y_MAIN : rl.floor === 'second' ? Y_SEC : Y_BSMT;
-        setLevel(rl.floor, true); jumpCamera((rl.x1+rl.x2)/2, fy+2, (rl.z1+rl.z2)/2, 0.55, 0.72, 34); selectRedline(rl.id);
+        const [mx, my, mz] = redlineMidpoint(rl);
+        setLevel(rl.floor, true); jumpCamera(mx, my + 2, mz, 0.55, 0.72, 34); selectRedline(rl.id);
       });
       rlList.appendChild(d);
     });
-    if (!state.pins.length) cmList.innerHTML = '<div class="muted" style="text-align:center;padding:8px">No comment boxes yet. Click "+ Comment Box" to drop a note anywhere.</div>';
-    else state.pins.forEach((p, i) => {
-      const d = document.createElement('div'); d.className = 'pin-item';
-      d.innerHTML = `<div style="display:flex;align-items:center;gap:7px;cursor:pointer"><span class="pin-badge">C${i+1}</span><div style="min-width:0;flex:1"><div class="chk-title">${p.targetLabel}</div><div class="mono muted">${p.floor} • X:${p.x}' Z:${p.z}'</div></div></div><div class="muted" style="padding-left:31px">${p.note || '(click to add comment)'}</div>`;
+
+    if (!visPins.length) {
+      cmList.innerHTML = `<div class="muted" style="text-align:center;padding:8px">${state.pins.length ? 'No comments match current filter.' : 'No comments yet. Click "+ Comment Box" to drop one on any object.'}</div>`;
+    } else visPins.forEach(({ p, i }) => {
+      const d = document.createElement('div'); d.className = 'pin-item' + (p.addressed ? ' addressed' : '');
+      d.innerHTML = `<div style="display:flex;align-items:center;gap:6px;cursor:pointer"><span class="pin-badge ${p.addressed ? 'addressed' : ''}">${p.addressed ? '✓' : ''}C${i+1}</span><div style="min-width:0;flex:1"><div class="chk-title">${p.targetLabel}</div><div class="mono muted">${p.floor} • X:${p.x}' Y:${p.y}' Z:${p.z}'${p.addressed ? ' • addressed' : ''}</div></div><button class="btn seg js-addr-btn" style="padding:2px 6px;font-size:10.5px" title="${p.addressed ? 'Reopen' : 'Mark Addressed'}">${p.addressed ? '↺' : '✓'}</button></div><div class="muted" style="padding-left:31px">${p.note || '(click to add comment)'}</div>`;
+      d.querySelector('.js-addr-btn').addEventListener('click', (ev) => {
+        ev.stopPropagation();
+        p.addressed = !p.addressed;
+        rebuildGeometry(); syncPinMarkersDOM(); renderPinsList();
+        if (state.selectedPinId === p.id) selectPin(p.id);
+        savePersisted(); showToast(p.addressed ? `Marked C${i+1} addressed` : `Reopened C${i+1}`);
+      });
       d.addEventListener('click', () => { setLevel(p.floor, true); jumpCamera(p.x, p.y, p.z, 0.55, 0.6, 30); selectPin(p.id); });
       cmList.appendChild(d);
     });
   }
+  document.querySelectorAll('.mfilter-btn').forEach(b => b.addEventListener('click', () => {
+    state.markupFilter = b.dataset.mfilter;
+    document.querySelectorAll('.mfilter-btn').forEach(x => x.classList.toggle('active', x === b));
+    rebuildGeometry(); syncPinMarkersDOM(); renderPinsList();
+  }));
   document.getElementById('btn-rl-save').addEventListener('click', () => {
     const rl = state.redlines.find(x => x.id === state.selectedRedlineId); if (!rl) return;
     rl.note = document.getElementById('rl-ed-note').value.trim();
     syncPinMarkersDOM(); renderPinsList(); savePersisted(); showToast('Saved redline note');
+  });
+  document.getElementById('btn-rl-toggle-addr').addEventListener('click', () => {
+    const rl = state.redlines.find(x => x.id === state.selectedRedlineId); if (!rl) return;
+    rl.addressed = !rl.addressed;
+    rebuildGeometry(); syncPinMarkersDOM(); renderPinsList(); selectRedline(rl.id); savePersisted();
+    showToast(rl.addressed ? 'Marked redline as Addressed ✓' : 'Reopened redline');
   });
   document.getElementById('btn-rl-del').addEventListener('click', () => {
     state.redlines = state.redlines.filter(x => x.id !== state.selectedRedlineId);
@@ -1712,6 +2003,12 @@ import { Y_BSMT, Y_MAIN, Y_SEC, ROOMS, fmtFtIn, findRoomAt, buildKimberScene } f
     const p = state.pins.find(x => x.id === state.selectedPinId); if (!p) return;
     p.note = document.getElementById('pin-ed-note').value.trim();
     syncPinMarkersDOM(); renderPinsList(); savePersisted(); showToast('Saved comment');
+  });
+  document.getElementById('btn-pin-toggle-addr').addEventListener('click', () => {
+    const p = state.pins.find(x => x.id === state.selectedPinId); if (!p) return;
+    p.addressed = !p.addressed;
+    rebuildGeometry(); syncPinMarkersDOM(); renderPinsList(); selectPin(p.id); savePersisted();
+    showToast(p.addressed ? 'Marked comment as Addressed ✓' : 'Reopened comment');
   });
   document.getElementById('btn-pin-del').addEventListener('click', () => {
     state.pins = state.pins.filter(x => x.id !== state.selectedPinId);
@@ -1734,20 +2031,22 @@ import { Y_BSMT, Y_MAIN, Y_SEC, ROOMS, fmtFtIn, findRoomAt, buildKimberScene } f
     } else prompt(fallbackPrompt, text);
   }
   document.getElementById('btn-copy-pins').addEventListener('click', () => {
-    if (!state.pins.length && !state.redlines.length) { showToast('Draw a redline or add a comment first'); return; }
-    const lines = ['### Kimber Elevation C — Redlines & Comments for Review'];
-    if (state.redlines.length) {
+    const visRls = state.redlines.map((rl, i) => ({ rl, i })).filter(({ rl }) => passesMarkupFilter(rl));
+    const visPins = state.pins.map((p, i) => ({ p, i })).filter(({ p }) => passesMarkupFilter(p));
+    if (!visPins.length && !visRls.length) { showToast('No matching redlines or comments to copy'); return; }
+    const lines = [`### Kimber Elevation C — Redlines & Comments (Filter: ${state.markupFilter.toUpperCase()})`];
+    if (visRls.length) {
       lines.push('\n**Redlines:**');
-      state.redlines.forEach((rl, i) => {
-        const len = Math.hypot(rl.x2 - rl.x1, rl.z2 - rl.z1);
+      visRls.forEach(({ rl, i }) => {
+        const len = redlinePathLength(rl);
         const rmTxt = rl.roomFrom === rl.roomTo ? rl.roomFrom : `${rl.roomFrom} -> ${rl.roomTo}`;
-        lines.push(`- **R${i+1}** [${rl.floor.toUpperCase()} | ${rmTxt} | Length: ${fmtFtIn(len)} | (${rl.x1}',${rl.z1}') -> (${rl.x2}',${rl.z2}')]: ${rl.note || '(see red line)'}`);
+        lines.push(`- **R${i+1}** [${rl.addressed ? 'ADDRESSED' : 'OPEN'} | ${rl.floor.toUpperCase()} | ${rmTxt} | Length: ${fmtFtIn(len)}]: ${rl.note || '(see red line)'}`);
       });
     }
-    if (state.pins.length) {
+    if (visPins.length) {
       lines.push('\n**Comment Boxes:**');
-      state.pins.forEach((p, i) => {
-        lines.push(`- **C${i+1}** [${p.floor.toUpperCase()} | ${p.targetLabel}${p.wallId ? ' | Wall: '+p.wallId : ''} | X=${p.x}', Z=${p.z}']: ${p.note || '(comment needed)'}`);
+      visPins.forEach(({ p, i }) => {
+        lines.push(`- **C${i+1}** [${p.addressed ? 'ADDRESSED' : 'OPEN'} | ${p.floor.toUpperCase()} | ${p.targetLabel}${p.wallId ? ' | Wall: '+p.wallId : ''} | X=${p.x}', Y=${p.y}', Z=${p.z}']: ${p.note || '(comment needed)'}`);
       });
     }
     copyTextRobust(lines.join('\n'), 'Copied Redlines & Comments! Paste in Antigravity chat', 'Copy markup summary:');

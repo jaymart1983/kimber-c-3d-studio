@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { buildExteriorShrub, buildFurnitureItem } from './furnitureBuilder.js';
+import { buildExteriorShrub, buildFurnitureItem } from './furnitureBuilder.js?v=6';
 
 export const Y_BSMT = -10.0, H_BSMT = 9.0;
 export const Y_MAIN = 0.0,   H_MAIN = 9.0;
@@ -342,16 +342,22 @@ export function buildKimberScene(state, mats, opts = {}) {
     const outSign = flipOut ? -1 : 1;
     const angY = -Math.atan2(dz, dx);
     const wallFloor = (meta && meta.floor) ? meta.floor : (y0 < -2 ? 'basement' : (y0 >= 8 ? 'second' : 'main'));
+    const midX = (x1 + x2) / 2, midZ = (z1 + z2) / 2;
+    const effMeta = (meta && meta.id) ? meta : {
+      id: `W_${wallFloor.toUpperCase()}_${Math.round(x1 * 2)}_${Math.round(z1 * 2)}_${Math.round(x2 * 2)}_${Math.round(z2 * 2)}`,
+      label: `${findRoomAt(wallFloor, midX, midZ)} Wall`,
+      floor: wallFloor,
+    };
 
     let maxH = fullH;
     if (wallMode === 'cutaway' && !showRoof) maxH = Math.min(fullH, 4.1);
     else if (wallMode === 'low' && !showRoof) maxH = Math.min(fullH, 1.4);
 
-    // Per-wall paint / texture override
+    // Per-wall paint / texture override (works on ALL 83 walls!)
     let effHexIn = hexIn;
     let effTexIn = 'drywall';
-    if (meta && meta.id && state.wallOverrides[meta.id]) {
-      const ov = state.wallOverrides[meta.id];
+    if (state.wallOverrides[effMeta.id]) {
+      const ov = state.wallOverrides[effMeta.id];
       if (ov.color) effHexIn = ov.color;
       if (ov.tex && WTEX_TO_PBR[ov.tex]) effTexIn = WTEX_TO_PBR[ov.tex];
     }
@@ -361,7 +367,7 @@ export function buildKimberScene(state, mats, opts = {}) {
     wallGrp.rotation.y = angY;
     parent.add(wallGrp);
 
-    const isSelected = !forExport && meta && meta.id && meta.id === state.selectedWallId;
+    const isSelected = !forExport && effMeta.id === state.selectedWallId;
     if (isSelected) {
       addBox(wallGrp, 0, maxH, -thick/2, len, maxH + 0.14, thick/2, mats.get('flat', '#2563eb'), false, false);
     }
@@ -409,17 +415,17 @@ export function buildKimberScene(state, mats, opts = {}) {
       const capMat = mats.get('drywall', '#' + new THREE.Color(effHexIn).multiplyScalar(0.88).getHexString(), 1, 1, 'Wall_Cap');
 
       // BoxGeometry material order: [+X, -X, +Y, -Y, +Z, -Z]
-      // Local +Z corresponds to world (-nz? Wait: rotation.y = -atan2(dz,dx) => local +X = (ux, 0, uz), local +Z = (-uz, 0, ux) = (nx, 0, nz))
       const matPlusZ  = flipOut ? inMat : outMat;
       const matMinusZ = flipOut ? outMat : inMat;
       const boxMats = [capMat, capMat, capMat, capMat, matPlusZ, matMinusZ];
       const mesh = new THREE.Mesh(new THREE.BoxGeometry(segW, segH, thick), boxMats);
       mesh.position.set((s0 + s1) / 2, (sy0 + sy1) / 2, 0);
       mesh.castShadow = true; mesh.receiveShadow = true;
-      if (meta && meta.id) {
-        mesh.userData.wallMeta = meta;
-        pickableWallMeshes.push(mesh);
-      }
+      mesh.userData.wallMeta = effMeta;
+      mesh.userData.isExterior = isExterior;
+      mesh.userData.extFaceIdx = flipOut ? 5 : 4;
+      mesh.userData.extKind = texOutKind;
+      pickableWallMeshes.push(mesh);
       wallGrp.add(mesh);
 
       // Crisp 4" satin white baseboard on interior faces
@@ -795,7 +801,7 @@ export function buildKimberScene(state, mats, opts = {}) {
     ], '#e4e2dd', sidHex, 'siding', true, true);
     addWall(mGrp, 44.8, 0.25, 44.8, 22.8, y-0.65, h+0.65, 0.55, [{ pos: 16.5, w: 3.0, sill: 0.0, h: 6.8, type: 'door', swing: -1, doorId: 'D_GAR_MAN' }], '#e4e2dd', sidHex, 'siding', true, true);
     addWall(mGrp, 40.8, 22.8, 44.8, 22.8, y-0.65, h+0.65, 0.55, [], '#e4e2dd', sidHex, 'siding', true, false);
-    addWall(mGrp, 13.4, 22.8, 40.8, 22.8, y, h, 0.55, [{ pos: 11.8, w: 3.0, sill: 0.0, h: 6.8, type: 'door', swing: 1, doorId: 'D_GAR_MUD' }], wallHex, '#e4e2dd', 'drywall', false, false, { id:'W-MUD-N', label:'Mudroom & Laundry Back Wall', floor:'main' });
+    addWall(mGrp, 13.4, 22.8, 40.8, 22.8, y, h, 0.55, [{ pos: 11.8, w: 3.0, sill: 0.0, h: 6.8, type: 'door', swing: -1, doorId: 'D_GAR_MUD' }], wallHex, '#e4e2dd', 'drywall', false, false, { id:'W-MUD-N', label:'Mudroom & Laundry Back Wall', floor:'main' });
 
     addWall(mGrp, 40.8, 22.8, 40.8, 29.8, y, h, 0.55, [], wallHex, sidHex, 'siding', true, true, { id:'W-LAUN-E', label:'Laundry East Wall', floor:'main' });
     addWall(mGrp, 23.0, 29.8, 40.8, 29.8, y, h, 0.55, [
@@ -805,7 +811,7 @@ export function buildKimberScene(state, mats, opts = {}) {
     addWall(mGrp, 23.0, 29.8, 23.0, 50.8, y, h, 0.55, [
       { pos: 4.5, w: 3.2, sill: 2.2, h: 5.5, type: 'window' },
       { pos: 10.5, w: 3.2, sill: 2.2, h: 5.5, type: 'window' },
-      { pos: 18.0, w: 3.2, sill: 0.0, h: 7.2, type: 'extdoor', swing: 1, doorId: 'D_PATIO_EXT' },
+      { pos: 18.0, w: 3.2, sill: 0.0, h: 7.2, type: 'extdoor', swing: -1, doorId: 'D_PATIO_EXT' },
     ], wallHex, sidHex, 'siding', true, true, { id:'W-HALL-E', label:'Gallery Hallway Courtyard Wall', floor:'main' });
 
     const isTwoStoryGR = (forExport || state.level === 'all') && (wallMode === 'full' || showRoof);
@@ -869,8 +875,8 @@ export function buildKimberScene(state, mats, opts = {}) {
       addBox(mGrp, 38.88, y+1.22, 58.68, 38.96, y+2.35, 60.92, mats.get('emissive', '#ff9d3b', 1, 1, 'Fireplace_Flame', { emissiveIntensity: 2.3 }), false, false);
     }
 
-    // Front Brick Bay & Foyer Entry Door
-    addWall(mGrp, 25.8, 68.8, 25.8, 79.8, y, isTwoStoryGR ? 10.6 : h, 0.55, [{ pos: 5.8, w: 3.4, sill: 0.0, h: 7.2, type: 'extdoor', swing: -1, doorId: 'D_FRONT_ENTRY' }], wallHex, brkHex, 'brick', true, true, { id:'W-FOY-E', label:'Foyer Entry Door Wall', floor:'main' });
+    // Front Brick Bay & Foyer Entry Door (hinged on South jamb swinging West into Foyer per C-Main.webp!)
+    addWall(mGrp, 25.8, 68.8, 25.8, 79.8, y, isTwoStoryGR ? 10.6 : h, 0.55, [{ pos: 5.8, w: 3.4, sill: 0.0, h: 7.2, type: 'extdoor', hinge: 'end', swing: 1, doorId: 'D_FRONT_ENTRY' }], wallHex, brkHex, 'brick', true, true, { id:'W-FOY-E', label:'Foyer Entry Door Wall', floor:'main' });
     addWall(mGrp, 5.8, 79.8, 25.8, 79.8, y, isTwoStoryGR ? 10.0 : h, 0.55, [
       { pos: 4.2, w: 3.2, sill: 2.0, h: 5.8, type: 'window' },
       { pos: 7.8, w: 3.2, sill: 2.0, h: 5.8, type: 'window' },
@@ -932,16 +938,16 @@ export function buildKimberScene(state, mats, opts = {}) {
     addWall(mGrp, 0.5, 37.9, 18.0, 37.9, y, h, 0.4, [{ pos: 3.2, w: 2.8, sill: 0.0, h: 6.8, type: 'door', swing: -1, doorId: 'D_WIC' }], wallHex, null, 'drywall', false, false, { id:'W-OWNER-S', label:"Owner's Suite South Wall", floor:'main' });
     addWall(mGrp, 12.4, 37.9, 12.4, 46.8, y, h, 0.35, [], wallHex);
     addWall(mGrp, 12.4, 41.2, 18.0, 41.2, y, h, 0.35, [], wallHex);
-    addWall(mGrp, 18.0, 37.9, 18.0, 46.8, y, h, 0.4, [{ pos: 6.0, w: 2.6, sill: 0.0, h: 6.8, type: 'door', swing: -1, doorId: 'D_PWDR' }], wallHex, null, 'drywall', false, false, { id:'W-HALL-W', label:'Gallery Hallway West Wall', floor:'main' });
-    addWall(mGrp, 18.0, 23.0, 18.0, 37.9, y, h, 0.4, [{ pos: 12.8, w: 3.0, sill: 0.0, h: 6.8, type: 'door', swing: -1, doorId: 'D_OWNER_ENTRY' }], wallHex, null, 'drywall', false, false, { id:'W-OWNER-E', label:"Owner's Suite TV Wall", floor:'main' });
+    addWall(mGrp, 18.0, 37.9, 18.0, 46.8, y, h, 0.4, [{ pos: 6.0, w: 2.6, sill: 0.0, h: 6.8, type: 'door', hinge: 'end', swing: 1, doorId: 'D_PWDR' }], wallHex, null, 'drywall', false, false, { id:'W-HALL-W', label:'Gallery Hallway West Wall', floor:'main' });
+    addWall(mGrp, 18.0, 23.0, 18.0, 37.9, y, h, 0.4, [{ pos: 12.8, w: 3.0, sill: 0.0, h: 6.8, type: 'door', hinge: 'end', swing: 1, doorId: 'D_OWNER_ENTRY' }], wallHex, null, 'drywall', false, false, { id:'W-OWNER-E', label:"Owner's Suite TV Wall", floor:'main' });
     addWall(mGrp, 0.5, 22.8, 13.4, 22.8, y, h, 0.4, [{ pos: 4.5, w: 3.0, sill: 0.0, h: 6.8, type: state.options.archedHallway ? 'arch' : 'door', swing: 1, doorId: 'D_OWNER_BATH' }], wallHex, null, 'drywall', false, false, { id:'W-OWNER-N', label:"Owner's Suite / Bath Wall", floor:'main' });
     addWall(mGrp, 3.9, 7.4, 3.9, 14.0, y, h, 0.35, [], wallHex);
-    addWall(mGrp, 0.5, 14.0, 3.9, 14.0, y, h, 0.35, [{ pos: 1.7, w: 2.4, sill: 0.0, h: 6.8, type: 'door', swing: 1, doorId: 'D_OBATH_WC' }], wallHex);
+    addWall(mGrp, 0.5, 14.0, 3.9, 14.0, y, h, 0.35, [{ pos: 1.7, w: 2.4, sill: 0.0, h: 6.8, type: 'door', swing: -1, doorId: 'D_OBATH_WC' }], wallHex);
     addWall(mGrp, 0.5, 17.8, 3.0, 17.8, y, h, 0.35, [], wallHex);
     addWall(mGrp, 3.0, 17.8, 3.0, 22.8, y, h, 0.35, [{ pos: 2.5, w: 2.4, sill: 0.0, h: 6.8, type: 'door', swing: 1, doorId: 'D_OBATH_LINEN' }], wallHex);
 
     if (!state.options.removeHallCloset) {
-      addWall(mGrp, 18.0, 25.5, 23.0, 25.5, y, h, 0.35, [{ pos: 2.5, w: 3.0, sill: 0.0, h: 6.8, type: 'door', swing: 1, doorId: 'D_HALL_CLOSET' }], wallHex);
+      addWall(mGrp, 18.0, 25.5, 23.0, 25.5, y, h, 0.35, [{ pos: 2.5, w: 3.2, sill: 0.0, h: 6.8, type: 'closet', swing: 1, doorId: 'D_HALL_CLOSET' }], wallHex);
     }
     addWall(mGrp, 23.0, 23.0, 23.0, 29.8, y, h, 0.4, [{ pos: 4.2, w: 3.6, sill: 0.0, h: 7.4, type: 'arch' }], wallHex);
     addWall(mGrp, 30.1, 23.0, 30.1, 29.8, y, h, 0.35, [{ pos: 4.8, w: 3.2, sill: 0.0, h: 7.4, type: state.options.archedHallway ? 'arch' : 'door', swing: 1, doorId: 'D_LAUNDRY' }], wallHex);
@@ -1164,16 +1170,19 @@ export function buildKimberScene(state, mats, opts = {}) {
     addWall(sGrp, 0.25, 35.5, 23.0, 35.5, y, h, 0.55, [{ pos: 18.5, w: 3.4, sill: 2.2, h: 4.5, type: 'window' }], wallHex, sidHex, 'siding', true, true, { id:'W-BED4-N', label:'Bedroom 4 North Wall', floor:'second' });
     addWall(sGrp, 23.0, 35.5, 23.0, 50.8, y, h, 0.55, [{ pos: 5.5, w: 3.4, sill: 2.2, h: 4.5, type: 'window' }], wallHex, sidHex, 'siding', true, true, { id:'W-BED4-E', label:'Bedroom 4 East Wall', floor:'second' });
     addWall(sGrp, 0.25, 35.5, 0.25, 77.8, y, h, 0.55, [
+      { pos: 4.8,  w: 2.2, sill: 3.8, h: 2.8, type: 'window' },
       { pos: 21.0, w: 3.4, sill: 2.2, h: 4.5, type: 'window' },
       { pos: 35.5, w: 2.2, sill: 3.8, h: 2.8, type: 'window' },
-    ], wallHex, sidHex, 'siding', true, false, { id:'W-2F-W', label:'2nd Floor West Wall (Bed 3/Bath 2)', floor:'second' });
+    ], wallHex, sidHex, 'siding', true, false, { id:'W-2F-W', label:'2nd Floor West Wall (Bath 3/Bed 3/Bath 2)', floor:'second' });
     addWall(sGrp, 0.25, 77.8, 5.8, 77.8, y, h, 0.55, [], wallHex, sidHex, 'siding', true, false);
     addWall(sGrp, 5.8, 77.8, 5.8, 79.8, y, h, 0.55, [], wallHex, brkHex, 'brick', true, false);
     addWall(sGrp, 5.8, 79.8, 18.4, 79.8, y, h, 0.55, [
       { pos: 4.2, w: 3.2, sill: 2.0, h: 4.8, type: 'window' },
       { pos: 7.8, w: 3.2, sill: 2.0, h: 4.8, type: 'window' },
     ], wallHex, brkHex, 'brick', true, false, { id:'W-BED2-S', label:'Bedroom 2 Front Brick Wall', floor:'second' });
-    addWall(sGrp, 18.4, 68.8, 18.4, 79.8, y, h, 0.55, [], wallHex, brkHex, 'brick', true, true, { id:'W-BED2-E', label:'Bedroom 2 East Wall', floor:'second' });
+    addWall(sGrp, 18.4, 68.8, 18.4, 79.8, y, h, 0.55, [
+      { pos: 5.8, w: 3.0, sill: 2.2, h: 4.5, type: 'window' }
+    ], wallHex, brkHex, 'brick', true, true, { id:'W-BED2-E', label:'Bedroom 2 East Wall', floor:'second' });
     addWall(sGrp, 18.4, 68.8, 25.8, 68.8, y, h, 0.55, [], wallHex, sidHex, 'siding', true, false, { id:'W-LOFT-S', label:'Loft Homework Wall', floor:'second' });
 
     if (!forExport && state.level === 'second') {
@@ -1200,15 +1209,15 @@ export function buildKimberScene(state, mats, opts = {}) {
     addWall(sGrp, 5.8, 43.5, 8.3, 43.5, y, h, 0.35, [], wallHex);
     addWall(sGrp, 0.5, 46.8, 22.8, 46.8, y, h, 0.4, [{ pos: 20.5, w: 2.8, sill: 0.0, h: 6.8, type: 'door', hinge: 'end', swing: -1, doorId: 'D_BED4' }], wallHex, null, 'drywall', false, false, { id:'W-BED4-S', label:'Bedroom 4 South Wall', floor:'second' });
 
-    // Bedroom 3 & Loft walls (Bed 3 double closet doors!)
+    // Bedroom 3 & Loft walls (Bed 3 door swings North INTO Bed 3 hinged on East jamb; double closet doors!)
     addWall(sGrp, 0.5, 50.6, 14.5, 50.6, y, h, 0.4, [], wallHex);
     addWall(sGrp, 14.5, 50.6, 14.5, 62.6, y, h, 0.35, [], wallHex, null, 'drywall', false, false, { id:'W-LOFT-W', label:'Loft Accent Wall (West)', floor:'second' });
     addWall(sGrp, 11.5, 50.6, 11.5, 60.0, y, h, 0.35, [{ pos: 4.6, w: 4.0, sill: 0.0, h: 6.8, type: 'closet', swing: 1, doorId: 'D_BED3_CL' }], wallHex);
-    addWall(sGrp, 0.5, 62.6, 14.5, 62.6, y, h, 0.4, [{ pos: 9.5, w: 2.8, sill: 0.0, h: 6.8, type: 'door', swing: -1, doorId: 'D_BED3' }], wallHex);
+    addWall(sGrp, 0.5, 62.6, 14.5, 62.6, y, h, 0.4, [{ pos: 9.5, w: 2.8, sill: 0.0, h: 6.8, type: 'door', hinge: 'end', swing: -1, doorId: 'D_BED3' }], wallHex);
 
-    // Bath 2 & Bedroom 2 walls (Enclosed East wall for Bed 2 closet at X=18.4 + double closet doors!)
+    // Bath 2 & Bedroom 2 walls (Bed 2 door swings South INTO Bed 2; East closet wall enclosed at X=18.4 + double closet doors!)
     addWall(sGrp, 5.8, 62.6, 5.8, 77.6, y, h, 0.35, [{ pos: 2.2, w: 2.6, sill: 0.0, h: 6.8, type: 'door', swing: -1, doorId: 'D_BATH2' }], wallHex, null, 'drywall', false, false, { id:'W-BED2-W', label:'Bedroom 2 West Wall', floor:'second' });
-    addWall(sGrp, 5.8, 66.2, 18.4, 66.2, y, h, 0.35, [{ pos: 1.5, w: 2.8, sill: 0.0, h: 6.8, type: 'door', swing: 1, doorId: 'D_BED2' }], wallHex);
+    addWall(sGrp, 5.8, 66.2, 18.4, 66.2, y, h, 0.35, [{ pos: 1.5, w: 2.8, sill: 0.0, h: 6.8, type: 'door', swing: -1, doorId: 'D_BED2' }], wallHex);
     addWall(sGrp, 8.8, 66.2, 8.8, 69.0, y, h, 0.35, [], wallHex);
     addWall(sGrp, 18.4, 66.2, 18.4, 69.0, y, h, 0.35, [], wallHex);
     addWall(sGrp, 8.8, 69.0, 18.4, 69.0, y, h, 0.35, [{ pos: 4.8, w: 5.0, sill: 0.0, h: 6.8, type: 'closet', swing: 1, doorId: 'D_BED2_CL' }], wallHex);
@@ -1386,53 +1395,85 @@ export function buildKimberScene(state, mats, opts = {}) {
   }
 
   // =========================================================================
-  // G. 3D ARCHITECTURAL REDLINES & COMMENT STEMS (MARKUP LAYER)
+  // G. 3D ARCHITECTURAL REDLINES (FREEHAND & STRAIGHT) & SURFACE COMMENT POLES
   // =========================================================================
   if (state.showMarkups && !forExport) {
     const mupGrp = new THREE.Group(); mupGrp.name = 'Markup_Layer'; root.add(mupGrp);
-    const redSolid = mats.get('flat', '#dc2626', 1, 1, 'Redline_Solid');
-    const redSel   = mats.get('flat', '#f97316', 1, 1, 'Redline_Selected');
-    const redRib   = mats.get('flat', '#ef4444', 1, 1, 'Redline_Ribbon', { transparent: true, opacity: 0.28 });
-    const pinAmber = mats.get('flat', '#d97706', 1, 1, 'Comment_Pin');
+    const redSolid   = mats.get('flat', '#dc2626', 1, 1, 'Redline_Solid');
+    const redSel     = mats.get('flat', '#f97316', 1, 1, 'Redline_Selected');
+    const redAddr    = mats.get('flat', '#16a34a', 1, 1, 'Redline_Addressed');
+    const redRib     = mats.get('flat', '#ef4444', 1, 1, 'Redline_Ribbon', { transparent: true, opacity: 0.28 });
+    const greenRib   = mats.get('flat', '#16a34a', 1, 1, 'Redline_Ribbon_Addr', { transparent: true, opacity: 0.22 });
+    const pinAmber   = mats.get('flat', '#d97706', 1, 1, 'Comment_Pin');
+    const pinGreen   = mats.get('flat', '#16a34a', 1, 1, 'Comment_Pin_Addr');
+    const filterMode = state.markupFilter || 'all';
+    const passesFilter = (item) => {
+      if (filterMode === 'open') return !item.addressed;
+      if (filterMode === 'addressed') return !!item.addressed;
+      return true;
+    };
 
-    const drawRL = (rl, isDraft = false) => {
+    const drawRL = (rl) => {
+      if (!passesFilter(rl)) return;
       if (rl.floor === 'main' && !showMain) return;
       if (rl.floor === 'second' && !showSec) return;
       if (rl.floor === 'basement' && !showBsmt) return;
-      const fy = (rl.floor === 'main' ? Y_MAIN : rl.floor === 'second' ? Y_SEC : Y_BSMT) + 0.06;
-      const dx = rl.x2 - rl.x1, dz = rl.z2 - rl.z1, len = Math.hypot(dx, dz);
-      const colM = (!isDraft && rl.id === state.selectedRedlineId) ? redSel : redSolid;
+      const fy = (rl.floor === 'main' ? Y_MAIN : rl.floor === 'second' ? Y_SEC : Y_BSMT) + 0.08;
+      const isAddr = !!rl.addressed;
+      const colM = rl.id === state.selectedRedlineId ? redSel : (isAddr ? redAddr : redSolid);
+      const ribM = isAddr ? greenRib : redRib;
 
-      const post1 = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 1.35, 12), colM);
-      post1.position.set(rl.x1, fy + 0.675, rl.z1); mupGrp.add(post1);
-      if (len > 0.1) {
-        const post2 = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 1.35, 12), colM);
-        post2.position.set(rl.x2, fy + 0.675, rl.z2); mupGrp.add(post2);
-        const mx = (rl.x1 + rl.x2)/2, mz = (rl.z1 + rl.z2)/2, ang = -Math.atan2(dz, dx);
-        const bar = new THREE.Mesh(new THREE.BoxGeometry(len, 0.18, 0.28), colM);
-        bar.position.set(mx, fy + 0.09, mz); bar.rotation.y = ang; mupGrp.add(bar);
+      // Support both freehand polyline points[] AND legacy 2-point { x1, z1, x2, z2 } redlines!
+      const rawPts = Array.isArray(rl.points) && rl.points.length >= 2
+        ? rl.points.map(pt => new THREE.Vector3(pt.x, (pt.y !== undefined ? pt.y : fy) + 0.06, pt.z))
+        : [new THREE.Vector3(rl.x1, fy, rl.z1), new THREE.Vector3(rl.x2, fy, rl.z2)];
+
+      // Smooth 3D tube along the drawn path
+      if (rawPts.length >= 2) {
+        const curve = new THREE.CatmullRomCurve3(rawPts, false, 'centripetal', 0.25);
+        const segs = Math.min(220, Math.max(8, rawPts.length * 4));
+        const tube = new THREE.Mesh(new THREE.TubeGeometry(curve, segs, 0.11, 8, false), colM);
+        mupGrp.add(tube);
+        // Crisp endpoint pins
+        for (const ep of [rawPts[0], rawPts[rawPts.length - 1]]) {
+          const cap = new THREE.Mesh(new THREE.SphereGeometry(0.18, 10, 8), colM);
+          cap.position.copy(ep); mupGrp.add(cap);
+        }
+        // Optional translucent 3D wall ribbon along each segment
         if (state.redlineRibbon) {
-          const ribH = wallMode === 'low' ? 1.4 : 3.6;
-          const rib = new THREE.Mesh(new THREE.BoxGeometry(len, ribH, 0.14), redRib);
-          rib.position.set(mx, fy + 0.18 + ribH/2, mz); rib.rotation.y = ang; mupGrp.add(rib);
-          const cap = new THREE.Mesh(new THREE.BoxGeometry(len, 0.08, 0.20), colM);
-          cap.position.set(mx, fy + 0.18 + ribH + 0.04, mz); cap.rotation.y = ang; mupGrp.add(cap);
+          const ribH = wallMode === 'low' ? 1.4 : 2.8;
+          for (let i = 0; i < rawPts.length - 1; i++) {
+            const a = rawPts[i], b = rawPts[i + 1];
+            const dx = b.x - a.x, dz = b.z - a.z, segLen = Math.hypot(dx, dz);
+            if (segLen < 0.05) continue;
+            const rib = new THREE.Mesh(new THREE.BoxGeometry(segLen, ribH, 0.10), ribM);
+            rib.position.set((a.x + b.x) / 2, (a.y + b.y) / 2 + ribH / 2, (a.z + b.z) / 2);
+            rib.rotation.y = -Math.atan2(dz, dx);
+            mupGrp.add(rib);
+          }
         }
       }
     };
-    for (const rl of state.redlines) drawRL(rl, false);
-    if (state.redlineDraft) drawRL(state.redlineDraft, true);
+    for (const rl of state.redlines) drawRL(rl);
 
+    // Comment poles anchored directly ON the exact 3D clicked surface (cabinet, fridge, countertop, door, wall, floor!)
     for (const p of state.pins) {
+      if (!passesFilter(p)) continue;
       if (p.floor === 'main' && !showMain) continue;
       if (p.floor === 'second' && !showSec) continue;
       if (p.floor === 'basement' && !showBsmt) continue;
       const fy = p.floor === 'main' ? Y_MAIN : p.floor === 'second' ? Y_SEC : Y_BSMT;
-      const py = Math.max(fy + 0.2, p.y);
-      const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, py + 1.4 - fy, 10), pinAmber);
-      stem.position.set(p.x, fy + (py + 1.4 - fy)/2, p.z); mupGrp.add(stem);
-      const head = new THREE.Mesh(new THREE.SphereGeometry(0.28, 14, 10), pinAmber);
-      head.position.set(p.x, py + 1.52, p.z); mupGrp.add(head);
+      const py = (typeof p.y === 'number' && !Number.isNaN(p.y)) ? p.y : fy;
+      const pMat = p.addressed ? pinGreen : pinAmber;
+      // Contact disc right on the clicked object surface
+      const base = new THREE.Mesh(new THREE.CylinderGeometry(0.20, 0.22, 0.06, 14), pMat);
+      base.position.set(p.x, py + 0.03, p.z); mupGrp.add(base);
+      // Pole rising 1.35' directly above the exact surface hit point
+      const stemH = 1.35;
+      const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, stemH, 10), pMat);
+      stem.position.set(p.x, py + stemH / 2, p.z); mupGrp.add(stem);
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.24, 14, 10), pMat);
+      head.position.set(p.x, py + stemH + 0.16, p.z); mupGrp.add(head);
     }
   }
 
