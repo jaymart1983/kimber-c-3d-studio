@@ -176,7 +176,7 @@ import { FirebaseRoomSync, resolveSyncConfig, saveFirebaseDbUrl, getSavedAuthorN
         if (f.id === 23 && f.type === 'queenbed'  && Math.abs(f.z - 75.8) < 0.2) { f.z = 76.0; }
         if (f.id === 24 && f.type === 'queenbed') { if (f.rot === 90) f.rot = 270; if (Math.abs(f.x - 4.0) < 0.2) f.x = 3.95; }
         if (f.id === 25 && f.type === 'queenbed'  && f.rot === 0 && (Math.abs(f.z - 40.0) < 0.2 || Math.abs(f.z - 39.2) < 0.15)) { f.z = 39.1; }
-        if (stoolPos[f.id] && f.type === 'stool' && Math.abs(f.x - 11.4) < 0.45) {
+        if (stoolPos[f.id] && f.type === 'stool' && f.x >= 10.8 && f.x <= 11.7) {
           f.x = stoolPos[f.id].x;
           f.z = stoolPos[f.id].z;
         }
@@ -2426,6 +2426,7 @@ import { FirebaseRoomSync, resolveSyncConfig, saveFirebaseDbUrl, getSavedAuthorN
           if (design.openDoors) Object.assign(state.openDoors, design.openDoors);
           if (Array.isArray(design.furniture)) {
             state.furniture = design.furniture;
+            migrateDefaultFurniture(false);
             nextFurnId = state.furniture.reduce((m, f) => Math.max(m, f.id || 0), 0) + 1;
           }
           renderWholeHouseWallUI();
