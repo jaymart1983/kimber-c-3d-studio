@@ -2,10 +2,10 @@ import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { Sky } from 'three/addons/objects/Sky.js';
 import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
-import { createPBRTextureLibrary, PBRMaterialManager } from './pbrTextures.js?v=9';
-import { CATALOG, getDefaultFurniture } from './furnitureBuilder.js?v=9';
-import { Y_BSMT, Y_MAIN, Y_SEC, ROOMS, fmtFtIn, findRoomAt, buildKimberScene } from './architecturalBuilder.js?v=9';
-import { FirebaseRoomSync, resolveSyncConfig, saveFirebaseDbUrl, getSavedAuthorName, setSavedAuthorName, extractFirebaseDbUrl } from './firebaseSync.js?v=9';
+import { createPBRTextureLibrary, PBRMaterialManager } from './pbrTextures.js?v=10';
+import { CATALOG, getDefaultFurniture } from './furnitureBuilder.js?v=10';
+import { Y_BSMT, Y_MAIN, Y_SEC, ROOMS, fmtFtIn, findRoomAt, buildKimberScene } from './architecturalBuilder.js?v=10';
+import { FirebaseRoomSync, resolveSyncConfig, saveFirebaseDbUrl, getSavedAuthorName, setSavedAuthorName, extractFirebaseDbUrl } from './firebaseSync.js?v=10';
 
 (() => {
   'use strict';
@@ -113,6 +113,8 @@ import { FirebaseRoomSync, resolveSyncConfig, saveFirebaseDbUrl, getSavedAuthorN
       exteriorBrick: '#8b6855',
     },
     wallOverrides: {},
+    cabinetOverrides: {},
+    selectedCabCluster: null,
     furniture: getDefaultFurniture(),
     pins: [],
     redlines: [],
@@ -126,6 +128,7 @@ import { FirebaseRoomSync, resolveSyncConfig, saveFirebaseDbUrl, getSavedAuthorN
     if (d.options) Object.assign(state.options, d.options);
     if (d.finishes) Object.assign(state.finishes, d.finishes);
     if (d.wallOverrides) state.wallOverrides = d.wallOverrides;
+    if (d.cabinetOverrides) state.cabinetOverrides = d.cabinetOverrides;
     if (d.openDoors) Object.assign(state.openDoors, d.openDoors);
     if (Array.isArray(d.furniture)) {
       state.furniture = d.furniture;
@@ -154,6 +157,11 @@ import { FirebaseRoomSync, resolveSyncConfig, saveFirebaseDbUrl, getSavedAuthorN
     'closet doors not a full swinging door',
     'hinged on the other side',
     'rotated 180 degress',
+    'move the refrigerator to this end',
+    'first step of the 2nd floor stairs',
+    'remove the cabinets on this wall',
+    'independent clusters of cabinets',
+    'split wall from the kitchen to this room',
   ];
 
   function migrateDefaultFurniture(forceSave = false) {
@@ -167,8 +175,9 @@ import { FirebaseRoomSync, resolveSyncConfig, saveFirebaseDbUrl, getSavedAuthorN
       for (const f of state.furniture) {
         if (f.id === 4  && f.type === 'wallart') { if (f.rot === 270) f.rot = 90; if (Math.abs(f.x - 38.95) < 0.2) f.x = 39.40; }
         if (f.id === 7  && f.type === 'dining'    && Math.abs(f.x - 18.2) < 0.2 && Math.abs(f.z - 60.0) < 0.2) { f.x = 18.6; f.z = 58.4; }
-        if (f.id === 13 && f.type === 'bookshelf' && Math.abs(f.z - 69.6) < 0.15) { f.z = 69.5; }
-        if (f.id === 14 && f.type === 'chair'     && f.rot === 45)  { f.rot = 225; f.x = 8.0; f.z = 77.0; }
+        if (f.id === 12 && f.type === 'desk'      && Math.abs(f.x - 11.8) < 0.25) { f.x = 12.6; }
+        if (f.id === 13 && f.type === 'bookshelf') { if (Math.abs(f.z - 69.6) < 0.15) f.z = 69.5; if (Math.abs(f.x - 11.8) < 0.25) f.x = 12.6; }
+        if (f.id === 14 && f.type === 'chair')     { if (f.rot === 45) f.rot = 225; if (f.x < 8.6) f.x = 9.2; }
         if (f.id === 16 && f.type === 'kingbed')  { if (f.rot === 90) f.rot = 270; if (Math.abs(f.x - 4.3) < 0.25) f.x = 4.10; }
         if (f.id === 17 && f.type === 'tvconsole'){ if (f.rot === 270) f.rot = 90; if (Math.abs(f.x - 16.9) < 0.2) f.x = 17.05; }
         if (f.id === 21 && f.type === 'sofa')     { if (f.rot === 90) f.rot = 270; if (Math.abs(f.x - 16.5) < 0.25) f.x = 16.1; }
@@ -184,7 +193,7 @@ import { FirebaseRoomSync, resolveSyncConfig, saveFirebaseDbUrl, getSavedAuthorN
     }
     if (Array.isArray(state.pins)) {
       for (const p of state.pins) {
-        if (p.addressed === undefined && p.note) {
+        if (!p.addressed && p.note) {
           const low = p.note.toLowerCase();
           if (ADDRESSED_SIGNATURES.some(sig => low.includes(sig))) p.addressed = true;
         }
@@ -214,7 +223,7 @@ import { FirebaseRoomSync, resolveSyncConfig, saveFirebaseDbUrl, getSavedAuthorN
       if (raw) {
         const parsed = JSON.parse(raw);
         applyDesignPayload(parsed);
-        if (!parsed.migratedRev5) migrateDefaultFurniture(true);
+        if (!parsed.migratedRev6) migrateDefaultFurniture(true);
       }
     } catch {}
   }
@@ -228,9 +237,11 @@ import { FirebaseRoomSync, resolveSyncConfig, saveFirebaseDbUrl, getSavedAuthorN
         migratedRev3: true,
         migratedRev4: true,
         migratedRev5: true,
+        migratedRev6: true,
         options: state.options,
         finishes: state.finishes,
         wallOverrides: state.wallOverrides,
+        cabinetOverrides: state.cabinetOverrides,
         openDoors: state.openDoors,
         furniture: state.furniture,
         pins: state.pins,
@@ -242,6 +253,7 @@ import { FirebaseRoomSync, resolveSyncConfig, saveFirebaseDbUrl, getSavedAuthorN
         options: state.options,
         finishes: state.finishes,
         wallOverrides: state.wallOverrides,
+        cabinetOverrides: state.cabinetOverrides,
         openDoors: state.openDoors,
         furniture: state.furniture,
       });
@@ -498,8 +510,10 @@ import { FirebaseRoomSync, resolveSyncConfig, saveFirebaseDbUrl, getSavedAuthorN
         }
       }
       if (cam.stairLock === 'main_sec') {
-        const t = Math.max(0, Math.min(1, (x - 5.0) / (17.8 - 5.0)));
-        return Y_MAIN + t * (Y_SEC - Y_MAIN);
+        const firstRise = (Y_SEC - Y_MAIN) / 16;
+        if (x <= 6.35) return Y_MAIN + firstRise;
+        const t = Math.max(0, Math.min(1, (x - 6.35) / (17.8 - 6.35)));
+        return Y_MAIN + firstRise + t * (Y_SEC - (Y_MAIN + firstRise));
       }
       if (cam.stairLock === 'bsmt_main') {
         const t = Math.max(0, Math.min(1, (x - 3.6) / (17.6 - 3.6)));
@@ -852,10 +866,15 @@ import { FirebaseRoomSync, resolveSyncConfig, saveFirebaseDbUrl, getSavedAuthorN
         : mesh.material;
       if (mat && mat.transparent && mat.opacity < 0.42 && !(mat.name && mat.name.toLowerCase().includes('glass'))) continue;
 
-      // Determine smart human-readable object name, two-sided wallMeta, and paintable finishKey!
-      let partLabel = null, wallId = null, wallMeta = null, finishKey = null, isExtFace = false;
+      // Determine smart human-readable object name, two-sided wallMeta, independent cabCluster, and paintable finishKey!
+      let partLabel = null, wallId = null, wallMeta = null, cabCluster = null, finishKey = null, isExtFace = false;
       cur = mesh;
       while (cur) {
+        if (cur.userData && cur.userData.cabinetCluster) {
+          cabCluster = cur.userData.cabinetCluster;
+          partLabel = cabCluster.label;
+          break;
+        }
         if (cur.userData && cur.userData.wallMeta) {
           const info = resolveWallFace(cur, hit);
           wallMeta = info.wallMeta;
@@ -879,7 +898,7 @@ import { FirebaseRoomSync, resolveSyncConfig, saveFirebaseDbUrl, getSavedAuthorN
         }
         cur = cur.parent;
       }
-      if (!wallMeta && mat && mat.name) {
+      if (!wallMeta && !cabCluster && mat && mat.name) {
         const mn = mat.name.toLowerCase();
         if (mn.includes('cabinet')) {
           const isIsland = hit.point.y >= -0.5 && hit.point.y <= 3.5 && hit.point.x >= 6.4 && hit.point.x <= 10.0 && hit.point.z >= 54.4 && hit.point.z <= 62.2;
@@ -906,7 +925,7 @@ import { FirebaseRoomSync, resolveSyncConfig, saveFirebaseDbUrl, getSavedAuthorN
       }
       const py = hit.point.y;
       const floor = py < -2.0 ? 'basement' : (py >= 8.5 ? 'second' : 'main');
-      return { pt: [hit.point.x, hit.point.y, hit.point.z], floor, partLabel, wallId, wallMeta, finishKey, isExtFace, dist: hit.distance };
+      return { pt: [hit.point.x, hit.point.y, hit.point.z], floor, partLabel, wallId, wallMeta, cabCluster, finishKey, isExtFace, dist: hit.distance };
     }
     return null;
   }
@@ -1233,9 +1252,13 @@ import { FirebaseRoomSync, resolveSyncConfig, saveFirebaseDbUrl, getSavedAuthorN
       return;
     }
 
-    // 4. Click ANY Surface (Wall, Cabinet, Island, Countertop, Floor, Carpet, Exterior Siding/Brick) -> Open Paint Editor!
+    // 4. Click ANY Surface (Cabinet Cluster, Wall Side, Countertop, Floor, Carpet, Trim, Exterior Siding/Brick) -> Open Paint Editor!
     const surfHit = pickAnySurface(mx, my);
     if (surfHit) {
+      if (surfHit.cabCluster) {
+        selectCabinetCluster(surfHit.cabCluster);
+        return;
+      }
       if (surfHit.finishKey) {
         selectFinishSurface(surfHit.finishKey, surfHit.partLabel);
         return;
@@ -1252,7 +1275,10 @@ import { FirebaseRoomSync, resolveSyncConfig, saveFirebaseDbUrl, getSavedAuthorN
 
     // 5. Inspect room floor
     if (state.selectedFurnId) selectFurniture(null);
-    if (state.selectedWallId || state.selectedFinishKey) { state.selectedWallId = null; state.selectedFinishKey = null; rebuildGeometry(); }
+    if (state.selectedWallId || state.selectedFinishKey || state.selectedCabCluster) {
+      state.selectedWallId = null; state.selectedFinishKey = null; state.selectedCabCluster = null;
+      rebuildGeometry();
+    }
     const tgtLvl = state.camMode === 'walk' ? currentWalkFloor() : (state.level === 'all' ? 'main' : state.level);
     const fy = tgtLvl === 'main' ? Y_MAIN : tgtLvl === 'second' ? Y_SEC : Y_BSMT;
     const fp = rayPlane(mx, my, fy);
@@ -1834,18 +1860,35 @@ import { FirebaseRoomSync, resolveSyncConfig, saveFirebaseDbUrl, getSavedAuthorN
     return `${baseId}${side ? ' (' + side + ')' : ''}`;
   }
 
+  const CABINET_SWATCHES = [
+    { name: 'Maple Smoke',      hex: '#6c7378' },
+    { name: 'Biscotti Maple',   hex: '#9d856a' },
+    { name: 'Warm White',       hex: '#ebe8e1' },
+    { name: 'Pure White',       hex: '#f5f3ee' },
+    { name: 'Forest Sage',      hex: '#57685c' },
+    { name: 'Evergreen Fog',    hex: '#697565' },
+    { name: 'Natural Rift Oak', hex: '#b59268' },
+    { name: 'Deep Smoke',       hex: '#596168' },
+    { name: 'Naval Blue',       hex: '#314254' },
+    { name: 'Matte Charcoal',   hex: '#3b3e42' },
+    { name: 'Matte Black',      hex: '#2e3034' },
+    { name: 'Warm Greige',      hex: '#c4bcb0' },
+  ];
+
   function renderCustomWallsList() {
     const listEl = document.getElementById('custom-walls-list');
     const countEl = document.getElementById('custom-walls-count');
     if (!listEl || !countEl) return;
-    const entries = Object.entries(state.wallOverrides || {}).filter(([, ov]) => ov && (ov.color || (ov.tex && ov.tex !== 'drywall')));
-    countEl.textContent = `${entries.length} custom`;
+    const wallEntries = Object.entries(state.wallOverrides || {}).filter(([, ov]) => ov && (ov.color || (ov.tex && ov.tex !== 'drywall')));
+    const cabEntries = Object.entries(state.cabinetOverrides || {}).filter(([, ov]) => ov && ov.color);
+    const totalCustom = wallEntries.length + cabEntries.length;
+    countEl.textContent = `${totalCustom} custom`;
     listEl.innerHTML = '';
-    if (!entries.length) {
-      listEl.innerHTML = `<div class="muted" style="font-size:11px;padding:3px 0">All walls currently use the Interior Wall Base color. Click any wall side in 3D to add an accent wall.</div>`;
+    if (!totalCustom) {
+      listEl.innerHTML = `<div class="muted" style="font-size:11px;padding:3px 0">All walls &amp; cabinets currently use house defaults. Click any wall side or cabinet cluster in 3D to customize it independently.</div>`;
       return;
     }
-    for (const [wallId, ov] of entries) {
+    for (const [wallId, ov] of wallEntries) {
       const col = ov.color || state.finishes.wallPaint;
       const colName = findColorLabel(col, SW_WALL_SWATCHES);
       const texTag = (ov.tex && ov.tex !== 'drywall') ? ` • ${ov.tex}` : '';
@@ -1860,7 +1903,7 @@ import { FirebaseRoomSync, resolveSyncConfig, saveFirebaseDbUrl, getSavedAuthorN
         <span style="width:18px;height:18px;border-radius:4px;border:1px solid rgba(0,0,0,.22);background:${escHtml(col)};flex-shrink:0"></span>
         <div style="min-width:0;flex:1">
           <div class="chk-title" style="font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${escHtml(label)}</div>
-          <div class="mono muted" style="font-size:10px">${escHtml(colName + texTag)} • ${escHtml(floor)}</div>
+          <div class="mono muted" style="font-size:10px">Wall • ${escHtml(colName + texTag)} • ${escHtml(floor)}</div>
         </div>
         <button class="btn seg js-reset-one-wall" style="padding:2px 6px;font-size:10.5px" title="Reset this wall side to default">✕</button>
       `;
@@ -1874,6 +1917,37 @@ import { FirebaseRoomSync, resolveSyncConfig, saveFirebaseDbUrl, getSavedAuthorN
       row.addEventListener('click', () => {
         if (state.camMode !== 'walk' && state.level !== 'all' && state.level !== floor) setLevel(floor, true);
         selectWall({ id: wallId, label, floor });
+      });
+      listEl.appendChild(row);
+    }
+    for (const [clusterId, ov] of cabEntries) {
+      const col = ov.color;
+      const colName = findColorLabel(col, CABINET_SWATCHES);
+      const label = ov.label || clusterId;
+      const floor = ov.floor || (clusterId.includes('BATH2') || clusterId.includes('BATH3') || clusterId.includes('LOFT') ? 'second' : 'main');
+      const isSel = state.selectedCabCluster && state.selectedCabCluster.id === clusterId;
+
+      const row = document.createElement('div');
+      row.className = 'pin-item';
+      row.style.cssText = `display:flex;align-items:center;gap:7px;padding:5px 7px;cursor:pointer;${isSel ? 'border-color:var(--primary);background:rgba(37,99,235,.08)' : ''}`;
+      row.innerHTML = `
+        <span style="width:18px;height:18px;border-radius:4px;border:1px solid rgba(0,0,0,.22);background:${escHtml(col)};flex-shrink:0"></span>
+        <div style="min-width:0;flex:1">
+          <div class="chk-title" style="font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${escHtml(label)}</div>
+          <div class="mono muted" style="font-size:10px">Cabinet • ${escHtml(colName)} • ${escHtml(floor)}</div>
+        </div>
+        <button class="btn seg js-reset-one-cab" style="padding:2px 6px;font-size:10.5px" title="Reset this cabinet cluster to default">✕</button>
+      `;
+      row.querySelector('.js-reset-one-cab').addEventListener('click', (ev) => {
+        ev.stopPropagation();
+        delete state.cabinetOverrides[clusterId];
+        if (state.selectedCabCluster && state.selectedCabCluster.id === clusterId) renderWallEditorSwatches();
+        renderCustomWallsList(); rebuildGeometry(); savePersisted();
+        showToast(`Reset ${label} to default`);
+      });
+      row.addEventListener('click', () => {
+        if (state.camMode !== 'walk' && state.level !== 'all' && state.level !== floor) setLevel(floor, true);
+        selectCabinetCluster({ id: clusterId, label, floor, defaultKey: ov.defaultKey });
       });
       listEl.appendChild(row);
     }
@@ -1894,6 +1968,7 @@ import { FirebaseRoomSync, resolveSyncConfig, saveFirebaseDbUrl, getSavedAuthorN
     state.selectedWallId = wall.id;
     selectedWallMeta = wall;
     state.selectedFinishKey = null;
+    state.selectedCabCluster = null;
     state.selectedFurnId = null; updateSelectedFurnUI();
     setTab('paint');
     document.getElementById('sel-wall-name').textContent = wall.label;
@@ -1903,9 +1978,24 @@ import { FirebaseRoomSync, resolveSyncConfig, saveFirebaseDbUrl, getSavedAuthorN
     renderWallEditorSwatches(); renderCustomWallsList(); rebuildGeometry();
     showToast(`Selected wall side: ${wall.label}`);
   }
+  function selectCabinetCluster(cluster) {
+    state.selectedWallId = null;
+    selectedWallMeta = null;
+    state.selectedFinishKey = null;
+    state.selectedCabCluster = cluster;
+    state.selectedFurnId = null; updateSelectedFurnUI();
+    setTab('paint');
+    document.getElementById('sel-wall-name').textContent = cluster.label;
+    document.getElementById('sel-wall-hint').textContent = `Independent cabinet cluster (${cluster.floor || 'main'}) — Only THIS cluster will change color (other cabinets stay untouched!).`;
+    document.getElementById('sel-wall-controls').style.display = 'flex';
+    document.getElementById('btn-reset-wall').style.display = 'inline-flex';
+    renderWallEditorSwatches(); renderCustomWallsList(); rebuildGeometry();
+    showToast(`Selected cabinet cluster: ${cluster.label}`);
+  }
   function selectFinishSurface(finishKey, label) {
     state.selectedWallId = null;
     selectedWallMeta = null;
+    state.selectedCabCluster = null;
     state.selectedFinishKey = finishKey;
     state.selectedFurnId = null; updateSelectedFurnUI();
     setTab('paint');
@@ -1919,13 +2009,20 @@ import { FirebaseRoomSync, resolveSyncConfig, saveFirebaseDbUrl, getSavedAuthorN
     showToast(`Selected surface: ${title}`);
   }
   function renderWallEditorSwatches() {
-    const isFinish = !!state.selectedFinishKey && !state.selectedWallId;
+    const isCabCluster = !!state.selectedCabCluster && !state.selectedWallId;
+    const isFinish = !!state.selectedFinishKey && !state.selectedWallId && !isCabCluster;
     const wtexBtns = document.querySelectorAll('.wtex-btn');
     if (wtexBtns.length && wtexBtns[0].parentElement && wtexBtns[0].parentElement.parentElement) {
-      wtexBtns[0].parentElement.parentElement.style.display = isFinish ? 'none' : '';
+      wtexBtns[0].parentElement.parentElement.style.display = (isFinish || isCabCluster) ? 'none' : '';
     }
     let curCol = state.finishes.wallPaint, curTex = 'drywall', palette = SW_WALL_SWATCHES;
-    if (isFinish) {
+    if (isCabCluster) {
+      const cl = state.selectedCabCluster;
+      const ov = state.cabinetOverrides[cl.id];
+      const defHex = cl.defaultKey ? (state.finishes[cl.defaultKey] || state.finishes.cabinets) : state.finishes.cabinets;
+      curCol = (ov && ov.color) ? ov.color : defHex;
+      palette = [...CABINET_SWATCHES, ...SW_WALL_SWATCHES.slice(0, 6)];
+    } else if (isFinish) {
       curCol = state.finishes[state.selectedFinishKey] || '#cccccc';
       const grp = ALL_SURFACE_GROUPS.find(g => g.key === state.selectedFinishKey);
       palette = grp ? [...grp.items, ...SW_WALL_SWATCHES.slice(0, 6)] : SW_WALL_SWATCHES;
@@ -1941,7 +2038,11 @@ import { FirebaseRoomSync, resolveSyncConfig, saveFirebaseDbUrl, getSavedAuthorN
       b.className = `swatch ${curCol.toLowerCase() === s.hex.toLowerCase() ? 'active' : ''}`;
       b.style.backgroundColor = s.hex; b.title = s.name;
       b.addEventListener('click', () => {
-        if (state.selectedFinishKey && !state.selectedWallId) {
+        if (state.selectedCabCluster && !state.selectedWallId) {
+          const cl = state.selectedCabCluster;
+          state.cabinetOverrides[cl.id] = { color: s.hex, label: cl.label, floor: cl.floor || 'main', defaultKey: cl.defaultKey };
+          renderWallEditorSwatches(); renderCustomWallsList(); rebuildGeometry(); savePersisted();
+        } else if (state.selectedFinishKey && !state.selectedWallId) {
           state.finishes[state.selectedFinishKey] = s.hex;
           renderWholeHouseWallUI(); renderFinishesUI(); renderWallEditorSwatches(); rebuildGeometry(); savePersisted();
         } else if (state.selectedWallId) {
@@ -1954,7 +2055,11 @@ import { FirebaseRoomSync, resolveSyncConfig, saveFirebaseDbUrl, getSavedAuthorN
     wtexBtns.forEach(b => b.classList.toggle('active', b.dataset.wtex === curTex));
   }
   document.getElementById('wall-custom-color').addEventListener('input', (e) => {
-    if (state.selectedFinishKey && !state.selectedWallId) {
+    if (state.selectedCabCluster && !state.selectedWallId) {
+      const cl = state.selectedCabCluster;
+      state.cabinetOverrides[cl.id] = { color: e.target.value, label: cl.label, floor: cl.floor || 'main', defaultKey: cl.defaultKey };
+      renderCustomWallsList(); rebuildGeometry(); savePersisted();
+    } else if (state.selectedFinishKey && !state.selectedWallId) {
       state.finishes[state.selectedFinishKey] = e.target.value;
       renderWholeHouseWallUI(); renderFinishesUI(); rebuildGeometry(); savePersisted();
     } else if (state.selectedWallId) {
@@ -1968,6 +2073,12 @@ import { FirebaseRoomSync, resolveSyncConfig, saveFirebaseDbUrl, getSavedAuthorN
     renderWallEditorSwatches(); rebuildGeometry(); savePersisted();
   }));
   document.getElementById('btn-reset-wall').addEventListener('click', () => {
+    if (state.selectedCabCluster && !state.selectedWallId) {
+      delete state.cabinetOverrides[state.selectedCabCluster.id];
+      renderWallEditorSwatches(); renderCustomWallsList(); rebuildGeometry(); savePersisted();
+      showToast(`Reset ${state.selectedCabCluster.label} to default`);
+      return;
+    }
     if (state.selectedFinishKey && !state.selectedWallId) {
       if (DEFAULT_FINISHES[state.selectedFinishKey]) state.finishes[state.selectedFinishKey] = DEFAULT_FINISHES[state.selectedFinishKey];
       renderWholeHouseWallUI(); renderFinishesUI(); renderWallEditorSwatches(); rebuildGeometry(); savePersisted(); showToast('Surface color reset');
@@ -2364,7 +2475,7 @@ import { FirebaseRoomSync, resolveSyncConfig, saveFirebaseDbUrl, getSavedAuthorN
     copyTextRobust(lines.join('\n'), 'Copied Redlines & Comments! Paste in Antigravity chat', 'Copy markup summary:');
   });
   document.getElementById('btn-copy-share-link').addEventListener('click', () => {
-    const payload = { options: state.options, finishes: state.finishes, wallOverrides: state.wallOverrides, openDoors: state.openDoors, pins: state.pins, redlines: state.redlines };
+    const payload = { options: state.options, finishes: state.finishes, wallOverrides: state.wallOverrides, cabinetOverrides: state.cabinetOverrides, openDoors: state.openDoors, pins: state.pins, redlines: state.redlines };
     const bytes = new TextEncoder().encode(JSON.stringify(payload));
     let bin = ''; for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
     const b64 = btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
@@ -2423,6 +2534,7 @@ import { FirebaseRoomSync, resolveSyncConfig, saveFirebaseDbUrl, getSavedAuthorN
           if (design.options) Object.assign(state.options, design.options);
           if (design.finishes) Object.assign(state.finishes, design.finishes);
           if (design.wallOverrides) state.wallOverrides = design.wallOverrides;
+          if (design.cabinetOverrides) state.cabinetOverrides = design.cabinetOverrides;
           if (design.openDoors) Object.assign(state.openDoors, design.openDoors);
           if (Array.isArray(design.furniture)) {
             state.furniture = design.furniture;
@@ -2432,7 +2544,7 @@ import { FirebaseRoomSync, resolveSyncConfig, saveFirebaseDbUrl, getSavedAuthorN
           renderWholeHouseWallUI();
           renderCustomWallsList();
           renderFinishesUI();
-          if (state.selectedWallId || state.selectedFinishKey) renderWallEditorSwatches();
+          if (state.selectedWallId || state.selectedFinishKey || state.selectedCabCluster) renderWallEditorSwatches();
           updateSelectedFurnUI();
           syncControls();
         }
@@ -2566,7 +2678,7 @@ import { FirebaseRoomSync, resolveSyncConfig, saveFirebaseDbUrl, getSavedAuthorN
 
   document.getElementById('btn-save-json').addEventListener('click', () => {
     const data = JSON.stringify({
-      options: state.options, finishes: state.finishes, wallOverrides: state.wallOverrides,
+      options: state.options, finishes: state.finishes, wallOverrides: state.wallOverrides, cabinetOverrides: state.cabinetOverrides,
       openDoors: state.openDoors, furniture: state.furniture, pins: state.pins, redlines: state.redlines
     }, null, 2);
     const a = document.createElement('a');

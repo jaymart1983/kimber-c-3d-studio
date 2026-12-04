@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { createArtworkTexture } from './pbrTextures.js?v=9';
+import { createArtworkTexture } from './pbrTextures.js?v=10';
 
 export const CATALOG = [
   { group: 'decor', type: 'wallart',   label: 'Framed Wall Art',  w: 3.8, d: 0.2,  h: 2.6, elev: 4.8, defaultColor: '#5d737e' },
@@ -42,9 +42,9 @@ export function getDefaultFurniture() {
     { id: 9,  floor: 'main', type: 'stool',     x: 10.35,z: 57.3, rot: 90,  color: '#735840' },
     { id: 10, floor: 'main', type: 'stool',     x: 10.35,z: 59.0, rot: 90,  color: '#735840' },
     { id: 11, floor: 'main', type: 'stool',     x: 10.35,z: 60.7, rot: 90,  color: '#735840' },
-    { id: 12, floor: 'main', type: 'desk',      x: 11.8, z: 74.8, rot: 0,   color: '#997754' },
-    { id: 13, floor: 'main', type: 'bookshelf', x: 11.8, z: 69.5, rot: 0,   color: '#edeae3' },
-    { id: 14, floor: 'main', type: 'chair',     x: 8.0,  z: 77.0, rot: 225, color: '#6e8075' },
+    { id: 12, floor: 'main', type: 'desk',      x: 12.6, z: 74.8, rot: 0,   color: '#997754' },
+    { id: 13, floor: 'main', type: 'bookshelf', x: 12.6, z: 69.5, rot: 0,   color: '#edeae3' },
+    { id: 14, floor: 'main', type: 'chair',     x: 9.2,  z: 77.0, rot: 225, color: '#6e8075' },
     { id: 15, floor: 'main', type: 'console',   x: 20.8, z: 79.0, rot: 180, color: '#8d6e53' },
     { id: 16, floor: 'main', type: 'kingbed',   x: 4.10, z: 30.4, rot: 270, color: '#e6e0d6' },
     { id: 17, floor: 'main', type: 'tvconsole', x: 17.05,z: 30.4, rot: 90,  color: '#7a5d43' },

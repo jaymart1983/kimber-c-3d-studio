@@ -411,23 +411,23 @@
             </div>
           </div>
 
-          <!-- 2. CUSTOMIZED WALLS (CHANGED FROM DEFAULT) -->
+          <!-- 2. CUSTOMIZED WALLS & CABINET CLUSTERS (CHANGED FROM DEFAULT) -->
           <div class="card-box">
             <div class="sec-head" style="margin-bottom:2px">
-              <span>Customized Walls</span>
+              <span>Customized Walls &amp; Cabinets</span>
               <span id="custom-walls-count" class="mono muted">0 custom</span>
             </div>
             <div id="custom-walls-list" style="display:flex;flex-direction:column;gap:5px"></div>
           </div>
 
-          <!-- 3. SELECTED WALL SIDE / SURFACE EDITOR -->
+          <!-- 3. SELECTED WALL SIDE / CABINET CLUSTER / SURFACE EDITOR -->
           <div id="wall-editor-card" class="card-box highlight">
             <div class="sec-head" style="margin-bottom:0">
-              <span id="sel-wall-name">Click Any Wall Side or Surface in 3D</span>
+              <span id="sel-wall-name">Click Any Wall Side or Cabinet Cluster in 3D</span>
               <button id="btn-reset-wall" class="btn seg" style="padding:2px 6px;display:none">Reset</button>
             </div>
             <div id="sel-wall-hint" class="muted">
-              Each interior wall is <b>two-sided</b> — click either side of a wall (or any cabinet, island, countertop, floor, trim, or exterior siding/brick) to customize only that surface.
+              Each interior wall is <b>two-sided</b> and each <b>cabinet cluster</b> (Range Wall, Island, Fridge Wall, Butler's Pantry, Vanities, Laundry) is independent — click any one in 3D to paint just that section.
             </div>
             <div id="sel-wall-controls" style="display:none;flex-direction:column;gap:8px;margin-top:4px">
               <div>
@@ -681,6 +681,6 @@
   </div>
 </div>
 
-<script type="module" src="./src/app.js?v=9"></script>
+<script type="module" src="./src/app.js?v=10"></script>
 </body>
 </html>

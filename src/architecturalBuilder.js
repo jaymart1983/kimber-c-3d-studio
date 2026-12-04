@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { buildExteriorShrub, buildFurnitureItem } from './furnitureBuilder.js?v=9';
+import { buildExteriorShrub, buildFurnitureItem } from './furnitureBuilder.js?v=10';
 
 export const Y_BSMT = -10.0, H_BSMT = 9.0;
 export const Y_MAIN = 0.0,   H_MAIN = 9.0;
@@ -7,16 +7,16 @@ export const Y_SEC  = 10.0,  H_SEC  = 8.0;
 export const H_GREAT = 18.08;
 
 export const ROOMS = [
-  { id: 'flex', level: 'main', name: 'Flex Room', dims: "12'-5\" × 11'-1\"", ceil: "9'-0\"", sqft: 138,
-    x1: 6.0, z1: 68.8, x2: 18.2, z2: 79.8, note: 'Kimber C Foyer entrance (separated from kitchen) with front brick bay windows.' },
+  { id: 'flex', level: 'main', name: 'Flex Room', dims: "11'-0\" × 11'-0\"", ceil: "9'-0\"", sqft: 121,
+    x1: 7.2, z1: 68.8, x2: 18.2, z2: 79.8, note: 'Kimber C Foyer entrance (separated from kitchen) with front brick bay windows.' },
   { id: 'foyer', level: 'main', name: 'Foyer', dims: "7'-0\" × 10'-6\"", ceil: "9'-0\"", sqft: 74,
     x1: 18.2, z1: 68.8, x2: 25.8, z2: 79.8, note: 'Recessed entry from Covered Porch opening into Flex Room & Dining.' },
   { id: 'porch', level: 'main', name: 'Covered Porch', dims: "15'-0\" × 9'-0\"", ceil: "9'-0\"", sqft: 135,
     x1: 25.8, z1: 68.8, x2: 41.0, z2: 77.8, note: 'Front Craftsman porch with 3 bracketed white columns & shed roof.' },
   { id: 'kitchen', level: 'main', name: 'Kitchen', dims: "10'-5\" × 17'-3\"", ceil: "9'-0\"", sqft: 180,
-    x1: 0.5, z1: 50.8, x2: 11.2, z2: 68.8, note: '4×8 shaker island w/ sink & pendants, walk-in corner pantry, Chef layout option.' },
-  { id: 'pantry', level: 'main', name: "Butler's Pantry", dims: "5'-3\" × 9'-0\"", ceil: "9'-0\"", sqft: 47,
-    x1: 0.5, z1: 68.8, x2: 5.8, z2: 77.6, note: 'Wrap-around pantry beside Flex Room.' },
+    x1: 0.5, z1: 50.8, x2: 11.2, z2: 68.8, note: '3\'-4"×7\'-2" shaker island w/ sink & pendants, counter-depth fridge wall, Chef layout option.' },
+  { id: 'pantry', level: 'main', name: "Butler's Pantry", dims: "6'-8\" × 8'-10\"", ceil: "9'-0\"", sqft: 59,
+    x1: 0.5, z1: 68.8, x2: 7.2, z2: 77.8, note: 'Model-home Butler\'s Pantry w/ built-in wall oven, prep sink, drawer banks & tall double cabinet.' },
   { id: 'dining', level: 'main', name: 'Dining', dims: "14'-11\" × 14'-7\"", ceil: "9'-0\"", sqft: 218,
     x1: 11.2, z1: 50.8, x2: 25.8, z2: 68.8, note: 'Open dining bridging Kitchen, Foyer, Covered Patio, and Great Room.' },
   { id: 'great', level: 'main', name: 'Great Room', dims: "15'-0\" × 18'-0\"", ceil: "18'-1\" (2-Story)", sqft: 270,
@@ -219,50 +219,98 @@ export function buildKimberScene(state, mats, opts = {}) {
     floorDimGroup.add(g);
   };
 
-  // Detailed Shaker Cabinet builder (refined door stiles/rails, toe-kick, slender matte-black bar pulls!)
-  const addShakerCab = (parent, x0, y0, z0, x1, y1, z1, hexCol, faceAxis) => {
-    const cabM = mats.get('cabinet', hexCol, 1, 1, 'Cabinet_Shaker');
-    const recM = mats.get('cabinet', '#' + new THREE.Color(hexCol).multiplyScalar(0.88).getHexString(), 1, 1, 'Cabinet_Recess');
-    const isBase = (y1 - y0) < 3.2 && (y0 % 10) < 0.2;
-    const toeH = isBase ? 0.30 : 0.0;
-    if (isBase) {
+  // Resolve effective color for any independent cabinet cluster (falls back to base or island finish!)
+  const resolveCabHex = (clusterMeta, fallbackHex = cabHex) => {
+    const ov = clusterMeta && state.cabinetOverrides && state.cabinetOverrides[clusterMeta.id];
+    return (ov && ov.color) ? ov.color : fallbackHex;
+  };
+
+  // Detailed Shaker Cabinet builder (refined door stiles/rails, toe-kick, slender matte-black bar pulls, drawer banks & per-cluster paint!)
+  const addShakerCab = (parent, x0, y0, z0, x1, y1, z1, hexCol, faceAxis, clusterMeta = null, opts = {}) => {
+    const effHex = resolveCabHex(clusterMeta, hexCol);
+    const cabGrp = new THREE.Group();
+    if (clusterMeta) {
+      cabGrp.name = `CabCluster_${clusterMeta.id}`;
+      cabGrp.userData.cabinetCluster = clusterMeta;
+    }
+    parent.add(cabGrp);
+
+    const cabM = mats.get('cabinet', effHex, 1, 1, 'Cabinet_Shaker');
+    const recM = mats.get('cabinet', '#' + new THREE.Color(effHex).multiplyScalar(0.88).getHexString(), 1, 1, 'Cabinet_Recess');
+    const totalH = y1 - y0;
+    const isBase = opts.base !== undefined ? opts.base : (totalH < 3.4 && (y0 % 10) < 0.2);
+    const hasToe = opts.toeKick !== undefined ? opts.toeKick : (isBase || ((y0 % 10) < 0.2 && totalH > 3.4));
+    const toeH = hasToe ? 0.30 : 0.0;
+    if (hasToe) {
       const inset = 0.18;
-      addBox(parent,
+      addBox(cabGrp,
         x0 + (faceAxis === '-x' ? inset : 0), y0, z0 + (faceAxis === '-z' ? inset : 0),
         x1 - (faceAxis === '+x' ? inset : 0), y0 + toeH, z1 - (faceAxis === '+z' ? inset : 0),
         mats.get('flat', '#2a2c30', 1, 1, 'Cabinet_ToeKick')
       );
     }
-    addBox(parent, x0, y0 + toeH, z0, x1, y1, z1, cabM);
+    addBox(cabGrp, x0, y0 + toeH, z0, x1, y1, z1, cabM);
 
     const doorY0 = y0 + toeH + 0.05, doorY1 = y1 - 0.05;
-    const pullY0 = isBase ? (doorY1 - 0.48) : (doorY0 + 0.14);
-    const pullY1 = pullY0 + 0.38;
-    if (faceAxis === '+x' || faceAxis === '-x') {
-      const fx = faceAxis === '+x' ? x1 : x0;
-      const dir = faceAxis === '+x' ? 1 : -1;
-      const doors = Math.max(1, Math.round((z1 - z0) / 1.65));
-      const dw = (z1 - z0) / doors;
-      for (let i = 0; i < doors; i++) {
-        const dz0 = z0 + i * dw + 0.035, dz1 = z0 + (i + 1) * dw - 0.035;
-        addBox(parent, fx, doorY0, dz0, fx + dir * 0.025, doorY1, dz1, cabM, false, true);
-        addBox(parent, fx + dir * 0.015, doorY0 + 0.14, dz0 + 0.13, fx + dir * 0.032, doorY1 - 0.14, dz1 - 0.13, recM, false, true);
-        const pz = dz0 + (dz1 - dz0) * 0.14;
-        addBox(parent, fx + dir * 0.032, pullY0, pz, fx + dir * 0.075, pullY1, pz + 0.022, darkMet, false, false);
+    const drawDoorPanel = (axis, fixedCoord, dir, s0, s1, py0, py1, isDrawer = false, pullTop = true) => {
+      const hSpan = py1 - py0;
+      const wSpan = s1 - s0;
+      if (hSpan < 0.16 || wSpan < 0.16) return;
+      const rPadY = Math.min(0.13, hSpan * 0.22);
+      const rPadS = Math.min(0.13, wSpan * 0.18);
+      if (axis === 'x') {
+        addBox(cabGrp, fixedCoord, py0, s0, fixedCoord + dir * 0.025, py1, s1, cabM, false, true);
+        addBox(cabGrp, fixedCoord + dir * 0.015, py0 + rPadY, s0 + rPadS, fixedCoord + dir * 0.032, py1 - rPadY, s1 - rPadS, recM, false, true);
+        if (isDrawer) {
+          const midY = (py0 + py1) / 2, midS = (s0 + s1) / 2;
+          addBox(cabGrp, fixedCoord + dir * 0.032, midY - 0.014, midS - 0.22, fixedCoord + dir * 0.075, midY + 0.014, midS + 0.22, darkMet, false, false);
+        } else {
+          const pullY0 = pullTop ? (py1 - Math.min(0.48, hSpan * 0.35)) : (py0 + 0.16);
+          const pullY1 = pullY0 + Math.min(0.38, hSpan * 0.28);
+          const pz = s0 + wSpan * 0.14;
+          addBox(cabGrp, fixedCoord + dir * 0.032, pullY0, pz, fixedCoord + dir * 0.075, pullY1, pz + 0.022, darkMet, false, false);
+        }
+      } else {
+        addBox(cabGrp, s0, py0, fixedCoord, s1, py1, fixedCoord + dir * 0.025, cabM, false, true);
+        addBox(cabGrp, s0 + rPadS, py0 + rPadY, fixedCoord + dir * 0.015, s1 - rPadS, py1 - rPadY, fixedCoord + dir * 0.032, recM, false, true);
+        if (isDrawer) {
+          const midY = (py0 + py1) / 2, midS = (s0 + s1) / 2;
+          addBox(cabGrp, midS - 0.22, midY - 0.014, fixedCoord + dir * 0.032, midS + 0.22, midY + 0.014, fixedCoord + dir * 0.075, darkMet, false, false);
+        } else {
+          const pullY0 = pullTop ? (py1 - Math.min(0.48, hSpan * 0.35)) : (py0 + 0.16);
+          const pullY1 = pullY0 + Math.min(0.38, hSpan * 0.28);
+          const px = s0 + wSpan * 0.14;
+          addBox(cabGrp, px, pullY0, fixedCoord + dir * 0.032, px + 0.022, pullY1, fixedCoord + dir * 0.075, darkMet, false, false);
+        }
       }
-    } else {
-      const fz = faceAxis === '+z' ? z1 : z0;
-      const dir = faceAxis === '+z' ? 1 : -1;
-      const doors = Math.max(1, Math.round((x1 - x0) / 1.65));
-      const dw = (x1 - x0) / doors;
-      for (let i = 0; i < doors; i++) {
-        const dx0 = x0 + i * dw + 0.035, dx1 = x0 + (i + 1) * dw - 0.035;
-        addBox(parent, dx0, doorY0, fz, dx1, doorY1, fz + dir * 0.025, cabM, false, true);
-        addBox(parent, dx0 + 0.13, doorY0 + 0.14, fz + dir * 0.015, dx1 - 0.13, doorY1 - 0.14, fz + dir * 0.032, recM, false, true);
-        const px = dx0 + (dx1 - dx0) * 0.14;
-        addBox(parent, px, pullY0, fz + dir * 0.032, px + 0.022, pullY1, fz + dir * 0.075, darkMet, false, false);
+    };
+
+    const isX = (faceAxis === '+x' || faceAxis === '-x');
+    const axis = isX ? 'x' : 'z';
+    const fixedCoord = isX ? (faceAxis === '+x' ? x1 : x0) : (faceAxis === '+z' ? z1 : z0);
+    const dir = (faceAxis === '+x' || faceAxis === '+z') ? 1 : -1;
+    const span0 = isX ? z0 : x0, span1 = isX ? z1 : x1;
+    const bayTarget = opts.drawers ? 2.4 : 1.65;
+    const bays = opts.bays || Math.max(1, Math.round((span1 - span0) / bayTarget));
+    const bw = (span1 - span0) / bays;
+
+    for (let i = 0; i < bays; i++) {
+      const s0 = span0 + i * bw + 0.035, s1 = span0 + (i + 1) * bw - 0.035;
+      if (opts.drawers) {
+        const rows = opts.drawerRows || 3;
+        const rh = (doorY1 - doorY0) / rows;
+        for (let r = 0; r < rows; r++) {
+          drawDoorPanel(axis, fixedCoord, dir, s0, s1, doorY0 + r * rh + 0.025, doorY0 + (r + 1) * rh - 0.025, true, true);
+        }
+      } else if (opts.tallSplit && (doorY1 - doorY0) > 5.0) {
+        const splitY = y0 + 3.05;
+        drawDoorPanel(axis, fixedCoord, dir, s0, s1, doorY0, splitY - 0.03, false, true);
+        drawDoorPanel(axis, fixedCoord, dir, s0, s1, splitY + 0.03, doorY1, false, false);
+      } else {
+        drawDoorPanel(axis, fixedCoord, dir, s0, s1, doorY0, doorY1, false, isBase);
       }
     }
+    return cabGrp;
   };
 
   // Interactive 3-Panel Craftsman / Full-Lite / French / Double Closet / Garage Door Builder!
@@ -795,14 +843,14 @@ export function buildKimberScene(state, mats, opts = {}) {
     };
     addFloorSlab(0.5,  50.6, 40.8, 68.8, 'lvp',    lvpHex,    'Floor_Main_LVP');
     addFloorSlab(2.8,  47.0, 5.0,  50.6, 'lvp',    lvpHex,    'Floor_Main_LVP');
-    addFloorSlab(0.5,  68.8, 5.8,  77.7, 'tile',   '#eae7e1', 'Floor_Pantry_Tile');
+    addFloorSlab(0.5,  68.8, 7.2,  77.8, 'lvp',    lvpHex,    'Floor_Main_LVP');
     addFloorSlab(18.2, 68.8, 25.8, 79.8, 'lvp',    lvpHex,    'Floor_Main_LVP');
     addFloorSlab(18.0, 23.0, 23.0, 50.8, 'lvp',    lvpHex,    'Floor_Main_LVP');
     addFloorSlab(12.4, 41.2, 18.0, 46.8, 'lvp',    lvpHex,    'Floor_Main_LVP');
     addFloorSlab(23.0, 23.0, 40.8, 29.6, 'lvp',    lvpHex,    'Floor_Main_LVP');
     addFloorSlab(0.5,  23.0, 18.0, 37.8, 'carpet', crpHex,    'Floor_Carpet');
     addFloorSlab(0.5,  38.0, 12.4, 46.8, 'carpet', crpHex,    'Floor_Carpet');
-    addFloorSlab(5.9,  68.8, 18.2, 79.8, 'carpet', crpHex,    'Floor_Carpet');
+    addFloorSlab(7.2,  68.8, 18.2, 79.8, 'carpet', crpHex,    'Floor_Carpet');
     addFloorSlab(0.5,  7.4,  13.2, 22.8, 'tile',   '#f3f1ed', 'Floor_OwnerBath_Tile');
 
     // 3-Car Garage Concrete Slab + Mudroom Steps (sits cleanly above -0.55 exterior grade!)
@@ -940,50 +988,41 @@ export function buildKimberScene(state, mats, opts = {}) {
       { pos: 16.0, w: 2.2, sill: 2.6, h: 4.8, type: 'window' },
     ], wallHex, brkHex, 'brick', true, false, { id:'W-FLEX-S', label:'Flex & Foyer Front Wall', floor:'main' });
     addWall(mGrp, 5.8, 77.8, 5.8, 79.8, y, isTwoStoryGR ? 10.0 : h, 0.55, [], wallHex, brkHex, 'brick', true, false);
-    addWall(mGrp, 0.25, 77.8, 5.8, 77.8, y, isTwoStoryGR ? 10.0 : h, 0.55, [
-      { pos: 3.9, w: 2.3, sill: 2.8, h: 4.6, type: 'window' }
+    addWall(mGrp, 0.25, 77.8, 7.2, 77.8, y, isTwoStoryGR ? 10.0 : h, 0.55, [
+      { pos: 3.85, w: 2.3, sill: 2.8, h: 4.6, type: 'window' }
     ], wallHex, sidHex, 'siding', true, false, { id:'W-PANTRY-S', label:"Butler's Pantry Window Wall", floor:'main' });
 
-    // Main Floor Interior Walls (Butler's Pantry open doorless portal + Flex Room + aligned Stairwell opening)
-    addWall(mGrp, 5.8, 68.8, 5.8, 77.8, y, h, 0.4, [], wallHex, null, 'drywall', false, false, { id:'W-FLEX-W', label:"Flex / Butler's Pantry Shared Wall", floor:'main' });
-    addWall(mGrp, 5.8, 68.8, 18.2, 68.8, y, h, 0.4, [], wallHex, null, 'drywall', false, false, { id:'W-FLEX-N', label:'Kitchen Built-In Fridge & Cabinet Wall', floor:'main' });
+    // Main Floor Interior Walls (Enlarged Butler's Pantry w/ FULL-HEIGHT open doorway wall + Flex Room + aligned Stairwell)
+    addWall(mGrp, 7.2, 68.8, 7.2, 79.8, y, h, 0.4, [], wallHex, null, 'drywall', false, false, { id:'W-FLEX-W', label:"Flex / Butler's Pantry Shared Wall", floor:'main' });
+    addWall(mGrp, 7.2, 68.8, 18.2, 68.8, y, h, 0.4, [], wallHex, null, 'drywall', false, false, { id:'W-FLEX-N', label:'Kitchen Built-In Fridge & Cabinet Wall', floor:'main' });
     addWall(mGrp, 18.2, 68.8, 18.2, 79.8, y, h, 0.4, [
       { pos: 5.5, w: 5.4, sill: 0.0, h: 7.2, type: state.options.flexFrenchDoors ? 'french' : 'arch', doorId: 'DF_FLEX_FOY' }
     ], wallHex, null, 'drywall', false, false, { id:'W-FLEX-FOY', label:'Flex ↔ Foyer Entry Wall', floor:'main' });
 
-    // Butler's Pantry Doorless Opening at Z=68.8 (perceived separation while kitchen counter extends continuously underneath to back wall!)
-    {
-      const portalWallM = mats.get('drywall', wallHex, 1, 1, 'Butler_Portal_Wall');
-      const pH = (wallMode === 'full' || showRoof) ? h : (wallMode === 'cutaway' ? 4.1 : 1.4);
-      // East drywall return nib (floor to ceiling) + jamb trim
-      addBox(mGrp, 5.32, y, 68.62, 5.80, y + pH, 68.98, portalWallM);
-      addBox(mGrp, 5.26, y, 68.58, 5.34, y + Math.min(pH, 7.8), 69.02, trimMat);
-      // West drywall nib ABOVE continuous kitchen counter (Y=3.04..pH) so counter extends unbroken to back window wall
-      if (pH > 3.1) {
-        addBox(mGrp, 0.55, y + 3.04, 68.62, 2.74, y + pH, 68.98, portalWallM);
-        addBox(mGrp, 2.72, y + 3.04, 68.58, 2.80, y + Math.min(pH, 7.8), 69.02, trimMat);
-      }
-      // Overhead header spanning full opening (creates crisp doorway opening with NO door!)
-      if (pH > 7.8) {
-        addBox(mGrp, 0.55, y + 7.8, 68.62, 5.80, y + h, 68.98, portalWallM);
-        addBox(mGrp, 2.72, y + 7.72, 68.58, 5.34, y + 7.82, 69.02, trimMat);
-      }
-      colliders.push({ floor: 'main', x0: 5.25, z0: 68.55, x1: 5.85, z1: 69.05, doorId: null });
-    }
+    // Full-Height Split Wall from Kitchen to Butler's Pantry at Z=68.8 with crisp 3'-0" open cased doorway (X=3.1..6.1, no door!)
+    addWall(mGrp, 0.25, 68.8, 7.2, 68.8, y, h, 0.4, [
+      { pos: 4.35, w: 3.0, sill: 0.0, h: 7.8, type: 'arch' }
+    ], wallHex, null, 'drywall', false, false, { id:'W-BUTLER-N', label:"Kitchen / Butler's Pantry Doorway Wall", floor:'main' });
 
-    // North Kitchen / Stairwell Wall: solid behind West counter (X=0.25..2.85), wide open stairwell doorway (X=2.85..6.65), flush to Dining (X=6.65..18.0)!
+    // North Kitchen / Stairwell Wall: solid behind West counter (X=0.25..2.85), aligned stairwell doorway (X=2.85..6.35), flush to Dining (X=6.35..18.0)!
     addWall(mGrp, 0.5, 46.8, 18.0, 46.8, y, h, 0.4, [], wallHex);
     addWall(mGrp, 2.85, 46.8, 2.85, 50.6, y, h, 0.35, [], wallHex);
     addWall(mGrp, 0.25, 50.6, 18.0, 50.6, y, h, 0.4, [
-      { pos: 4.5, w: 3.8, sill: 0.0, h: 8.0, type: 'arch' }
+      { pos: 4.35, w: 3.5, sill: 0.0, h: 8.0, type: 'arch' }
     ], wallHex, null, 'drywall', false, false, { id:'W-KITCH-N', label:'Kitchen & Dining North Stair Wall', floor:'main' });
 
-    // Main-to-2nd Staircase (clean flat landing X=2.85..5.0, then 16 walkable treads from X=5.0 up to X=17.8!)
-    const mSteps = 16, mRise = (Y_SEC - y) / mSteps, mRun = 12.8 / mSteps;
+    // Main-to-2nd Staircase: Step 1 IS the full bottom landing platform (X=2.85..6.35), then 15 adjusted treads climb X=6.35..17.8 to 2nd floor!
+    const mSteps = 16, mRise = (Y_SEC - y) / mSteps, mRun = (17.8 - 6.35) / (mSteps - 1);
     const mStairM = mats.get('lvp', lvpHex, 1, 1, 'Main_Stair_Treads');
-    for (let i = 0; i < mSteps; i++) {
-      addBox(mGrp, 5.0 + i*mRun, y + (i+1)*mRise - 0.22, 47.05, 5.0 + (i+1)*mRun + 0.08, y + (i+1)*mRise, 50.35, mStairM);
-      addBox(mGrp, 5.0 + i*mRun, y + i*mRise, 47.05, 5.0 + i*mRun + 0.08, y + (i+1)*mRise - 0.18, 50.35, trimMat, false, true);
+    // Step 1: Raised bottom landing platform (walk up from kitchen onto platform, then turn East up stairs!)
+    addBox(mGrp, 2.88, y + mRise - 0.16, 47.02, 6.38, y + mRise, 50.42, mStairM);
+    addBox(mGrp, 2.88, y, 47.02, 6.35, y + mRise - 0.16, 50.36, trimMat, false, true);
+    // Remaining 15 treads rising East from X=6.35 to X=17.8
+    for (let i = 1; i < mSteps; i++) {
+      const tx0 = 6.35 + (i - 1) * mRun;
+      const tx1 = 6.35 + i * mRun;
+      addBox(mGrp, tx0, y + (i + 1) * mRise - 0.18, 47.02, tx1 + 0.08, y + (i + 1) * mRise, 50.36, mStairM);
+      addBox(mGrp, tx0, y + i * mRise, 47.02, tx0 + 0.08, y + (i + 1) * mRise - 0.16, 50.36, trimMat, false, true);
     }
     // Framed modern black-and-white art on North stairwell landing wall (visible through stairwell opening!)
     if (wallMode === 'full' || showRoof) {
@@ -1016,19 +1055,37 @@ export function buildKimberScene(state, mats, opts = {}) {
       addWall(mGrp, 18.0, 50.8, 23.0, 50.8, y, h, 0.45, [{ pos: 2.5, w: 4.1, sill: 0.0, h: 7.6, type: 'arch' }], wallHex);
     }
 
-    // ---- DESIGNER KITCHEN MILLWORK, CONTINUOUS BUTLER'S PANTRY, BUILT-IN FRIDGE WALL & ISLAND ----
+    // ---- DESIGNER KITCHEN MILLWORK, MODEL-HOME BUTLER'S PANTRY, BUILT-IN FRIDGE WALL & ISLAND ----
     const fixGrp = new THREE.Group(); fixGrp.name = 'Main_Fixtures'; mGrp.add(fixGrp);
     const cntMat = mats.get('quartz', cntHex, 2, 2, 'Countertop_Quartz');
     const bksMat = mats.get('tile', '#f7f5f0', 18, 2.2, 'Kitchen_Backsplash_Tile');
-    const upperH = state.options.chefKitchen ? 3.5 : 2.5;
 
-    // West Kitchen Counter (true 24" base cabs, 25.5" 3cm quartz slab, 12" uppers; Butler's Pantry to Z=77.45)
-    addShakerCab(fixGrp, 0.55, y, 50.85, 2.55, y+2.90, 58.2, cabHex, '+x');
+    const CAB_KITCH_RANGE  = { id: 'CAB_KITCH_RANGE',  label: 'Kitchen Range Wall Cabinets',            floor: 'main' };
+    const CAB_KITCH_FRIDGE = { id: 'CAB_KITCH_FRIDGE', label: 'Fridge & South Pantry Wall Cabinets',    floor: 'main' };
+    const CAB_KITCH_ISLAND = { id: 'CAB_KITCH_ISLAND', label: 'Kitchen Island Cabinets',                floor: 'main', defaultKey: 'islandCabinets' };
+    const CAB_BUTLER_WEST  = { id: 'CAB_BUTLER_WEST',  label: "Butler's Pantry Oven & Drawer Cabinets", floor: 'main' };
+    const CAB_BUTLER_EAST  = { id: 'CAB_BUTLER_EAST',  label: "Butler's Pantry Tall Double Cabinet",    floor: 'main' };
+
+    // 1. West Kitchen Counter (true 24" base cabs, 25.5" 3cm quartz slab; ends cleanly at North side of full-height Butler's Pantry wall Z=68.60)
+    addShakerCab(fixGrp, 0.55, y, 50.85, 2.55, y+2.90, 58.2, cabHex, '+x', CAB_KITCH_RANGE);
     addBox(fixGrp, 0.55, y+2.90, 50.85, 2.67, y+3.00, 58.2, cntMat);
-    addShakerCab(fixGrp, 0.55, y, 61.0, 2.55, y+2.90, 77.45, cabHex, '+x');
-    addBox(fixGrp, 0.55, y+2.90, 61.0, 2.67, y+3.00, 77.45, cntMat);
-    // Crisp elongated subway tile backsplash behind kitchen range, perimeter & Butler's Pantry counter
-    addBox(fixGrp, 0.53, y+3.00, 50.85, 0.59, y+Math.min(wallMode==='low'?3.2:4.65, 4.65), 77.45, bksMat, false, true);
+    addShakerCab(fixGrp, 0.55, y, 61.0, 2.55, y+2.90, 68.60, cabHex, '+x', CAB_KITCH_RANGE);
+    addBox(fixGrp, 0.55, y+2.90, 61.0, 2.67, y+3.00, 68.60, cntMat);
+
+    // Subway tile backsplash CLIPPED CLEANLY AROUND BOTH WEST WINDOWS (Win1 Z=53.7..57.1, Win2 Z=63.2..66.6, sill=3.40!)
+    {
+      const bksLow = y + Math.min(wallMode === 'low' ? 3.2 : 3.36, 3.36);
+      const bksFull = y + Math.min(wallMode === 'low' ? 3.2 : 4.65, 4.65);
+      const bksRange = y + Math.min(wallMode === 'low' ? 3.2 : (state.options.chefKitchen ? 5.30 : 4.85), 5.30);
+      // 4" low sill backsplash strip continuously below window sills (Y=3.00..3.36)
+      addBox(fixGrp, 0.53, y+3.00, 50.85, 0.59, bksLow, 68.60, bksMat, false, true);
+      // Full-height tile ONLY on solid wall zones outside windows (never covers window glass or trim!)
+      if (bksFull > bksLow + 0.02) {
+        addBox(fixGrp, 0.53, bksLow, 50.85, 0.59, bksFull, 53.55, bksMat, false, true);
+        addBox(fixGrp, 0.53, bksLow, 57.25, 0.59, bksRange, 63.05, bksMat, false, true);
+        addBox(fixGrp, 0.53, bksLow, 66.75, 0.59, bksFull, 68.60, bksMat, false, true);
+      }
+    }
 
     // Slide-in 30" Stainless Gas Range with cooktop grates, glass oven window & stainless handle
     addBox(fixGrp, 0.58, y, 58.3, 2.68, y+3.00, 60.9, steelMat);
@@ -1037,18 +1094,7 @@ export function buildKimberScene(state, mats, opts = {}) {
     addBox(fixGrp, 2.72, y+2.42, 58.55, 2.80, y+2.48, 60.65, steelMat);
 
     if (wallMode === 'full' || showRoof) {
-      addShakerCab(fixGrp, 0.55, y+4.65, 51.0, 1.55, y+4.65+upperH, 55.2, cabHex, '+x');
-      addShakerCab(fixGrp, 0.55, y+4.65, 63.6, 1.55, y+4.65+upperH, 68.4, cabHex, '+x');
-      // Butler's Pantry open wood shelves (11" deep) + 12" upper white cabinetry + sleek hanging glass pendant light
-      for (const sy of [4.6, 5.8, 7.0]) addBox(fixGrp, 0.55, y+sy, 69.2, 1.45, y+sy+0.08, 73.2, mats.get('lvp', lvpHex, 1, 1, 'Pantry_Shelf'));
-      addShakerCab(fixGrp, 0.55, y+4.65, 73.3, 1.55, y+8.3, 77.35, '#f3f1ec', '+x');
-      const prod = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 1.85, 8), darkMet);
-      prod.position.set(4.15, y + h - 0.92, 73.3); fixGrp.add(prod);
-      const pshade = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.36, 0.52, 18, 1, true), mats.get('glass', '#fff8eb', 1, 1, 'Pantry_Pendant_Glass', { opacity: 0.45 }));
-      pshade.material.side = THREE.DoubleSide; pshade.position.set(4.15, y + h - 1.98, 73.3); fixGrp.add(pshade);
-      const pbulb = new THREE.Mesh(new THREE.SphereGeometry(0.11, 12, 8), warmLens);
-      pbulb.position.set(4.15, y + h - 2.00, 73.3); fixGrp.add(pbulb);
-
+      // No upper cabinets on West Kitchen window wall — clean open windows flanking sleek stainless range hood!
       if (state.options.chefKitchen) {
         addBox(fixGrp, 0.55, y+5.30, 58.2, 2.05, y+5.88, 61.0, steelMat);
         addBox(fixGrp, 0.55, y+5.88, 59.08, 1.42, y+h, 60.12, steelMat);
@@ -1078,37 +1124,97 @@ export function buildKimberScene(state, mats, opts = {}) {
       }
     }
 
-    // Wall of Floor-to-Ceiling Built-In Shaker Cabinets + True 24" Counter-Depth Refrigerator on South Wall (Z=66.60..68.60, facing North -z)
+    // 2. MODEL-HOME BUTLER'S PANTRY (X=0.55..7.00, Z=69.0..77.5): Built-in Wall Oven Tower + Lower Drawer Banks + Prep Sink + East Tall Double Cabinet!
+    {
+      const pTallH = wallMode === 'low' ? 1.4 : (wallMode === 'cutaway' ? 4.1 : 8.35);
+      // 2A. West Wall Oven Tower (Z=69.05..71.75): Lower drawer cabinet + Built-in Stainless Wall Oven + Upper Shaker cabinet
+      addShakerCab(fixGrp, 0.55, y, 69.05, 2.55, y + Math.min(pTallH, 2.62), 71.75, cabHex, '+x', CAB_BUTLER_WEST, { drawers: true, drawerRows: 2, bays: 1 });
+      if (pTallH > 2.7) {
+        const ovenTop = Math.min(pTallH, 4.95);
+        // Side/back oven tower enclosure tagged to CAB_BUTLER_WEST
+        const ovenCabM = mats.get('cabinet', resolveCabHex(CAB_BUTLER_WEST, cabHex), 1, 1, 'Cabinet_Shaker');
+        const ovenEnc = new THREE.Group(); ovenEnc.userData.cabinetCluster = CAB_BUTLER_WEST; fixGrp.add(ovenEnc);
+        addBox(ovenEnc, 0.55, y + 2.62, 69.05, 2.55, y + ovenTop, 69.18, ovenCabM);
+        addBox(ovenEnc, 0.55, y + 2.62, 71.62, 2.55, y + ovenTop, 71.75, ovenCabM);
+        // Stainless Built-In Wall Oven face, dark viewing glass, control bar & sleek handle
+        addBox(fixGrp, 0.62, y + 2.62, 69.18, 2.58, y + ovenTop, 71.62, steelMat);
+        if (ovenTop > 3.8) {
+          addBox(fixGrp, 2.56, y + 2.95, 69.42, 2.62, y + Math.min(ovenTop - 0.55, 4.30), 71.38, mats.get('glass', '#181c22', 1, 1, 'Oven_Glass', { opacity: 0.92 }));
+          addBox(fixGrp, 2.56, y + Math.min(ovenTop - 0.42, 4.48), 69.30, 2.61, y + ovenTop - 0.08, 71.50, darkMet);
+          addBox(fixGrp, 2.62, y + Math.min(ovenTop - 0.50, 4.38), 69.45, 2.71, y + Math.min(ovenTop - 0.44, 4.44), 71.35, steelMat);
+        }
+      }
+      if (wallMode === 'full' || showRoof) {
+        addShakerCab(fixGrp, 0.55, y + 4.95, 69.05, 2.55, y + 8.35, 71.75, cabHex, '+x', CAB_BUTLER_WEST, { base: false, toeKick: false, bays: 2 });
+        addBox(fixGrp, 0.55, y + 8.35, 69.02, 2.58, y + 8.54, 71.78, trimMat);
+      }
+
+      // 2B. West Lower Drawer-Bank Base Cabinets + 3cm Quartz + Subway Tile Backsplash + Undermount Prep Sink (Z=71.75..77.45)
+      addShakerCab(fixGrp, 0.55, y, 71.75, 2.55, y + 2.90, 77.45, cabHex, '+x', CAB_BUTLER_WEST, { drawers: true, drawerRows: 3, bays: 2 });
+      addBox(fixGrp, 0.55, y + 2.90, 71.75, 2.67, y + 3.00, 77.45, cntMat);
+      addBox(fixGrp, 0.53, y + 3.00, 71.75, 0.59, y + Math.min(wallMode === 'low' ? 3.2 : 4.65, 4.65), 77.45, bksMat, false, true);
+      // Butler's Pantry Undermount Prep Sink & Matte-Black Gooseneck Faucet (Z=74.8..76.4)
+      addBox(fixGrp, 1.05, y + 2.92, 74.8, 2.20, y + 3.02, 76.4, darkMet);
+      const pFaucet = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(0.84, y + 3.00, 75.6),
+        new THREE.Vector3(0.84, y + 3.82, 75.6),
+        new THREE.Vector3(1.06, y + 4.02, 75.6),
+        new THREE.Vector3(1.26, y + 3.80, 75.6),
+      ]);
+      fixGrp.add(new THREE.Mesh(new THREE.TubeGeometry(pFaucet, 12, 0.022, 8, false), darkMet));
+
+      // Floating oak display shelves & pendant light in Butler's Pantry
+      if (wallMode === 'full' || showRoof) {
+        for (const sy of [4.65, 5.85, 7.05]) addBox(fixGrp, 0.55, y + sy, 72.0, 1.45, y + sy + 0.08, 77.2, mats.get('lvp', lvpHex, 1, 1, 'Pantry_Shelf'));
+        const prod = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 1.85, 8), darkMet);
+        prod.position.set(4.15, y + h - 0.92, 73.4); fixGrp.add(prod);
+        const pshade = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.36, 0.52, 18, 1, true), mats.get('glass', '#fff8eb', 1, 1, 'Pantry_Pendant_Glass', { opacity: 0.45 }));
+        pshade.material.side = THREE.DoubleSide; pshade.position.set(4.15, y + h - 1.98, 73.4); fixGrp.add(pshade);
+        const pbulb = new THREE.Mesh(new THREE.SphereGeometry(0.11, 12, 8), warmLens);
+        pbulb.position.set(4.15, y + h - 2.00, 73.4); fixGrp.add(pbulb);
+      }
+
+      // 2C. East Wall Tall Floor-to-Ceiling Double Shaker Pantry Cabinet (X=5.65..7.00, Z=71.5..76.8, facing West -x!)
+      addShakerCab(fixGrp, 5.65, y, 71.5, 7.00, y + pTallH, 76.8, cabHex, '-x', CAB_BUTLER_EAST, { tallSplit: true, bays: 2 });
+      if (wallMode === 'full' || showRoof) {
+        addBox(fixGrp, 5.60, y + 8.35, 71.45, 7.02, y + 8.54, 76.85, trimMat);
+      }
+      colliders.push({ floor: 'main', x0: 5.60, z0: 71.40, x1: 7.05, z1: 76.90, doorId: null });
+    }
+
+    // 3. South Kitchen Wall of Built-In Shaker Cabinets + Counter-Depth Refrigerator MOVED TO WEST (LEFT) END (X=7.35..17.75, Z=66.60..68.60)
     {
       const wallCabH = wallMode === 'low' ? 1.4 : (wallMode === 'cutaway' ? 4.1 : 8.35);
       const frH = wallMode === 'low' ? 1.4 : (wallMode === 'cutaway' ? 4.1 : 6.0);
-      // Left tall Shaker pantry cabinet (X=6.1..9.45)
-      addShakerCab(fixGrp, 6.10, y, 66.60, 9.45, y + wallCabH, 68.60, cabHex, '-z');
-      // Center Counter-Depth Stainless French-Door Refrigerator (X=9.55..12.85, crisp 24" depth!)
-      addBox(fixGrp, 9.45, y, 66.60, 9.57, y + wallCabH, 68.60, mats.get('cabinet', cabHex));
-      addBox(fixGrp, 12.83, y, 66.60, 12.95, y + wallCabH, 68.60, mats.get('cabinet', cabHex));
-      addBox(fixGrp, 9.57, y, 66.60, 12.83, y + frH, 68.60, steelMat);
+      const frCabM = mats.get('cabinet', resolveCabHex(CAB_KITCH_FRIDGE, cabHex), 1, 1, 'Cabinet_Shaker');
+
+      // WEST / LEFT END (X=7.35..10.75): Counter-Depth Stainless French-Door Refrigerator right next to kitchen cooking area!
+      const frEnc = new THREE.Group(); frEnc.userData.cabinetCluster = CAB_KITCH_FRIDGE; fixGrp.add(frEnc);
+      addBox(frEnc, 7.35, y, 66.60, 7.47, y + wallCabH, 68.60, frCabM);
+      addBox(frEnc, 10.63, y, 66.60, 10.75, y + wallCabH, 68.60, frCabM);
+      addBox(fixGrp, 7.47, y, 66.60, 10.63, y + frH, 68.60, steelMat);
       if (frH > 3.5) {
-        addBox(fixGrp, 11.18, y + 2.0, 66.56, 11.22, y + frH, 66.60, darkMet, false, false);
-        addBox(fixGrp, 10.97, y + 3.05, 66.48, 11.02, y + 5.0, 66.58, steelMat);
-        addBox(fixGrp, 11.38, y + 3.05, 66.48, 11.43, y + 5.0, 66.58, steelMat);
-        addBox(fixGrp, 9.57, y + 1.98, 66.56, 12.83, y + 2.02, 66.60, darkMet, false, false);
-        addBox(fixGrp, 10.2, y + 1.62, 66.48, 12.2, y + 1.67, 66.58, steelMat);
+        addBox(fixGrp, 9.03, y + 2.0, 66.56, 9.07, y + frH, 66.60, darkMet, false, false);
+        addBox(fixGrp, 8.83, y + 3.05, 66.48, 8.88, y + 5.0, 66.58, steelMat);
+        addBox(fixGrp, 9.22, y + 3.05, 66.48, 9.27, y + 5.0, 66.58, steelMat);
+        addBox(fixGrp, 7.47, y + 1.98, 66.56, 10.63, y + 2.02, 66.60, darkMet, false, false);
+        addBox(fixGrp, 8.05, y + 1.62, 66.48, 10.05, y + 1.67, 66.58, steelMat);
       }
       if (wallMode === 'full' || showRoof) {
-        addShakerCab(fixGrp, 9.52, y + 6.05, 66.60, 12.88, y + 8.35, 68.60, cabHex, '-z');
+        addShakerCab(fixGrp, 7.42, y + 6.05, 66.60, 10.68, y + 8.35, 68.60, cabHex, '-z', CAB_KITCH_FRIDGE, { base: false, toeKick: false, bays: 2 });
       }
-      // Right tall Shaker pantry / appliance cabinet (X=12.95..16.7)
-      addShakerCab(fixGrp, 12.95, y, 66.60, 16.70, y + wallCabH, 68.60, cabHex, '-z');
+      // CENTER & EAST (X=10.75..17.75): Twin Floor-to-Ceiling Tall Shaker Pantry Cabinets
+      addShakerCab(fixGrp, 10.75, y, 66.60, 14.25, y + wallCabH, 68.60, cabHex, '-z', CAB_KITCH_FRIDGE, { tallSplit: true, bays: 2 });
+      addShakerCab(fixGrp, 14.28, y, 66.60, 17.75, y + wallCabH, 68.60, cabHex, '-z', CAB_KITCH_FRIDGE, { tallSplit: true, bays: 2 });
       // Clean crown molding top cap in full height
       if (wallMode === 'full' || showRoof) {
-        addBox(fixGrp, 6.05, y + 8.35, 66.55, 16.75, y + 8.54, 68.62, trimMat);
+        addBox(fixGrp, 7.30, y + 8.35, 66.55, 17.80, y + 8.54, 68.62, trimMat);
       }
-      colliders.push({ floor: 'main', x0: 6.05, z0: 66.50, x1: 16.75, z1: 68.65, doorId: null });
+      colliders.push({ floor: 'main', x0: 7.30, z0: 66.50, x1: 17.80, z1: 68.65, doorId: null });
     }
 
-    // Blueprint-Proportional Kitchen Island (3'-4" x 7'-2" 3cm quartz slab, 2'-3" base + 12" seating overhang, sleek gooseneck faucet!)
-    addShakerCab(fixGrp, 6.60, y, 54.8, 8.85, y+2.90, 61.8, islHex, '-x');
+    // 4. Blueprint-Proportional Kitchen Island (3'-4" x 7'-2" 3cm quartz slab, 2'-3" base + 12" seating overhang, sleek gooseneck faucet!)
+    addShakerCab(fixGrp, 6.60, y, 54.8, 8.85, y+2.90, 61.8, islHex, '-x', CAB_KITCH_ISLAND);
     addBox(fixGrp, 6.50, y+2.90, 54.7, 9.85, y+3.00, 61.9, cntMat);
     addBox(fixGrp, 7.05, y+2.92, 57.0, 8.45, y+3.02, 59.4, darkMet);
     const faucetCurve = new THREE.CatmullRomCurve3([
@@ -1150,7 +1256,7 @@ export function buildKimberScene(state, mats, opts = {}) {
     fixGrp.add(new THREE.Mesh(new THREE.TubeGeometry(fillerCurve, 12, 0.032, 8, false), darkMet));
 
     // Double Vanity (true 21" bath depth + 3cm Quartz + Porcelain Undermount Sinks + Slim Framed Mirrors + Designer Sconces)
-    addShakerCab(fixGrp, 11.40, y, 14.2, 13.15, y+2.84, 22.4, cabHex, '-x');
+    addShakerCab(fixGrp, 11.40, y, 14.2, 13.15, y+2.84, 22.4, cabHex, '-x', { id: 'CAB_OWNER_BATH', label: "Owner's Bath Double Vanity", floor: 'main' });
     addBox(fixGrp, 11.32, y+2.84, 14.12, 13.20, y+2.95, 22.48, cntMat);
     for (const sz of [16.4, 20.2]) {
       const bowl = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.38, 0.12, 18), ceramMat);
@@ -1198,7 +1304,7 @@ export function buildKimberScene(state, mats, opts = {}) {
     }
 
     // Powder Vanity (true 18" sleek depth + 3cm Quartz + Porcelain Sink + Slim Faucet + Framed Mirror & Twin Sconce)
-    addShakerCab(fixGrp, 12.60, y, 42.2, 14.05, y+2.80, 44.5, cabHex, '+x');
+    addShakerCab(fixGrp, 12.60, y, 42.2, 14.05, y+2.80, 44.5, cabHex, '+x', { id: 'CAB_POWDER', label: 'Powder Room Vanity', floor: 'main' });
     addBox(fixGrp, 12.60, y+2.80, 42.12, 14.12, y+2.91, 44.58, cntMat);
     {
       const pBowl = new THREE.Mesh(new THREE.CylinderGeometry(0.40, 0.34, 0.12, 18), ceramMat);
@@ -1219,6 +1325,7 @@ export function buildKimberScene(state, mats, opts = {}) {
     // Mudroom Built-In Bench w/ Cubbies & Coat Hooks + Laundry Cabinets & Front-Load Washer/Dryer!
     const mudWood = mats.get('lvp', '#9e7c58', 1, 1, 'Mudroom_Bench');
     addBox(fixGrp, 26.8, y, 23.1, 29.9, y+1.55, 24.85, mudWood);
+    const CAB_LAUNDRY = { id: 'CAB_LAUNDRY', label: 'Laundry Room Cabinets', floor: 'main' };
     if (wallMode === 'full' || showRoof) {
       addBox(fixGrp, 26.8, y+1.55, 23.08, 29.9, y+6.75, 23.18, trimMat);
       addBox(fixGrp, 26.8, y+5.85, 23.1, 29.9, y+6.85, 24.35, trimMat);
@@ -1226,9 +1333,9 @@ export function buildKimberScene(state, mats, opts = {}) {
         addBox(fixGrp, hx-0.035, y+4.4, 23.18, hx+0.035, y+4.64, 23.34, darkMet);
       }
       // Upper Shaker Laundry Cabinets above counter + washer/dryer!
-      addShakerCab(fixGrp, 30.4, y+5.0, 23.1, 39.3, y+7.85, 24.25, cabHex, '+z');
+      addShakerCab(fixGrp, 30.4, y+5.0, 23.1, 39.3, y+7.85, 24.25, cabHex, '+z', CAB_LAUNDRY, { base: false, toeKick: false });
     }
-    addShakerCab(fixGrp, 30.4, y, 23.1, 33.4, y+2.90, 25.3, cabHex, '+z');
+    addShakerCab(fixGrp, 30.4, y, 23.1, 33.4, y+2.90, 25.3, cabHex, '+z', CAB_LAUNDRY);
     addBox(fixGrp, 30.32, y+2.90, 23.1, 33.48, y+3.01, 25.38, cntMat);
     // Front-Load Washer & Dryer with recessed circular glass porthole doors & dark control panels
     for (const wx of [35.1, 38.0]) {
@@ -1351,8 +1458,9 @@ export function buildKimberScene(state, mats, opts = {}) {
     const cntMat = mats.get('quartz', cntHex, 2, 2, 'Countertop_Quartz');
     if (state.options.homeworkStation) {
       // Built-in Loft Homework Desk w/ left & right drawer banks, center knee-well, floating wood shelves & desk chair!
-      addShakerCab(sGrp, 18.6, y, 66.7, 20.1, y+2.45, 68.5, cabHex, '-z');
-      addShakerCab(sGrp, 23.8, y, 66.7, 25.3, y+2.45, 68.5, cabHex, '-z');
+      const CAB_LOFT_DESK = { id: 'CAB_LOFT_DESK', label: 'Loft Homework Station Cabinets', floor: 'second' };
+      addShakerCab(sGrp, 18.6, y, 66.7, 20.1, y+2.45, 68.5, cabHex, '-z', CAB_LOFT_DESK, { drawers: true, drawerRows: 3, bays: 1 });
+      addShakerCab(sGrp, 23.8, y, 66.7, 25.3, y+2.45, 68.5, cabHex, '-z', CAB_LOFT_DESK, { drawers: true, drawerRows: 3, bays: 1 });
       addBox(sGrp, 18.52, y+2.45, 66.62, 25.38, y+2.56, 68.58, cntMat);
       if (wallMode === 'full' || showRoof) {
         const hwShelfM = mats.get('lvp', lvpHex, 1, 1, 'Homework_Shelf');
@@ -1387,9 +1495,9 @@ export function buildKimberScene(state, mats, opts = {}) {
       addBox(tg, -0.50, 1.28, -0.50, 0.50, 2.42, 0.12, ceramMat);
       sGrp.add(tg);
     };
-    const add2FSingleVanity = (z0, z1) => {
+    const add2FSingleVanity = (z0, z1, clusterMeta) => {
       const midZ = (z0 + z1) / 2;
-      addShakerCab(sGrp, 0.58, y, z0, 2.22, y + 2.80, z1, cabHex, '+x');
+      addShakerCab(sGrp, 0.58, y, z0, 2.22, y + 2.80, z1, cabHex, '+x', clusterMeta);
       addBox(sGrp, 0.58, y + 2.80, z0 - 0.06, 2.30, y + 2.91, z1 + 0.06, cntMat);
       const bowl = new THREE.Mesh(new THREE.CylinderGeometry(0.44, 0.36, 0.12, 18), ceramMat);
       bowl.scale.set(1.0, 1.0, 1.28); bowl.position.set(1.45, y + 2.89, midZ); sGrp.add(bowl);
@@ -1436,14 +1544,16 @@ export function buildKimberScene(state, mats, opts = {}) {
 
     // Bath 3 (North-West 2nd Floor): Shower/Tub along North short wall + Toilet + Single Vanity + Tall Linen Cabinet (per C-Second.webp!)
     const bathLinH = wallMode === 'low' ? 1.4 : (wallMode === 'cutaway' ? 4.0 : 7.4);
+    const CAB_BATH3 = { id: 'CAB_BATH3', label: 'Bath 3 Vanity & Linen Cabinet', floor: 'second' };
+    const CAB_BATH2 = { id: 'CAB_BATH2', label: 'Bath 2 Vanity & Linen Cabinet', floor: 'second' };
     add2FTubShower(35.8, 38.7, '+z');
     add2FToilet(1.25, 40.3, Math.PI / 2);
-    add2FSingleVanity(42.0, 45.1);
-    addShakerCab(sGrp, 0.58, y, 45.25, 2.38, y + bathLinH, 46.55, cabHex, '+x');
+    add2FSingleVanity(42.0, 45.1, CAB_BATH3);
+    addShakerCab(sGrp, 0.58, y, 45.25, 2.22, y + bathLinH, 46.55, cabHex, '+x', CAB_BATH3, { tallSplit: true, bays: 1 });
 
     // Bath 2 (South-West 2nd Floor): Single Vanity + Tall Linen Cabinet + Toilet + Shower/Tub along South short wall (per C-Second.webp!)
-    add2FSingleVanity(63.4, 66.8);
-    addShakerCab(sGrp, 0.58, y, 67.2, 2.38, y + bathLinH, 69.3, cabHex, '+x');
+    add2FSingleVanity(63.4, 66.8, CAB_BATH2);
+    addShakerCab(sGrp, 0.58, y, 67.2, 2.22, y + bathLinH, 69.3, cabHex, '+x', CAB_BATH2, { tallSplit: true, bays: 1 });
     add2FToilet(1.25, 71.2, Math.PI / 2);
     add2FTubShower(74.6, 77.5, '-z');
 
