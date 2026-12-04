@@ -2,10 +2,10 @@ import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { Sky } from 'three/addons/objects/Sky.js';
 import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
-import { createPBRTextureLibrary, PBRMaterialManager } from './pbrTextures.js?v=8';
-import { CATALOG, getDefaultFurniture } from './furnitureBuilder.js?v=8';
-import { Y_BSMT, Y_MAIN, Y_SEC, ROOMS, fmtFtIn, findRoomAt, buildKimberScene } from './architecturalBuilder.js?v=8';
-import { FirebaseRoomSync, resolveSyncConfig, saveFirebaseDbUrl, getSavedAuthorName, setSavedAuthorName, extractFirebaseDbUrl } from './firebaseSync.js?v=8';
+import { createPBRTextureLibrary, PBRMaterialManager } from './pbrTextures.js?v=9';
+import { CATALOG, getDefaultFurniture } from './furnitureBuilder.js?v=9';
+import { Y_BSMT, Y_MAIN, Y_SEC, ROOMS, fmtFtIn, findRoomAt, buildKimberScene } from './architecturalBuilder.js?v=9';
+import { FirebaseRoomSync, resolveSyncConfig, saveFirebaseDbUrl, getSavedAuthorName, setSavedAuthorName, extractFirebaseDbUrl } from './firebaseSync.js?v=9';
 
 (() => {
   'use strict';
@@ -103,6 +103,7 @@ import { FirebaseRoomSync, resolveSyncConfig, saveFirebaseDbUrl, getSavedAuthorN
     },
     finishes: {
       wallPaint: '#f0ece4',
+      trimPaint: '#f7f5f0',
       lvpWood: '#b9966c',
       carpet: '#c8bfb2',
       cabinets: '#6c7378',
@@ -155,19 +156,30 @@ import { FirebaseRoomSync, resolveSyncConfig, saveFirebaseDbUrl, getSavedAuthorN
     'rotated 180 degress',
   ];
 
-  function migrateDefaultFurniture(forceRev3 = false) {
+  function migrateDefaultFurniture(forceSave = false) {
     if (Array.isArray(state.furniture)) {
-      const stoolZ = { 8: [58.2, 55.4], 9: [60.2, 57.3], 10: [62.2, 59.2], 11: [64.2, 61.1] };
+      const stoolPos = {
+        8:  { x: 10.35, z: 55.6 },
+        9:  { x: 10.35, z: 57.3 },
+        10: { x: 10.35, z: 59.0 },
+        11: { x: 10.35, z: 60.7 },
+      };
       for (const f of state.furniture) {
         if (f.id === 4  && f.type === 'wallart') { if (f.rot === 270) f.rot = 90; if (Math.abs(f.x - 38.95) < 0.2) f.x = 39.40; }
         if (f.id === 7  && f.type === 'dining'    && Math.abs(f.x - 18.2) < 0.2 && Math.abs(f.z - 60.0) < 0.2) { f.x = 18.6; f.z = 58.4; }
+        if (f.id === 13 && f.type === 'bookshelf' && Math.abs(f.z - 69.6) < 0.15) { f.z = 69.5; }
         if (f.id === 14 && f.type === 'chair'     && f.rot === 45)  { f.rot = 225; f.x = 8.0; f.z = 77.0; }
-        if (f.id === 16 && f.type === 'kingbed'   && f.rot === 90)  { f.rot = 270; f.x = 4.3; }
-        if (f.id === 17 && f.type === 'tvconsole' && f.rot === 270) { f.rot = 90; }
-        if (f.id === 21 && f.type === 'sofa'      && f.rot === 90)  { f.rot = 270; f.x = 16.5; }
-        if (f.id === 24 && f.type === 'queenbed'  && f.rot === 90)  { f.rot = 270; f.x = 4.0; }
-        if (f.id === 25 && f.type === 'queenbed'  && Math.abs(f.z - 40.0) < 0.2 && f.rot === 0) { f.z = 39.2; }
-        if (stoolZ[f.id] && f.type === 'stool' && Math.abs(f.z - stoolZ[f.id][0]) < 0.4) f.z = stoolZ[f.id][1];
+        if (f.id === 16 && f.type === 'kingbed')  { if (f.rot === 90) f.rot = 270; if (Math.abs(f.x - 4.3) < 0.25) f.x = 4.10; }
+        if (f.id === 17 && f.type === 'tvconsole'){ if (f.rot === 270) f.rot = 90; if (Math.abs(f.x - 16.9) < 0.2) f.x = 17.05; }
+        if (f.id === 21 && f.type === 'sofa')     { if (f.rot === 90) f.rot = 270; if (Math.abs(f.x - 16.5) < 0.25) f.x = 16.1; }
+        if (f.id === 22 && f.type === 'coffee'    && Math.abs(f.x - 20.8) < 0.2) { f.x = 20.4; }
+        if (f.id === 23 && f.type === 'queenbed'  && Math.abs(f.z - 75.8) < 0.2) { f.z = 76.0; }
+        if (f.id === 24 && f.type === 'queenbed') { if (f.rot === 90) f.rot = 270; if (Math.abs(f.x - 4.0) < 0.2) f.x = 3.95; }
+        if (f.id === 25 && f.type === 'queenbed'  && f.rot === 0 && (Math.abs(f.z - 40.0) < 0.2 || Math.abs(f.z - 39.2) < 0.15)) { f.z = 39.1; }
+        if (stoolPos[f.id] && f.type === 'stool' && Math.abs(f.x - 11.4) < 0.45) {
+          f.x = stoolPos[f.id].x;
+          f.z = stoolPos[f.id].z;
+        }
       }
     }
     if (Array.isArray(state.pins)) {
@@ -178,7 +190,7 @@ import { FirebaseRoomSync, resolveSyncConfig, saveFirebaseDbUrl, getSavedAuthorN
         }
       }
     }
-    if (forceRev3) savePersisted();
+    if (forceSave) savePersisted();
   }
 
   function loadPersisted() {
@@ -202,7 +214,7 @@ import { FirebaseRoomSync, resolveSyncConfig, saveFirebaseDbUrl, getSavedAuthorN
       if (raw) {
         const parsed = JSON.parse(raw);
         applyDesignPayload(parsed);
-        if (!parsed.migratedRev4) migrateDefaultFurniture(true);
+        if (!parsed.migratedRev5) migrateDefaultFurniture(true);
       }
     } catch {}
   }
@@ -215,6 +227,7 @@ import { FirebaseRoomSync, resolveSyncConfig, saveFirebaseDbUrl, getSavedAuthorN
         migratedRev2: true,
         migratedRev3: true,
         migratedRev4: true,
+        migratedRev5: true,
         options: state.options,
         finishes: state.finishes,
         wallOverrides: state.wallOverrides,
@@ -869,7 +882,7 @@ import { FirebaseRoomSync, resolveSyncConfig, saveFirebaseDbUrl, getSavedAuthorN
       if (!wallMeta && mat && mat.name) {
         const mn = mat.name.toLowerCase();
         if (mn.includes('cabinet')) {
-          const isIsland = hit.point.y >= -0.5 && hit.point.y <= 3.5 && hit.point.x >= 6.4 && hit.point.x <= 10.8 && hit.point.z >= 54.0 && hit.point.z <= 62.5;
+          const isIsland = hit.point.y >= -0.5 && hit.point.y <= 3.5 && hit.point.x >= 6.4 && hit.point.x <= 10.0 && hit.point.z >= 54.4 && hit.point.z <= 62.2;
           finishKey = isIsland ? 'islandCabinets' : 'cabinets';
           partLabel = isIsland ? 'Kitchen Island Cabinets' : 'Shaker Cabinets';
         } else if (mn.includes('quartz') || mn.includes('counter')) {
@@ -882,6 +895,8 @@ import { FirebaseRoomSync, resolveSyncConfig, saveFirebaseDbUrl, getSavedAuthorN
           finishKey = 'exteriorSiding'; partLabel = 'Exterior Siding';
         } else if (mn.includes('brick')) {
           finishKey = 'exteriorBrick'; partLabel = 'Exterior Brick';
+        } else if (mn.includes('trim_paint') || mn.includes('trim_satin')) {
+          finishKey = 'trimPaint'; partLabel = 'Trim, Baseboards & Doors';
         } else if (mn.includes('steel') || mn.includes('oven')) partLabel = 'Appliance / Fridge';
         else if (mn.includes('ceramic')) partLabel = 'Bath Fixture';
         else if (mn.includes('roof') || mn.includes('shingle')) partLabel = 'Roof';
@@ -1447,7 +1462,7 @@ import { FirebaseRoomSync, resolveSyncConfig, saveFirebaseDbUrl, getSavedAuthorN
         }
       }
 
-      perspCam.fov = 64;
+      perspCam.fov = 70;
       perspCam.updateProjectionMatrix();
       perspCam.position.set(cam.wx, cam.wy, cam.wz);
       perspCam.lookAt(
@@ -1662,58 +1677,222 @@ import { FirebaseRoomSync, resolveSyncConfig, saveFirebaseDbUrl, getSavedAuthorN
     presetGrid.appendChild(btn);
   }
 
-  // ---- UNIVERSAL CLICK-TO-PAINT SURFACE STUDIO (TWO-SIDED WALLS + WHOLE-HOUSE RESET + SURFACES) ----
+  // ---- UNIVERSAL CLICK-TO-PAINT STUDIO (WHOLE-HOUSE DEFAULTS + CUSTOMIZED WALLS + TWO-SIDED ACCENTS) ----
   const DEFAULT_FINISHES = {
-    wallPaint: '#f0ece4', lvpWood: '#b9966c', carpet: '#c8bfb2', cabinets: '#6c7378',
+    wallPaint: '#f0ece4', trimPaint: '#f7f5f0', lvpWood: '#b9966c', carpet: '#c8bfb2', cabinets: '#6c7378',
     islandCabinets: '#596168', countertop: '#e2dcd2', exteriorSiding: '#4b656b', exteriorBrick: '#8b6855',
   };
+  const EXT_SIDING_SWATCHES = [
+    { name: 'Kimber C Teal',  hex: '#4b656b' },
+    { name: 'Classic White',  hex: '#ebe9e2' },
+    { name: 'Deep Charcoal',  hex: '#3f4448' },
+    { name: 'Olive Slate',    hex: '#5e685c' },
+    { name: 'Naval Blue',     hex: '#2f4052' },
+    { name: 'Warm Greige',    hex: '#b5ada0' },
+  ];
+  const TRIM_SWATCHES = [
+    { name: 'Pure White',     hex: '#f7f5f0' },
+    { name: 'Extra White',    hex: '#fbfbfa' },
+    { name: 'Alabaster',      hex: '#f2efe9' },
+    { name: 'Agreeable Gray', hex: '#d6d0c7' },
+    { name: 'Warm Taupe',     hex: '#b5aa9c' },
+    { name: 'Iron Ore',       hex: '#434548' },
+    { name: 'Tricorn Black',  hex: '#2a2c30' },
+  ];
 
-  function applyWholeHouseWallColor(hex, nameLabel = '') {
+  let selectedWallMeta = null;
+
+  function findColorLabel(hex, list = SW_WALL_SWATCHES) {
+    if (!hex) return '';
+    const m = list.find(s => s.hex.toLowerCase() === hex.toLowerCase());
+    return m ? m.name : hex.toUpperCase();
+  }
+
+  // Setting Base Paint updates all default interior walls WITHOUT overriding customized accent walls!
+  function setInteriorBasePaint(hex, nameLabel = '') {
     state.finishes.wallPaint = hex;
-    state.wallOverrides = {}; // Reset every accent wall so whole house starts unified!
     renderWholeHouseWallUI();
-    renderFinishesUI();
+    renderCustomWallsList();
     if (state.selectedWallId || state.selectedFinishKey) renderWallEditorSwatches();
     rebuildGeometry();
     savePersisted();
-    showToast(`Painted entire house ${nameLabel || hex} — all accent walls reset!`);
+    const customCnt = Object.keys(state.wallOverrides || {}).length;
+    showToast(customCnt
+      ? `Interior base paint set to ${nameLabel || hex} (${customCnt} customized wall${customCnt === 1 ? '' : 's'} kept)`
+      : `Interior base paint set to ${nameLabel || hex}`);
+  }
+
+  // Full Wall Reset applies the base paint AND clears every customized accent wall back to default!
+  function fullWallReset(hex, nameLabel = '') {
+    if (hex) state.finishes.wallPaint = hex;
+    state.wallOverrides = {};
+    renderWholeHouseWallUI();
+    renderCustomWallsList();
+    if (state.selectedWallId || state.selectedFinishKey) renderWallEditorSwatches();
+    rebuildGeometry();
+    savePersisted();
+    showToast(`Full Wall Reset: all walls reset to ${nameLabel || findColorLabel(state.finishes.wallPaint)}`);
   }
 
   function renderWholeHouseWallUI() {
-    const curHex = state.finishes.wallPaint || '#f0ece4';
-    const match = SW_WALL_SWATCHES.find(s => s.hex.toLowerCase() === curHex.toLowerCase());
-    const lbl = document.getElementById('whole-house-wall-label');
-    if (lbl) lbl.textContent = match ? match.name : curHex.toUpperCase();
-    const picker = document.getElementById('whole-house-wall-color');
-    if (picker) picker.value = curHex;
-    const sw = document.getElementById('whole-house-wall-swatches');
-    if (!sw) return;
-    sw.innerHTML = '';
-    for (const s of SW_WALL_SWATCHES) {
-      const b = document.createElement('button');
-      b.className = `swatch ${curHex.toLowerCase() === s.hex.toLowerCase() ? 'active' : ''}`;
-      b.style.backgroundColor = s.hex; b.title = `${s.name} (Paint Whole House & Reset Accents)`;
-      b.addEventListener('click', () => applyWholeHouseWallColor(s.hex, s.name));
-      sw.appendChild(b);
+    // 1. Interior Base Wall
+    const intHex = state.finishes.wallPaint || '#f0ece4';
+    const intLbl = document.getElementById('wh-int-label');
+    if (intLbl) intLbl.textContent = findColorLabel(intHex, SW_WALL_SWATCHES);
+    const intPicker = document.getElementById('wh-int-color');
+    if (intPicker) intPicker.value = intHex;
+    const intSw = document.getElementById('wh-int-swatches');
+    if (intSw) {
+      intSw.innerHTML = '';
+      for (const s of SW_WALL_SWATCHES) {
+        const b = document.createElement('button');
+        b.className = `swatch ${intHex.toLowerCase() === s.hex.toLowerCase() ? 'active' : ''}`;
+        b.style.backgroundColor = s.hex; b.title = `${s.name} (Set Base Paint — keeps customized walls)`;
+        b.addEventListener('click', () => setInteriorBasePaint(s.hex, s.name));
+        intSw.appendChild(b);
+      }
+    }
+
+    // 2. Exterior Base Wall (Siding)
+    const extHex = state.finishes.exteriorSiding || '#4b656b';
+    const extLbl = document.getElementById('wh-ext-label');
+    if (extLbl) extLbl.textContent = findColorLabel(extHex, EXT_SIDING_SWATCHES);
+    const extPicker = document.getElementById('wh-ext-color');
+    if (extPicker) extPicker.value = extHex;
+    const extSw = document.getElementById('wh-ext-swatches');
+    if (extSw) {
+      extSw.innerHTML = '';
+      for (const s of EXT_SIDING_SWATCHES) {
+        const b = document.createElement('button');
+        b.className = `swatch ${extHex.toLowerCase() === s.hex.toLowerCase() ? 'active' : ''}`;
+        b.style.backgroundColor = s.hex; b.title = s.name;
+        b.addEventListener('click', () => {
+          state.finishes.exteriorSiding = s.hex;
+          renderWholeHouseWallUI();
+          if (state.selectedFinishKey === 'exteriorSiding') renderWallEditorSwatches();
+          rebuildGeometry(); savePersisted();
+          showToast(`Exterior siding set to ${s.name}`);
+        });
+        extSw.appendChild(b);
+      }
+    }
+
+    // 3. Trim, Baseboards & Doors Paint
+    const trimHex = state.finishes.trimPaint || '#f7f5f0';
+    const trimLbl = document.getElementById('wh-trim-label');
+    if (trimLbl) trimLbl.textContent = findColorLabel(trimHex, TRIM_SWATCHES);
+    const trimPicker = document.getElementById('wh-trim-color');
+    if (trimPicker) trimPicker.value = trimHex;
+    const trimSw = document.getElementById('wh-trim-swatches');
+    if (trimSw) {
+      trimSw.innerHTML = '';
+      for (const s of TRIM_SWATCHES) {
+        const b = document.createElement('button');
+        b.className = `swatch ${trimHex.toLowerCase() === s.hex.toLowerCase() ? 'active' : ''}`;
+        b.style.backgroundColor = s.hex; b.title = s.name;
+        b.addEventListener('click', () => {
+          state.finishes.trimPaint = s.hex;
+          renderWholeHouseWallUI();
+          if (state.selectedFinishKey === 'trimPaint') renderWallEditorSwatches();
+          rebuildGeometry(); savePersisted();
+          showToast(`Trim & baseboards set to ${s.name}`);
+        });
+        trimSw.appendChild(b);
+      }
     }
   }
-  const btnApplyWholeHouse = document.getElementById('btn-apply-whole-house-wall');
-  if (btnApplyWholeHouse) {
-    btnApplyWholeHouse.addEventListener('click', () => {
-      const hex = document.getElementById('whole-house-wall-color').value || '#f0ece4';
-      applyWholeHouseWallColor(hex);
-    });
+
+  // Whole-House Base Paint & Full Wall Reset button/picker listeners
+  document.getElementById('btn-set-base-paint').addEventListener('click', () => {
+    const hex = document.getElementById('wh-int-color').value || '#f0ece4';
+    setInteriorBasePaint(hex);
+  });
+  document.getElementById('btn-full-wall-reset').addEventListener('click', () => {
+    const hex = document.getElementById('wh-int-color').value || state.finishes.wallPaint || '#f0ece4';
+    fullWallReset(hex);
+  });
+  document.getElementById('wh-int-color').addEventListener('input', (e) => {
+    const lbl = document.getElementById('wh-int-label');
+    if (lbl) lbl.textContent = e.target.value.toUpperCase();
+  });
+  document.getElementById('wh-ext-color').addEventListener('input', (e) => {
+    state.finishes.exteriorSiding = e.target.value;
+    renderWholeHouseWallUI(); rebuildGeometry(); savePersisted();
+  });
+  document.getElementById('wh-trim-color').addEventListener('input', (e) => {
+    state.finishes.trimPaint = e.target.value;
+    renderWholeHouseWallUI(); rebuildGeometry(); savePersisted();
+  });
+
+  // ---- CUSTOMIZED WALLS LIST (CHANGED FROM DEFAULT) ----
+  function resolveWallOverrideLabel(wallId, ov) {
+    if (ov && ov.label) return ov.label;
+    const baseId = wallId.replace(/:[AB]$/, '');
+    const side = wallId.endsWith(':A') ? 'Side A' : (wallId.endsWith(':B') ? 'Side B' : '');
+    const mesh = pickableWallMeshes.find(m => m.userData && m.userData.wallMeta && m.userData.wallMeta.id === baseId);
+    if (mesh) return `${mesh.userData.wallMeta.label}${side ? ' (' + side + ')' : ''}`;
+    return `${baseId}${side ? ' (' + side + ')' : ''}`;
   }
-  const wholeHousePicker = document.getElementById('whole-house-wall-color');
-  if (wholeHousePicker) {
-    wholeHousePicker.addEventListener('input', (e) => {
-      const lbl = document.getElementById('whole-house-wall-label');
-      if (lbl) lbl.textContent = e.target.value.toUpperCase();
-    });
+
+  function renderCustomWallsList() {
+    const listEl = document.getElementById('custom-walls-list');
+    const countEl = document.getElementById('custom-walls-count');
+    if (!listEl || !countEl) return;
+    const entries = Object.entries(state.wallOverrides || {}).filter(([, ov]) => ov && (ov.color || (ov.tex && ov.tex !== 'drywall')));
+    countEl.textContent = `${entries.length} custom`;
+    listEl.innerHTML = '';
+    if (!entries.length) {
+      listEl.innerHTML = `<div class="muted" style="font-size:11px;padding:3px 0">All walls currently use the Interior Wall Base color. Click any wall side in 3D to add an accent wall.</div>`;
+      return;
+    }
+    for (const [wallId, ov] of entries) {
+      const col = ov.color || state.finishes.wallPaint;
+      const colName = findColorLabel(col, SW_WALL_SWATCHES);
+      const texTag = (ov.tex && ov.tex !== 'drywall') ? ` • ${ov.tex}` : '';
+      const label = resolveWallOverrideLabel(wallId, ov);
+      const floor = ov.floor || (wallId.includes('_SECOND_') || wallId.includes('-BED') || wallId.includes('-LOFT') || wallId.includes('-2F-') ? 'second' : (wallId.includes('BSMT') ? 'basement' : 'main'));
+      const isSel = state.selectedWallId === wallId;
+
+      const row = document.createElement('div');
+      row.className = 'pin-item';
+      row.style.cssText = `display:flex;align-items:center;gap:7px;padding:5px 7px;cursor:pointer;${isSel ? 'border-color:var(--primary);background:rgba(37,99,235,.08)' : ''}`;
+      row.innerHTML = `
+        <span style="width:18px;height:18px;border-radius:4px;border:1px solid rgba(0,0,0,.22);background:${escHtml(col)};flex-shrink:0"></span>
+        <div style="min-width:0;flex:1">
+          <div class="chk-title" style="font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${escHtml(label)}</div>
+          <div class="mono muted" style="font-size:10px">${escHtml(colName + texTag)} • ${escHtml(floor)}</div>
+        </div>
+        <button class="btn seg js-reset-one-wall" style="padding:2px 6px;font-size:10.5px" title="Reset this wall side to default">✕</button>
+      `;
+      row.querySelector('.js-reset-one-wall').addEventListener('click', (ev) => {
+        ev.stopPropagation();
+        delete state.wallOverrides[wallId];
+        if (state.selectedWallId === wallId) renderWallEditorSwatches();
+        renderCustomWallsList(); rebuildGeometry(); savePersisted();
+        showToast(`Reset ${label} to default`);
+      });
+      row.addEventListener('click', () => {
+        if (state.camMode !== 'walk' && state.level !== 'all' && state.level !== floor) setLevel(floor, true);
+        selectWall({ id: wallId, label, floor });
+      });
+      listEl.appendChild(row);
+    }
+  }
+
+  function upsertSelectedWallOverride(patch) {
+    if (!state.selectedWallId) return;
+    const prev = state.wallOverrides[state.selectedWallId] || {};
+    state.wallOverrides[state.selectedWallId] = {
+      ...prev,
+      ...(selectedWallMeta ? { label: selectedWallMeta.label, floor: selectedWallMeta.floor } : {}),
+      ...patch,
+    };
+    renderCustomWallsList();
   }
 
   function selectWall(wall) {
     state.selectedWallId = wall.id;
+    selectedWallMeta = wall;
     state.selectedFinishKey = null;
     state.selectedFurnId = null; updateSelectedFurnUI();
     setTab('paint');
@@ -1721,21 +1900,22 @@ import { FirebaseRoomSync, resolveSyncConfig, saveFirebaseDbUrl, getSavedAuthorN
     document.getElementById('sel-wall-hint').textContent = `Single wall side (${wall.floor}) — Only THIS side will change color (opposite room stays untouched!).`;
     document.getElementById('sel-wall-controls').style.display = 'flex';
     document.getElementById('btn-reset-wall').style.display = 'inline-flex';
-    renderWallEditorSwatches(); rebuildGeometry();
+    renderWallEditorSwatches(); renderCustomWallsList(); rebuildGeometry();
     showToast(`Selected wall side: ${wall.label}`);
   }
   function selectFinishSurface(finishKey, label) {
     state.selectedWallId = null;
+    selectedWallMeta = null;
     state.selectedFinishKey = finishKey;
     state.selectedFurnId = null; updateSelectedFurnUI();
     setTab('paint');
-    const grp = FINISH_GROUPS.find(g => g.key === finishKey);
+    const grp = ALL_SURFACE_GROUPS.find(g => g.key === finishKey);
     const title = grp ? grp.title : (label || finishKey);
     document.getElementById('sel-wall-name').textContent = title;
     document.getElementById('sel-wall-hint').textContent = `Surface selected — Pick any swatch or custom color below to update immediately.`;
     document.getElementById('sel-wall-controls').style.display = 'flex';
     document.getElementById('btn-reset-wall').style.display = 'inline-flex';
-    renderWallEditorSwatches(); rebuildGeometry();
+    renderWallEditorSwatches(); renderCustomWallsList(); rebuildGeometry();
     showToast(`Selected surface: ${title}`);
   }
   function renderWallEditorSwatches() {
@@ -1747,7 +1927,7 @@ import { FirebaseRoomSync, resolveSyncConfig, saveFirebaseDbUrl, getSavedAuthorN
     let curCol = state.finishes.wallPaint, curTex = 'drywall', palette = SW_WALL_SWATCHES;
     if (isFinish) {
       curCol = state.finishes[state.selectedFinishKey] || '#cccccc';
-      const grp = FINISH_GROUPS.find(g => g.key === state.selectedFinishKey);
+      const grp = ALL_SURFACE_GROUPS.find(g => g.key === state.selectedFinishKey);
       palette = grp ? [...grp.items, ...SW_WALL_SWATCHES.slice(0, 6)] : SW_WALL_SWATCHES;
     } else {
       const ov = state.wallOverrides[state.selectedWallId] || {};
@@ -1765,7 +1945,7 @@ import { FirebaseRoomSync, resolveSyncConfig, saveFirebaseDbUrl, getSavedAuthorN
           state.finishes[state.selectedFinishKey] = s.hex;
           renderWholeHouseWallUI(); renderFinishesUI(); renderWallEditorSwatches(); rebuildGeometry(); savePersisted();
         } else if (state.selectedWallId) {
-          state.wallOverrides[state.selectedWallId] = { ...(state.wallOverrides[state.selectedWallId] || {}), color: s.hex };
+          upsertSelectedWallOverride({ color: s.hex });
           renderWallEditorSwatches(); rebuildGeometry(); savePersisted();
         }
       });
@@ -1778,13 +1958,13 @@ import { FirebaseRoomSync, resolveSyncConfig, saveFirebaseDbUrl, getSavedAuthorN
       state.finishes[state.selectedFinishKey] = e.target.value;
       renderWholeHouseWallUI(); renderFinishesUI(); rebuildGeometry(); savePersisted();
     } else if (state.selectedWallId) {
-      state.wallOverrides[state.selectedWallId] = { ...(state.wallOverrides[state.selectedWallId] || {}), color: e.target.value };
+      upsertSelectedWallOverride({ color: e.target.value });
       rebuildGeometry(); savePersisted();
     }
   });
   document.querySelectorAll('.wtex-btn').forEach(b => b.addEventListener('click', () => {
     if (!state.selectedWallId) return;
-    state.wallOverrides[state.selectedWallId] = { ...(state.wallOverrides[state.selectedWallId] || {}), tex: b.dataset.wtex };
+    upsertSelectedWallOverride({ tex: b.dataset.wtex });
     renderWallEditorSwatches(); rebuildGeometry(); savePersisted();
   }));
   document.getElementById('btn-reset-wall').addEventListener('click', () => {
@@ -1795,15 +1975,10 @@ import { FirebaseRoomSync, resolveSyncConfig, saveFirebaseDbUrl, getSavedAuthorN
     }
     if (!state.selectedWallId) return;
     delete state.wallOverrides[state.selectedWallId];
-    renderWallEditorSwatches(); rebuildGeometry(); savePersisted(); showToast('Wall side reset to house base');
+    renderWallEditorSwatches(); renderCustomWallsList(); rebuildGeometry(); savePersisted(); showToast('Wall side reset to house base');
   });
-  document.getElementById('btn-clear-all-walls').addEventListener('click', () => {
-    state.wallOverrides = {}; renderWallEditorSwatches(); rebuildGeometry(); savePersisted(); showToast('Reset all accent walls to whole-house color');
-  });
-  renderWholeHouseWallUI();
 
   const FINISH_GROUPS = [
-    { key: 'wallPaint', title: 'Whole-Home Wall Paint', items: SW_WALL_SWATCHES.slice(0, 6) },
     { key: 'lvpWood', title: 'Main Floor European Oak / LVP', items: [
       { name: 'Shoreline Maple', hex: '#b9966c' }, { name: 'Natural White Oak', hex: '#cbb18b' },
       { name: 'Honey Oak', hex: '#ad8253' }, { name: 'Smoked Walnut', hex: '#6f5540' }, { name: 'Pale Birch', hex: '#d9c8ae' }
@@ -1825,14 +2000,16 @@ import { FirebaseRoomSync, resolveSyncConfig, saveFirebaseDbUrl, getSavedAuthorN
     { key: 'carpet', title: 'Bedroom & Flex Carpet', items: [
       { name: 'Caramelo (Spec)', hex: '#c8bfb2' }, { name: 'Ivory Bouclé', hex: '#e0dad0' }, { name: 'Cool Slate', hex: '#b4b7bc' }
     ]},
-    { key: 'exteriorSiding', title: 'Exterior Hardie Siding', items: [
-      { name: 'Kimber C Teal', hex: '#4b656b' }, { name: 'Classic White', hex: '#ebe9e2' },
-      { name: 'Deep Charcoal', hex: '#3f4448' }, { name: 'Olive Slate', hex: '#5e685c' }
-    ]},
     { key: 'exteriorBrick', title: 'Exterior Brick & Stone', items: [
       { name: 'Warm Terracotta Brick', hex: '#8b6855' }, { name: 'Whitewashed Brick', hex: '#dcd7ce' },
       { name: 'Charcoal Brick', hex: '#46484c' }, { name: 'Sandstone', hex: '#b8a58e' }
     ]},
+  ];
+  const ALL_SURFACE_GROUPS = [
+    { key: 'wallPaint', title: 'Interior Wall Base Paint', items: SW_WALL_SWATCHES },
+    { key: 'exteriorSiding', title: 'Exterior Hardie Siding', items: EXT_SIDING_SWATCHES },
+    { key: 'trimPaint', title: 'Trim, Baseboards & Doors', items: TRIM_SWATCHES },
+    ...FINISH_GROUPS,
   ];
   function renderFinishesUI() {
     const cont = document.getElementById('finishes-container'); cont.innerHTML = '';
@@ -1851,6 +2028,7 @@ import { FirebaseRoomSync, resolveSyncConfig, saveFirebaseDbUrl, getSavedAuthorN
       wrap.appendChild(row); cont.appendChild(wrap);
     }
   }
+  renderWholeHouseWallUI();
   renderFinishesUI();
 
   // ---- BUILDER OPTIONS ----
@@ -2251,6 +2429,7 @@ import { FirebaseRoomSync, resolveSyncConfig, saveFirebaseDbUrl, getSavedAuthorN
             nextFurnId = state.furniture.reduce((m, f) => Math.max(m, f.id || 0), 0) + 1;
           }
           renderWholeHouseWallUI();
+          renderCustomWallsList();
           renderFinishesUI();
           if (state.selectedWallId || state.selectedFinishKey) renderWallEditorSwatches();
           updateSelectedFurnUI();
@@ -2400,7 +2579,7 @@ import { FirebaseRoomSync, resolveSyncConfig, saveFirebaseDbUrl, getSavedAuthorN
     r.onload = () => {
       try {
         applyDesignPayload(JSON.parse(r.result));
-        renderWholeHouseWallUI(); renderFinishesUI(); syncPinMarkersDOM(); renderPinsList(); rebuildGeometry(); savePersisted();
+        renderWholeHouseWallUI(); renderCustomWallsList(); renderFinishesUI(); syncPinMarkersDOM(); renderPinsList(); rebuildGeometry(); savePersisted();
         showToast('Imported Kimber C design!');
       } catch { showToast('Invalid JSON file'); }
     };
@@ -2412,6 +2591,7 @@ import { FirebaseRoomSync, resolveSyncConfig, saveFirebaseDbUrl, getSavedAuthorN
   syncPinMarkersDOM();
   renderPinsList();
   rebuildGeometry();
+  renderCustomWallsList();
   updateSunLighting();
   // Auto-connect Firebase Multi-User Live Sync if configured (baked, saved, or in ?db= URL param)
   const syncCfg = resolveSyncConfig();

@@ -365,26 +365,69 @@
 
         <!-- TAB 2: PAINT & PBR FINISHES -->
         <section id="panel-paint" class="panel">
+          <!-- 1. WHOLE-HOUSE DEFAULT PAINT (INTERIOR WALL, EXTERIOR WALL, TRIM) -->
           <div class="card-box">
-            <div class="sec-head" style="margin-bottom:2px">
-              <span>Whole-House Wall Color</span>
-              <span id="whole-house-wall-label" class="muted" style="font-weight:500">Alabaster</span>
+            <div class="chk-title" style="margin-bottom:2px">Whole-House Default Paint</div>
+            <div class="muted" style="margin-bottom:6px">
+              Set the house's default base colors below. Changing <b>Base Paint</b> keeps customized accent walls untouched; <b>Full Wall Reset</b> resets every wall to default.
             </div>
-            <div class="muted">Pick a base color to paint <b>every wall in the house</b> and reset all accent walls. Then click any individual wall side to add accent walls!</div>
-            <div id="whole-house-wall-swatches" class="swatch-row" style="margin-top:4px"></div>
-            <div style="display:flex;align-items:center;gap:8px;margin-top:4px">
-              <input id="whole-house-wall-color" type="color" value="#f0ece4" style="width:40px;height:26px;padding:1px;border:1px solid var(--border);border-radius:5px;cursor:pointer" />
-              <button id="btn-apply-whole-house-wall" class="btn primary" style="flex:1;font-size:11.5px">Paint Whole House &amp; Reset Accents</button>
+
+            <!-- Interior Base Wall -->
+            <div style="display:flex;flex-direction:column;gap:5px;padding-bottom:8px;border-bottom:1px solid var(--border)">
+              <div class="sec-head" style="margin-bottom:0">
+                <span>Interior Wall Base</span>
+                <span id="wh-int-label" class="muted" style="font-weight:500">Origami White</span>
+              </div>
+              <div id="wh-int-swatches" class="swatch-row"></div>
+              <div style="display:flex;align-items:center;gap:6px;margin-top:2px">
+                <input id="wh-int-color" type="color" value="#f0ece4" style="width:34px;height:26px;padding:1px;border:1px solid var(--border);border-radius:5px;cursor:pointer;flex-shrink:0" />
+                <button id="btn-set-base-paint" class="btn primary" style="flex:1;font-size:11px;padding:4px 6px">Set Base Paint</button>
+                <button id="btn-full-wall-reset" class="btn danger" style="flex:1;font-size:11px;padding:4px 6px">Full Wall Reset</button>
+              </div>
+            </div>
+
+            <!-- Exterior Base Wall (Siding) -->
+            <div style="display:flex;flex-direction:column;gap:5px;padding:8px 0;border-bottom:1px solid var(--border)">
+              <div class="sec-head" style="margin-bottom:0">
+                <span>Exterior Wall (Siding)</span>
+                <span id="wh-ext-label" class="muted" style="font-weight:500">Kimber C Teal</span>
+              </div>
+              <div style="display:flex;align-items:center;gap:6px">
+                <div id="wh-ext-swatches" class="swatch-row" style="flex:1"></div>
+                <input id="wh-ext-color" type="color" value="#4b656b" style="width:32px;height:24px;padding:1px;border:1px solid var(--border);border-radius:5px;cursor:pointer;flex-shrink:0" title="Custom Exterior Siding Color" />
+              </div>
+            </div>
+
+            <!-- Trim & Baseboards Paint -->
+            <div style="display:flex;flex-direction:column;gap:5px;padding-top:8px">
+              <div class="sec-head" style="margin-bottom:0">
+                <span>Trim, Baseboards &amp; Doors</span>
+                <span id="wh-trim-label" class="muted" style="font-weight:500">Pure White</span>
+              </div>
+              <div style="display:flex;align-items:center;gap:6px">
+                <div id="wh-trim-swatches" class="swatch-row" style="flex:1"></div>
+                <input id="wh-trim-color" type="color" value="#f7f5f0" style="width:32px;height:24px;padding:1px;border:1px solid var(--border);border-radius:5px;cursor:pointer;flex-shrink:0" title="Custom Trim Paint Color" />
+              </div>
             </div>
           </div>
 
+          <!-- 2. CUSTOMIZED WALLS (CHANGED FROM DEFAULT) -->
+          <div class="card-box">
+            <div class="sec-head" style="margin-bottom:2px">
+              <span>Customized Walls</span>
+              <span id="custom-walls-count" class="mono muted">0 custom</span>
+            </div>
+            <div id="custom-walls-list" style="display:flex;flex-direction:column;gap:5px"></div>
+          </div>
+
+          <!-- 3. SELECTED WALL SIDE / SURFACE EDITOR -->
           <div id="wall-editor-card" class="card-box highlight">
             <div class="sec-head" style="margin-bottom:0">
               <span id="sel-wall-name">Click Any Wall Side or Surface in 3D</span>
               <button id="btn-reset-wall" class="btn seg" style="padding:2px 6px;display:none">Reset</button>
             </div>
             <div id="sel-wall-hint" class="muted">
-              Each interior wall is <b>two-sided</b> — click either side of a wall (or any cabinet, island, countertop, floor, or exterior siding/brick) to customize only that surface.
+              Each interior wall is <b>two-sided</b> — click either side of a wall (or any cabinet, island, countertop, floor, trim, or exterior siding/brick) to customize only that surface.
             </div>
             <div id="sel-wall-controls" style="display:none;flex-direction:column;gap:8px;margin-top:4px">
               <div>
@@ -406,9 +449,10 @@
                   <button data-wtex="tile" class="btn wtex-btn" style="font-size:11px;padding:4px">Tile</button>
                 </div>
               </div>
-              <button id="btn-clear-all-walls" class="btn" style="font-size:11px">Reset All Accent Walls to Whole-House Color</button>
             </div>
           </div>
+
+          <!-- 4. FLOORING, CABINETS, COUNTERTOPS & BRICK -->
           <div id="finishes-container" style="display:flex;flex-direction:column;gap:12px"></div>
         </section>
 
@@ -637,6 +681,6 @@
   </div>
 </div>
 
-<script type="module" src="./src/app.js?v=8"></script>
+<script type="module" src="./src/app.js?v=9"></script>
 </body>
 </html>

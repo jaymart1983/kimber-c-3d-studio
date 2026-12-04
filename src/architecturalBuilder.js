@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { buildExteriorShrub, buildFurnitureItem } from './furnitureBuilder.js?v=8';
+import { buildExteriorShrub, buildFurnitureItem } from './furnitureBuilder.js?v=9';
 
 export const Y_BSMT = -10.0, H_BSMT = 9.0;
 export const Y_MAIN = 0.0,   H_MAIN = 9.0;
@@ -133,6 +133,7 @@ export function buildKimberScene(state, mats, opts = {}) {
   const showRoof = forExport || (state.showRoof && state.level === 'all');
 
   const wallHex = state.finishes.wallPaint;
+  const trimHex = state.finishes.trimPaint || '#f7f5f0';
   const lvpHex  = state.finishes.lvpWood;
   const crpHex  = state.finishes.carpet;
   const cabHex  = state.finishes.cabinets;
@@ -141,7 +142,7 @@ export function buildKimberScene(state, mats, opts = {}) {
   const sidHex  = state.finishes.exteriorSiding;
   const brkHex  = state.finishes.exteriorBrick;
 
-  const trimMat  = mats.get('trim', '#f7f5f0', 1, 1, 'Trim_White');
+  const trimMat  = mats.get('trim', trimHex, 1, 1, 'Trim_Paint');
   const darkMet  = mats.get('blackmetal', '#1d1f23', 1, 1, 'MatteBlack_Metal');
   const steelMat = mats.get('steel', '#d0d5db', 1, 1, 'Stainless_Steel');
   const glassMat = mats.get('glass', '#c8e4f2', 1, 1, 'Glass_Window', { opacity: 0.26 });
@@ -149,7 +150,7 @@ export function buildKimberScene(state, mats, opts = {}) {
   const mirrorMat= mats.get('mirror');
   const ceramMat = mats.get('ceramic', '#fbfaf7');
   const warmLens = mats.get('emissive', '#fff2d4', 1, 1, 'Recessed_Light_Lens', { emissiveIntensity: 1.9 });
-  const doorMat  = mats.get('trim', '#f3f1ec', 1, 1, 'Door_Craftsman_White');
+  const doorMat  = mats.get('trim', trimHex, 1, 1, 'Door_Craftsman_Trim');
   const extDoorM = mats.get('blackmetal', '#282c32', 1, 1, 'Door_Exterior_Charcoal');
 
   const addBox = (parent, x0, y0, z0, x1, y1, z1, mat, cast = true, recv = true) => {
@@ -1021,26 +1022,26 @@ export function buildKimberScene(state, mats, opts = {}) {
     const bksMat = mats.get('tile', '#f7f5f0', 18, 2.2, 'Kitchen_Backsplash_Tile');
     const upperH = state.options.chefKitchen ? 3.5 : 2.5;
 
-    // West Kitchen Counter (true 3cm quartz slab; ends cleanly at North stair wall Z=50.85, extends continuously through Butler's Pantry to Z=77.45!)
-    addShakerCab(fixGrp, 0.55, y, 50.85, 2.65, y+2.90, 58.2, cabHex, '+x');
-    addBox(fixGrp, 0.55, y+2.90, 50.85, 2.76, y+3.01, 58.2, cntMat);
-    addShakerCab(fixGrp, 0.55, y, 61.0, 2.65, y+2.90, 77.45, cabHex, '+x');
-    addBox(fixGrp, 0.55, y+2.90, 61.0, 2.76, y+3.01, 77.45, cntMat);
+    // West Kitchen Counter (true 24" base cabs, 25.5" 3cm quartz slab, 12" uppers; Butler's Pantry to Z=77.45)
+    addShakerCab(fixGrp, 0.55, y, 50.85, 2.55, y+2.90, 58.2, cabHex, '+x');
+    addBox(fixGrp, 0.55, y+2.90, 50.85, 2.67, y+3.00, 58.2, cntMat);
+    addShakerCab(fixGrp, 0.55, y, 61.0, 2.55, y+2.90, 77.45, cabHex, '+x');
+    addBox(fixGrp, 0.55, y+2.90, 61.0, 2.67, y+3.00, 77.45, cntMat);
     // Crisp elongated subway tile backsplash behind kitchen range, perimeter & Butler's Pantry counter
-    addBox(fixGrp, 0.53, y+3.01, 50.85, 0.59, y+Math.min(wallMode==='low'?3.2:4.65, 4.65), 77.45, bksMat, false, true);
+    addBox(fixGrp, 0.53, y+3.00, 50.85, 0.59, y+Math.min(wallMode==='low'?3.2:4.65, 4.65), 77.45, bksMat, false, true);
 
     // Slide-in 30" Stainless Gas Range with cooktop grates, glass oven window & stainless handle
-    addBox(fixGrp, 0.6, y, 58.3, 2.80, y+3.01, 60.9, steelMat);
-    addBox(fixGrp, 0.78, y+3.01, 58.48, 2.65, y+3.08, 60.72, darkMet);
-    addBox(fixGrp, 2.78, y+0.85, 58.62, 2.84, y+2.25, 60.58, mats.get('glass', '#181c22', 1, 1, 'Oven_Glass', { opacity: 0.90 }));
-    addBox(fixGrp, 2.84, y+2.42, 58.55, 2.93, y+2.48, 60.65, steelMat);
+    addBox(fixGrp, 0.58, y, 58.3, 2.68, y+3.00, 60.9, steelMat);
+    addBox(fixGrp, 0.72, y+3.00, 58.48, 2.55, y+3.06, 60.72, darkMet);
+    addBox(fixGrp, 2.66, y+0.85, 58.62, 2.72, y+2.25, 60.58, mats.get('glass', '#181c22', 1, 1, 'Oven_Glass', { opacity: 0.90 }));
+    addBox(fixGrp, 2.72, y+2.42, 58.55, 2.80, y+2.48, 60.65, steelMat);
 
     if (wallMode === 'full' || showRoof) {
-      addShakerCab(fixGrp, 0.55, y+4.65, 51.0, 1.65, y+4.65+upperH, 55.2, cabHex, '+x');
-      addShakerCab(fixGrp, 0.55, y+4.65, 63.6, 1.65, y+4.65+upperH, 68.4, cabHex, '+x');
-      // Butler's Pantry open wood shelves + upper white cabinetry + sleek hanging glass pendant light!
-      for (const sy of [4.6, 5.8, 7.0]) addBox(fixGrp, 0.55, y+sy, 69.2, 1.55, y+sy+0.08, 73.2, mats.get('lvp', lvpHex, 1, 1, 'Pantry_Shelf'));
-      addShakerCab(fixGrp, 0.55, y+4.65, 73.3, 1.70, y+8.3, 77.35, '#f3f1ec', '+x');
+      addShakerCab(fixGrp, 0.55, y+4.65, 51.0, 1.55, y+4.65+upperH, 55.2, cabHex, '+x');
+      addShakerCab(fixGrp, 0.55, y+4.65, 63.6, 1.55, y+4.65+upperH, 68.4, cabHex, '+x');
+      // Butler's Pantry open wood shelves (11" deep) + 12" upper white cabinetry + sleek hanging glass pendant light
+      for (const sy of [4.6, 5.8, 7.0]) addBox(fixGrp, 0.55, y+sy, 69.2, 1.45, y+sy+0.08, 73.2, mats.get('lvp', lvpHex, 1, 1, 'Pantry_Shelf'));
+      addShakerCab(fixGrp, 0.55, y+4.65, 73.3, 1.55, y+8.3, 77.35, '#f3f1ec', '+x');
       const prod = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 1.85, 8), darkMet);
       prod.position.set(4.15, y + h - 0.92, 73.3); fixGrp.add(prod);
       const pshade = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.36, 0.52, 18, 1, true), mats.get('glass', '#fff8eb', 1, 1, 'Pantry_Pendant_Glass', { opacity: 0.45 }));
@@ -1049,74 +1050,74 @@ export function buildKimberScene(state, mats, opts = {}) {
       pbulb.position.set(4.15, y + h - 2.00, 73.3); fixGrp.add(pbulb);
 
       if (state.options.chefKitchen) {
-        addBox(fixGrp, 0.55, y+5.30, 58.2, 2.25, y+5.92, 61.0, steelMat);
-        addBox(fixGrp, 0.55, y+5.92, 59.08, 1.48, y+h, 60.12, steelMat);
+        addBox(fixGrp, 0.55, y+5.30, 58.2, 2.05, y+5.88, 61.0, steelMat);
+        addBox(fixGrp, 0.55, y+5.88, 59.08, 1.42, y+h, 60.12, steelMat);
       } else {
-        addBox(fixGrp, 0.55, y+4.85, 58.3, 1.78, y+6.20, 60.9, steelMat);
+        addBox(fixGrp, 0.55, y+4.85, 58.3, 1.65, y+6.15, 60.9, steelMat);
       }
-      // Sculpted Matte-Black Acadia Island Pendants (sleek 11" shades + 3" Edison bulbs!)
-      for (const pz of [56.4, 60.0]) {
-        const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.024, h - 6.25, 8), darkMet);
-        rod.position.set(8.6, y + 6.25 + (h - 6.25)/2, pz); fixGrp.add(rod);
-        const shade = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.46, 0.58, 22, 1, true), darkMet);
+      // Sculpted Matte-Black Acadia Island Pendants (centered directly over slimmer island at X=8.18)
+      for (const pz of [56.7, 59.9]) {
+        const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, h - 6.25, 8), darkMet);
+        rod.position.set(8.18, y + 6.25 + (h - 6.25)/2, pz); fixGrp.add(rod);
+        const shade = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.42, 0.54, 22, 1, true), darkMet);
         shade.material.side = THREE.DoubleSide;
-        shade.position.set(8.6, y + 5.96, pz); shade.castShadow = true; fixGrp.add(shade);
-        const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.13, 14, 10), warmLens);
-        bulb.position.set(8.6, y + 5.76, pz); fixGrp.add(bulb);
+        shade.position.set(8.18, y + 5.98, pz); shade.castShadow = true; fixGrp.add(shade);
+        const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.12, 14, 10), warmLens);
+        bulb.position.set(8.18, y + 5.79, pz); fixGrp.add(bulb);
       }
       // Dining Room Modern 6-Globe Chandelier (refined ring & 3.5" warm globes centered at X=18.6, Z=58.4!)
-      const drod = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.028, h - 6.35, 10), darkMet);
+      const drod = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.026, h - 6.35, 10), darkMet);
       drod.position.set(18.6, y + 6.35 + (h - 6.35)/2, 58.4); fixGrp.add(drod);
-      const ring = new THREE.Mesh(new THREE.TorusGeometry(1.32, 0.032, 10, 28), darkMet);
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(1.22, 0.028, 10, 28), darkMet);
       ring.rotation.x = Math.PI / 2; ring.position.set(18.6, y + 6.35, 58.4); fixGrp.add(ring);
       for (let g = 0; g < 6; g++) {
         const ga = (g / 6) * Math.PI * 2;
-        const globe = new THREE.Mesh(new THREE.SphereGeometry(0.145, 12, 8), warmLens);
-        globe.position.set(18.6 + Math.cos(ga) * 1.32, y + 6.50, 58.4 + Math.sin(ga) * 1.32);
+        const globe = new THREE.Mesh(new THREE.SphereGeometry(0.135, 12, 8), warmLens);
+        globe.position.set(18.6 + Math.cos(ga) * 1.22, y + 6.49, 58.4 + Math.sin(ga) * 1.22);
         fixGrp.add(globe);
       }
     }
 
-    // Wall of Floor-to-Ceiling Built-In Shaker Cabinets + Counter-Depth Refrigerator on Opposite South Wall (W-FLEX-N, Z=66.2..68.55, facing North -z!)
+    // Wall of Floor-to-Ceiling Built-In Shaker Cabinets + True 24" Counter-Depth Refrigerator on South Wall (Z=66.60..68.60, facing North -z)
     {
       const wallCabH = wallMode === 'low' ? 1.4 : (wallMode === 'cutaway' ? 4.1 : 8.35);
-      const frH = wallMode === 'low' ? 1.4 : (wallMode === 'cutaway' ? 4.1 : 6.1);
+      const frH = wallMode === 'low' ? 1.4 : (wallMode === 'cutaway' ? 4.1 : 6.0);
       // Left tall Shaker pantry cabinet (X=6.1..9.45)
-      addShakerCab(fixGrp, 6.10, y, 66.25, 9.45, y + wallCabH, 68.55, cabHex, '-z');
-      // Center Counter-Depth Stainless French-Door Refrigerator (X=9.55..12.85, flush 2'-4" depth!)
-      addBox(fixGrp, 9.45, y, 66.25, 9.57, y + wallCabH, 68.55, mats.get('cabinet', cabHex));
-      addBox(fixGrp, 12.83, y, 66.25, 12.95, y + wallCabH, 68.55, mats.get('cabinet', cabHex));
-      addBox(fixGrp, 9.57, y, 66.25, 12.83, y + frH, 68.55, steelMat);
+      addShakerCab(fixGrp, 6.10, y, 66.60, 9.45, y + wallCabH, 68.60, cabHex, '-z');
+      // Center Counter-Depth Stainless French-Door Refrigerator (X=9.55..12.85, crisp 24" depth!)
+      addBox(fixGrp, 9.45, y, 66.60, 9.57, y + wallCabH, 68.60, mats.get('cabinet', cabHex));
+      addBox(fixGrp, 12.83, y, 66.60, 12.95, y + wallCabH, 68.60, mats.get('cabinet', cabHex));
+      addBox(fixGrp, 9.57, y, 66.60, 12.83, y + frH, 68.60, steelMat);
       if (frH > 3.5) {
-        addBox(fixGrp, 11.18, y + 2.0, 66.20, 11.22, y + frH, 66.25, darkMet, false, false);
-        addBox(fixGrp, 10.97, y + 3.1, 66.10, 11.02, y + 5.1, 66.22, steelMat);
-        addBox(fixGrp, 11.38, y + 3.1, 66.10, 11.43, y + 5.1, 66.22, steelMat);
-        addBox(fixGrp, 9.57, y + 1.98, 66.20, 12.83, y + 2.02, 66.25, darkMet, false, false);
-        addBox(fixGrp, 10.2, y + 1.62, 66.10, 12.2, y + 1.67, 66.22, steelMat);
+        addBox(fixGrp, 11.18, y + 2.0, 66.56, 11.22, y + frH, 66.60, darkMet, false, false);
+        addBox(fixGrp, 10.97, y + 3.05, 66.48, 11.02, y + 5.0, 66.58, steelMat);
+        addBox(fixGrp, 11.38, y + 3.05, 66.48, 11.43, y + 5.0, 66.58, steelMat);
+        addBox(fixGrp, 9.57, y + 1.98, 66.56, 12.83, y + 2.02, 66.60, darkMet, false, false);
+        addBox(fixGrp, 10.2, y + 1.62, 66.48, 12.2, y + 1.67, 66.58, steelMat);
       }
       if (wallMode === 'full' || showRoof) {
-        addShakerCab(fixGrp, 9.52, y + 6.15, 66.25, 12.88, y + 8.35, 68.55, cabHex, '-z');
+        addShakerCab(fixGrp, 9.52, y + 6.05, 66.60, 12.88, y + 8.35, 68.60, cabHex, '-z');
       }
       // Right tall Shaker pantry / appliance cabinet (X=12.95..16.7)
-      addShakerCab(fixGrp, 12.95, y, 66.25, 16.70, y + wallCabH, 68.55, cabHex, '-z');
+      addShakerCab(fixGrp, 12.95, y, 66.60, 16.70, y + wallCabH, 68.60, cabHex, '-z');
       // Clean crown molding top cap in full height
       if (wallMode === 'full' || showRoof) {
-        addBox(fixGrp, 6.05, y + 8.35, 66.20, 16.75, y + 8.56, 68.58, trimMat);
+        addBox(fixGrp, 6.05, y + 8.35, 66.55, 16.75, y + 8.54, 68.62, trimMat);
       }
-      colliders.push({ floor: 'main', x0: 6.05, z0: 66.15, x1: 16.75, z1: 68.65, doorId: null });
+      colliders.push({ floor: 'main', x0: 6.05, z0: 66.50, x1: 16.75, z1: 68.65, doorId: null });
     }
 
-    // 4×8 Kitchen Island (3cm quartz slab + sleek matte-black gooseneck faucet!)
-    addShakerCab(fixGrp, 6.6, y, 54.4, 9.7, y+2.90, 62.0, islHex, '-x');
-    addBox(fixGrp, 6.48, y+2.90, 54.28, 10.72, y+3.01, 62.12, cntMat);
-    addBox(fixGrp, 7.2, y+2.92, 56.8, 8.9, y+3.03, 59.6, darkMet);
+    // Blueprint-Proportional Kitchen Island (3'-4" x 7'-2" 3cm quartz slab, 2'-3" base + 12" seating overhang, sleek gooseneck faucet!)
+    addShakerCab(fixGrp, 6.60, y, 54.8, 8.85, y+2.90, 61.8, islHex, '-x');
+    addBox(fixGrp, 6.50, y+2.90, 54.7, 9.85, y+3.00, 61.9, cntMat);
+    addBox(fixGrp, 7.05, y+2.92, 57.0, 8.45, y+3.02, 59.4, darkMet);
     const faucetCurve = new THREE.CatmullRomCurve3([
-      new THREE.Vector3(9.10, y+3.01, 58.2),
-      new THREE.Vector3(9.10, y+3.95, 58.2),
-      new THREE.Vector3(8.88, y+4.18, 58.2),
-      new THREE.Vector3(8.64, y+3.92, 58.2),
+      new THREE.Vector3(8.65, y+3.00, 58.2),
+      new THREE.Vector3(8.65, y+3.92, 58.2),
+      new THREE.Vector3(8.44, y+4.14, 58.2),
+      new THREE.Vector3(8.22, y+3.90, 58.2),
     ]);
-    fixGrp.add(new THREE.Mesh(new THREE.TubeGeometry(faucetCurve, 14, 0.026, 8, false), darkMet));
+    fixGrp.add(new THREE.Mesh(new THREE.TubeGeometry(faucetCurve, 14, 0.025, 8, false), darkMet));
 
     // ---- OWNER'S BATH SPA SUITE (SCULPTED FREESTANDING OVAL TUB, FRAMELESS GLASS SHOWER, MIRRORS & SCONCES) ----
     addBox(fixGrp, 4.1, y, 7.7, 9.3, y+0.20, 13.8, mats.get('tile', '#eae7e1', 4.5, 4.5, 'Shower_Floor_Tile'), false, true);
@@ -1148,14 +1149,14 @@ export function buildKimberScene(state, mats, opts = {}) {
     ]);
     fixGrp.add(new THREE.Mesh(new THREE.TubeGeometry(fillerCurve, 12, 0.032, 8, false), darkMet));
 
-    // Double Vanity + 3cm Quartz + Porcelain Undermount Sinks + Slim Framed Mirrors + Designer Sconces
-    addShakerCab(fixGrp, 11.2, y, 14.2, 13.15, y+2.90, 22.4, cabHex, '-x');
-    addBox(fixGrp, 11.10, y+2.90, 14.12, 13.20, y+3.01, 22.48, cntMat);
+    // Double Vanity (true 21" bath depth + 3cm Quartz + Porcelain Undermount Sinks + Slim Framed Mirrors + Designer Sconces)
+    addShakerCab(fixGrp, 11.40, y, 14.2, 13.15, y+2.84, 22.4, cabHex, '-x');
+    addBox(fixGrp, 11.32, y+2.84, 14.12, 13.20, y+2.95, 22.48, cntMat);
     for (const sz of [16.4, 20.2]) {
-      const bowl = new THREE.Mesh(new THREE.CylinderGeometry(0.48, 0.40, 0.12, 18), ceramMat);
-      bowl.scale.set(1.0, 1.0, 1.32); bowl.position.set(12.05, y+2.99, sz); fixGrp.add(bowl);
-      addBox(fixGrp, 12.68, y+3.01, sz-0.025, 12.74, y+3.42, sz+0.025, darkMet);
-      addBox(fixGrp, 12.38, y+3.36, sz-0.024, 12.74, y+3.42, sz+0.024, darkMet);
+      const bowl = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.38, 0.12, 18), ceramMat);
+      bowl.scale.set(1.0, 1.0, 1.32); bowl.position.set(12.18, y+2.93, sz); fixGrp.add(bowl);
+      addBox(fixGrp, 12.74, y+2.95, sz-0.024, 12.80, y+3.36, sz+0.024, darkMet);
+      addBox(fixGrp, 12.46, y+3.30, sz-0.022, 12.80, y+3.36, sz+0.022, darkMet);
       if (wallMode === 'full' || showRoof) {
         addBox(fixGrp, 13.06, y+3.72, sz-1.12, 13.14, y+6.45, sz+1.12, darkMet);
         addBox(fixGrp, 13.02, y+3.80, sz-1.04, 13.08, y+6.37, sz+1.04, mirrorMat, false, false);
@@ -1196,14 +1197,14 @@ export function buildKimberScene(state, mats, opts = {}) {
       }
     }
 
-    // Powder Vanity (3cm Quartz + Porcelain Sink + Slim Faucet + Framed Mirror & Twin Sconce!)
-    addShakerCab(fixGrp, 12.6, y, 42.2, 14.3, y+2.82, 44.5, cabHex, '+x');
-    addBox(fixGrp, 12.6, y+2.82, 42.12, 14.40, y+2.93, 44.58, cntMat);
+    // Powder Vanity (true 18" sleek depth + 3cm Quartz + Porcelain Sink + Slim Faucet + Framed Mirror & Twin Sconce)
+    addShakerCab(fixGrp, 12.60, y, 42.2, 14.05, y+2.80, 44.5, cabHex, '+x');
+    addBox(fixGrp, 12.60, y+2.80, 42.12, 14.12, y+2.91, 44.58, cntMat);
     {
-      const pBowl = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.35, 0.12, 18), ceramMat);
-      pBowl.scale.set(1.0, 1.0, 1.28); pBowl.position.set(13.65, y+2.91, 43.35); fixGrp.add(pBowl);
-      addBox(fixGrp, 12.94, y+2.93, 43.325, 13.00, y+3.32, 43.375, darkMet);
-      addBox(fixGrp, 12.94, y+3.27, 43.325, 13.30, y+3.33, 43.375, darkMet);
+      const pBowl = new THREE.Mesh(new THREE.CylinderGeometry(0.40, 0.34, 0.12, 18), ceramMat);
+      pBowl.scale.set(1.0, 1.0, 1.28); pBowl.position.set(13.45, y+2.89, 43.35); fixGrp.add(pBowl);
+      addBox(fixGrp, 12.88, y+2.91, 43.325, 12.94, y+3.28, 43.375, darkMet);
+      addBox(fixGrp, 12.88, y+3.23, 43.325, 13.22, y+3.29, 43.375, darkMet);
       if (wallMode === 'full' || showRoof) {
         addBox(fixGrp, 12.58, y+3.62, 42.46, 12.66, y+6.18, 44.24, darkMet);
         addBox(fixGrp, 12.64, y+3.70, 42.54, 12.70, y+6.10, 44.16, mirrorMat, false, false);
@@ -1388,12 +1389,12 @@ export function buildKimberScene(state, mats, opts = {}) {
     };
     const add2FSingleVanity = (z0, z1) => {
       const midZ = (z0 + z1) / 2;
-      addShakerCab(sGrp, 0.58, y, z0, 2.38, y + 2.82, z1, cabHex, '+x');
-      addBox(sGrp, 0.58, y + 2.82, z0 - 0.06, 2.46, y + 2.93, z1 + 0.06, cntMat);
-      const bowl = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.38, 0.12, 18), ceramMat);
-      bowl.scale.set(1.0, 1.0, 1.3); bowl.position.set(1.55, y + 2.91, midZ); sGrp.add(bowl);
-      addBox(sGrp, 0.94, y + 2.93, midZ - 0.025, 1.00, y + 3.34, midZ + 0.025, darkMet);
-      addBox(sGrp, 0.94, y + 3.28, midZ - 0.024, 1.30, y + 3.34, midZ + 0.024, darkMet);
+      addShakerCab(sGrp, 0.58, y, z0, 2.22, y + 2.80, z1, cabHex, '+x');
+      addBox(sGrp, 0.58, y + 2.80, z0 - 0.06, 2.30, y + 2.91, z1 + 0.06, cntMat);
+      const bowl = new THREE.Mesh(new THREE.CylinderGeometry(0.44, 0.36, 0.12, 18), ceramMat);
+      bowl.scale.set(1.0, 1.0, 1.28); bowl.position.set(1.45, y + 2.89, midZ); sGrp.add(bowl);
+      addBox(sGrp, 0.88, y + 2.91, midZ - 0.024, 0.94, y + 3.30, midZ + 0.024, darkMet);
+      addBox(sGrp, 0.88, y + 3.24, midZ - 0.022, 1.22, y + 3.30, midZ + 0.022, darkMet);
       if (wallMode === 'full' || showRoof) {
         addBox(sGrp, 0.56, y + 3.62, midZ - 1.00, 0.64, y + 6.16, midZ + 1.00, darkMet);
         addBox(sGrp, 0.62, y + 3.70, midZ - 0.92, 0.68, y + 6.08, midZ + 0.92, mirrorMat, false, false);

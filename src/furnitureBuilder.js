@@ -1,28 +1,28 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { createArtworkTexture } from './pbrTextures.js?v=8';
+import { createArtworkTexture } from './pbrTextures.js?v=9';
 
 export const CATALOG = [
-  { group: 'decor', type: 'wallart',   label: 'Framed Wall Art',  w: 4.0, d: 0.25, h: 2.8, elev: 4.8, defaultColor: '#5d737e' },
-  { group: 'decor', type: 'mirror',    label: 'Arch Mirror',      w: 2.5, d: 0.2,  h: 3.8, elev: 3.3, defaultColor: '#2a2d34' },
-  { group: 'decor', type: 'floorlamp', label: 'Arc Floor Lamp',   w: 1.4, d: 1.4,  h: 6.1, defaultColor: '#c9a66b' },
-  { group: 'decor', type: 'console',   label: 'Entry Console',    w: 4.4, d: 1.4,  h: 2.7, defaultColor: '#8d6e53' },
+  { group: 'decor', type: 'wallart',   label: 'Framed Wall Art',  w: 3.8, d: 0.2,  h: 2.6, elev: 4.8, defaultColor: '#5d737e' },
+  { group: 'decor', type: 'mirror',    label: 'Arch Mirror',      w: 2.4, d: 0.2,  h: 3.6, elev: 3.3, defaultColor: '#2a2d34' },
+  { group: 'decor', type: 'floorlamp', label: 'Arc Floor Lamp',   w: 1.3, d: 1.3,  h: 5.8, defaultColor: '#c9a66b' },
+  { group: 'decor', type: 'console',   label: 'Entry Console',    w: 3.8, d: 1.15, h: 2.55, defaultColor: '#8d6e53' },
   { group: 'decor', type: 'curtain',   label: 'Window Curtains',  w: 4.4, d: 0.5,  h: 7.8, defaultColor: '#ece8df' },
-  { group: 'decor', type: 'ottoman',   label: 'Round Ottoman',    w: 2.6, d: 2.6,  h: 1.5, defaultColor: '#c7b8a1' },
-  { group: 'decor', type: 'plant',     label: 'Fiddle-Leaf Tree', w: 2.2, d: 2.2,  h: 5.8, defaultColor: '#3f6a45' },
-  { group: 'decor', type: 'rug',       label: 'Woven Area Rug',   w: 8.5, d: 10.5, h: 0.06, defaultColor: '#dfd8cc' },
-  { group: 'furn',  type: 'sectional', label: 'L-Sectional Sofa', w: 9.0, d: 6.2,  h: 2.9, defaultColor: '#dfd9cf' },
-  { group: 'furn',  type: 'sofa',      label: '3-Seat Sofa',      w: 7.2, d: 3.0,  h: 2.8, defaultColor: '#cbc3b7' },
-  { group: 'furn',  type: 'chair',     label: 'Lounge Chair',     w: 2.7, d: 2.7,  h: 2.8, defaultColor: '#8fa096' },
-  { group: 'furn',  type: 'coffee',    label: 'Oak Coffee Table', w: 4.2, d: 2.4,  h: 1.4, defaultColor: '#a6825c' },
-  { group: 'furn',  type: 'tvconsole', label: 'Media Console/TV', w: 6.4, d: 1.6,  h: 5.2, defaultColor: '#7a5d43' },
-  { group: 'furn',  type: 'dining',    label: 'Dining Table (6)', w: 6.8, d: 3.4,  h: 2.6, defaultColor: '#9c7853' },
-  { group: 'furn',  type: 'stool',     label: 'Island Bar Stool', w: 1.4, d: 1.4,  h: 2.9, defaultColor: '#8d6e53' },
-  { group: 'furn',  type: 'kingbed',   label: 'King Bed + Tables',w: 6.6, d: 7.0,  h: 4.0, defaultColor: '#e5dfd5' },
-  { group: 'furn',  type: 'queenbed',  label: 'Queen Bed Set',    w: 5.3, d: 6.8,  h: 3.8, defaultColor: '#d9d2c7' },
-  { group: 'furn',  type: 'desk',      label: 'Office Desk Set',  w: 5.2, d: 2.6,  h: 2.6, defaultColor: '#997754' },
-  { group: 'furn',  type: 'bookshelf', label: 'Built-In Bookcase',w: 4.4, d: 1.2,  h: 6.5, defaultColor: '#edeae3' },
-  { group: 'furn',  type: 'patioset',  label: 'Patio Lounge Set', w: 6.0, d: 4.6,  h: 2.5, defaultColor: '#697278' },
+  { group: 'decor', type: 'ottoman',   label: 'Round Ottoman',    w: 2.4, d: 2.4,  h: 1.4, defaultColor: '#c7b8a1' },
+  { group: 'decor', type: 'plant',     label: 'Fiddle-Leaf Tree', w: 1.9, d: 1.9,  h: 5.2, defaultColor: '#3f6a45' },
+  { group: 'decor', type: 'rug',       label: 'Woven Area Rug',   w: 7.6, d: 9.6,  h: 0.05, defaultColor: '#dfd8cc' },
+  { group: 'furn',  type: 'sectional', label: 'L-Sectional Sofa', w: 7.8, d: 5.2,  h: 2.4, defaultColor: '#dfd9cf' },
+  { group: 'furn',  type: 'sofa',      label: '3-Seat Sofa',      w: 6.4, d: 2.55, h: 2.35, defaultColor: '#cbc3b7' },
+  { group: 'furn',  type: 'chair',     label: 'Lounge Chair',     w: 2.3, d: 2.3,  h: 2.35, defaultColor: '#8fa096' },
+  { group: 'furn',  type: 'coffee',    label: 'Oak Coffee Table', w: 3.7, d: 2.0,  h: 1.28, defaultColor: '#a6825c' },
+  { group: 'furn',  type: 'tvconsole', label: 'Media Console/TV', w: 5.4, d: 1.3,  h: 4.5, defaultColor: '#7a5d43' },
+  { group: 'furn',  type: 'dining',    label: 'Dining Table (6)', w: 6.0, d: 3.0,  h: 2.5, defaultColor: '#9c7853' },
+  { group: 'furn',  type: 'stool',     label: 'Island Bar Stool', w: 1.15,d: 1.15, h: 2.55, defaultColor: '#8d6e53' },
+  { group: 'furn',  type: 'kingbed',   label: 'King Bed + Tables',w: 6.33,d: 6.67, h: 3.35, defaultColor: '#e5dfd5' },
+  { group: 'furn',  type: 'queenbed',  label: 'Queen Bed Set',    w: 5.0, d: 6.67, h: 3.15, defaultColor: '#d9d2c7' },
+  { group: 'furn',  type: 'desk',      label: 'Office Desk Set',  w: 4.6, d: 2.1,  h: 2.5, defaultColor: '#997754' },
+  { group: 'furn',  type: 'bookshelf', label: 'Built-In Bookcase',w: 3.8, d: 1.0,  h: 6.0, defaultColor: '#edeae3' },
+  { group: 'furn',  type: 'patioset',  label: 'Patio Lounge Set', w: 5.0, d: 3.8,  h: 2.3, defaultColor: '#697278' },
   { group: 'furn',  type: 'car',       label: 'SUV / Vehicle',    w: 6.2, d: 15.0, h: 5.2, defaultColor: '#4e5d6c' },
   { group: 'furn',  type: 'workbench', label: 'Garage Workbench', w: 6.0, d: 2.4,  h: 3.1, defaultColor: '#8c694a' },
   { group: 'furn',  type: 'shelving',  label: 'Storage Shelving', w: 4.8, d: 1.6,  h: 6.5, defaultColor: '#5c636b' },
@@ -38,24 +38,24 @@ export function getDefaultFurniture() {
     { id: 5,  floor: 'main', type: 'plant',     x: 38.4, z: 52.8, rot: 0,   color: '#3f6a45' },
     { id: 6,  floor: 'main', type: 'floorlamp', x: 27.6, z: 52.8, rot: 0,   color: '#c9a66b' },
     { id: 7,  floor: 'main', type: 'dining',    x: 18.6, z: 58.4, rot: 90,  color: '#9c7853' },
-    { id: 8,  floor: 'main', type: 'stool',     x: 11.4, z: 55.4, rot: 90,  color: '#735840' },
-    { id: 9,  floor: 'main', type: 'stool',     x: 11.4, z: 57.3, rot: 90,  color: '#735840' },
-    { id: 10, floor: 'main', type: 'stool',     x: 11.4, z: 59.2, rot: 90,  color: '#735840' },
-    { id: 11, floor: 'main', type: 'stool',     x: 11.4, z: 61.1, rot: 90,  color: '#735840' },
+    { id: 8,  floor: 'main', type: 'stool',     x: 10.35,z: 55.6, rot: 90,  color: '#735840' },
+    { id: 9,  floor: 'main', type: 'stool',     x: 10.35,z: 57.3, rot: 90,  color: '#735840' },
+    { id: 10, floor: 'main', type: 'stool',     x: 10.35,z: 59.0, rot: 90,  color: '#735840' },
+    { id: 11, floor: 'main', type: 'stool',     x: 10.35,z: 60.7, rot: 90,  color: '#735840' },
     { id: 12, floor: 'main', type: 'desk',      x: 11.8, z: 74.8, rot: 0,   color: '#997754' },
-    { id: 13, floor: 'main', type: 'bookshelf', x: 11.8, z: 69.6, rot: 0,   color: '#edeae3' },
+    { id: 13, floor: 'main', type: 'bookshelf', x: 11.8, z: 69.5, rot: 0,   color: '#edeae3' },
     { id: 14, floor: 'main', type: 'chair',     x: 8.0,  z: 77.0, rot: 225, color: '#6e8075' },
     { id: 15, floor: 'main', type: 'console',   x: 20.8, z: 79.0, rot: 180, color: '#8d6e53' },
-    { id: 16, floor: 'main', type: 'kingbed',   x: 4.3,  z: 30.4, rot: 270, color: '#e6e0d6' },
-    { id: 17, floor: 'main', type: 'tvconsole', x: 16.9, z: 30.4, rot: 90,  color: '#7a5d43' },
+    { id: 16, floor: 'main', type: 'kingbed',   x: 4.10, z: 30.4, rot: 270, color: '#e6e0d6' },
+    { id: 17, floor: 'main', type: 'tvconsole', x: 17.05,z: 30.4, rot: 90,  color: '#7a5d43' },
     { id: 18, floor: 'main', type: 'patioset',  x: 32.8, z: 46.8, rot: 180, color: '#697278' },
     { id: 19, floor: 'main', type: 'car',       x: 21.0, z: 10.5, rot: 0,   color: '#52606e' },
     { id: 20, floor: 'main', type: 'car',       x: 38.2, z: 10.5, rot: 0,   color: '#8f969e' },
-    { id: 21, floor: 'second', type: 'sofa',    x: 16.5, z: 58.2, rot: 270, color: '#cbc3b7' },
-    { id: 22, floor: 'second', type: 'coffee',  x: 20.8, z: 58.2, rot: 90,  color: '#a6825c' },
-    { id: 23, floor: 'second', type: 'queenbed',x: 12.2, z: 75.8, rot: 180, color: '#dcd5ca' },
-    { id: 24, floor: 'second', type: 'queenbed',x: 4.0,  z: 56.2, rot: 270, color: '#d4dce0' },
-    { id: 25, floor: 'second', type: 'queenbed',x: 15.8, z: 39.2, rot: 0,   color: '#d8d0c5' },
+    { id: 21, floor: 'second', type: 'sofa',    x: 16.1, z: 58.2, rot: 270, color: '#cbc3b7' },
+    { id: 22, floor: 'second', type: 'coffee',  x: 20.4, z: 58.2, rot: 90,  color: '#a6825c' },
+    { id: 23, floor: 'second', type: 'queenbed',x: 12.2, z: 76.0, rot: 180, color: '#dcd5ca' },
+    { id: 24, floor: 'second', type: 'queenbed',x: 3.95, z: 56.2, rot: 270, color: '#d4dce0' },
+    { id: 25, floor: 'second', type: 'queenbed',x: 15.8, z: 39.1, rot: 0,   color: '#d8d0c5' },
     { id: 26, floor: 'basement', type: 'shelving', x: 26.5, z: 24.0, rot: 0, color: '#5c636b' },
     { id: 27, floor: 'basement', type: 'shelving', x: 32.0, z: 24.0, rot: 0, color: '#5c636b' },
   ];
@@ -253,35 +253,35 @@ export function buildFurnitureItem(item, mats, wallMode, showRoof, isSelected) {
       break;
     }
     case 'floorlamp': {
-      addShadowPad(1.8, 1.8, 0.015, 0.45);
-      addCyl(0.55, 0.62, 0.10, 0, 0, 0, item.color === '#c9a66b' ? brassMat : darkMet, 20);
-      addCyl(0.045, 0.055, 5.1, 0, 0.10, 0, item.color === '#c9a66b' ? brassMat : darkMet, 12);
+      addShadowPad(1.5, 1.5, 0.015, 0.42);
+      addCyl(0.46, 0.52, 0.08, 0, 0, 0, item.color === '#c9a66b' ? brassMat : darkMet, 20);
+      addCyl(0.036, 0.044, 4.9, 0, 0.08, 0, item.color === '#c9a66b' ? brassMat : darkMet, 12);
       const shade = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.54, 0.78, 1.15, 24, 1, true),
+        new THREE.CylinderGeometry(0.46, 0.66, 1.02, 24, 1, true),
         linenShade
       );
       shade.material.side = THREE.DoubleSide;
-      shade.position.set(0, 5.45, 0);
+      shade.position.set(0, 5.22, 0);
       shade.castShadow = true;
       g.add(shade);
-      const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.16, 12, 8), mats.get('emissive', '#fff5dc', 1, 1, 'Bulb', { emissiveIntensity: 2.2 }));
-      bulb.position.set(0, 5.35, 0);
+      const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.14, 12, 8), mats.get('emissive', '#fff5dc', 1, 1, 'Bulb', { emissiveIntensity: 2.2 }));
+      bulb.position.set(0, 5.14, 0);
       g.add(bulb);
       break;
     }
     case 'console': {
-      addShadowPad(5.0, 2.0, 0.015, 0.5);
-      addRounded(4.4, 0.18, 1.35, 0, 2.52, 0, woodMat, 0.04, 2);
-      addRounded(0.22, 2.52, 1.18, -1.9, 0, 0, woodMat, 0.03, 2);
-      addRounded(0.22, 2.52, 1.18,  1.9, 0, 0, woodMat, 0.03, 2);
-      addRounded(3.9, 0.12, 1.05, 0, 0.68, 0, woodMat, 0.03, 2);
+      addShadowPad(4.3, 1.6, 0.015, 0.48);
+      addRounded(3.8, 0.14, 1.15, 0, 2.41, 0, woodMat, 0.03, 2);
+      addRounded(0.16, 2.41, 1.00, -1.65, 0, 0, woodMat, 0.025, 2);
+      addRounded(0.16, 2.41, 1.00,  1.65, 0, 0, woodMat, 0.025, 2);
+      addRounded(3.35, 0.10, 0.90, 0, 0.62, 0, woodMat, 0.025, 2);
       // Lathe-turned sculptural vase
-      const vasePts = [new THREE.Vector2(0,0), new THREE.Vector2(0.22,0), new THREE.Vector2(0.32,0.32), new THREE.Vector2(0.24,0.68), new THREE.Vector2(0.13,0.88), new THREE.Vector2(0.16,0.96)];
+      const vasePts = [new THREE.Vector2(0,0), new THREE.Vector2(0.19,0), new THREE.Vector2(0.28,0.28), new THREE.Vector2(0.20,0.60), new THREE.Vector2(0.11,0.78), new THREE.Vector2(0.14,0.85)];
       const vase = new THREE.Mesh(new THREE.LatheGeometry(vasePts, 18), mats.get('ceramic', '#f2ede4'));
-      vase.position.set(-1.15, 2.70, 0); vase.castShadow = true; g.add(vase);
+      vase.position.set(-0.98, 2.55, 0); vase.castShadow = true; g.add(vase);
       // Table lamp
-      addCyl(0.16, 0.25, 0.55, 1.15, 2.70, 0, mats.get('ceramic', '#d9d1c5'), 16);
-      addCyl(0.32, 0.44, 0.68, 1.15, 3.22, 0, linenShade, 18);
+      addCyl(0.14, 0.21, 0.48, 0.98, 2.55, 0, mats.get('ceramic', '#d9d1c5'), 16);
+      addCyl(0.28, 0.38, 0.60, 0.98, 3.00, 0, linenShade, 18);
       break;
     }
     case 'curtain': {
@@ -293,215 +293,223 @@ export function buildFurnitureItem(item, mats, wallMode, showRoof, isSelected) {
           addCyl(0.14, 0.16, ch, px, 0.08, (p % 2 === 0 ? 0.06 : -0.06), fabricMat, 10);
         }
       }
-      const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 5.0, 10), darkMet);
+      const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 5.0, 10), darkMet);
       rod.rotation.z = Math.PI / 2;
       rod.position.set(0, ch + 0.12, 0);
       g.add(rod);
       break;
     }
     case 'ottoman': {
-      addShadowPad(3.1, 3.1, 0.015, 0.55);
-      addCyl(1.18, 1.14, 0.18, 0, 0, 0, oakMat, 24);
-      addCyl(1.30, 1.32, 1.18, 0, 0.18, 0, fabricMat, 24);
-      const top = new THREE.Mesh(new THREE.SphereGeometry(1.30, 24, 10, 0, Math.PI * 2, 0, Math.PI * 0.35), fabricMat);
-      top.scale.set(1, 0.25, 1);
-      top.position.y = 1.24;
+      addShadowPad(2.8, 2.8, 0.015, 0.50);
+      addCyl(1.06, 1.02, 0.16, 0, 0, 0, oakMat, 24);
+      addCyl(1.18, 1.20, 1.06, 0, 0.16, 0, fabricMat, 24);
+      const top = new THREE.Mesh(new THREE.SphereGeometry(1.18, 24, 10, 0, Math.PI * 2, 0, Math.PI * 0.35), fabricMat);
+      top.scale.set(1, 0.24, 1);
+      top.position.y = 1.12;
       top.castShadow = true; top.receiveShadow = true;
       g.add(top);
       break;
     }
     case 'plant': {
-      addShadowPad(2.4, 2.4, 0.015, 0.45);
-      g.add(buildOrganicPlant(mats, item.color, '#e6e0d6', 1.0));
+      addShadowPad(2.0, 2.0, 0.015, 0.42);
+      g.add(buildOrganicPlant(mats, item.color, '#e6e0d6', 0.88));
       break;
     }
     case 'rug': {
-      const rug = addRounded(8.6, 0.045, 10.6, 0, 0.0, 0, fabricMat, 0.02, 2);
+      const rug = addRounded(7.6, 0.04, 9.6, 0, 0.0, 0, fabricMat, 0.02, 2);
       rug.castShadow = false;
       // Subtle woven border band
-      const inner = addRounded(7.6, 0.052, 9.6, 0, 0.0, 0, fabricLit, 0.02, 1);
+      const inner = addRounded(6.8, 0.048, 8.8, 0, 0.0, 0, fabricLit, 0.02, 1);
       inner.castShadow = false;
       break;
     }
     case 'sectional': {
-      addShadowPad(10.0, 7.2, 0.015, 0.60);
-      // Tapered wood feet
-      for (const [lx, lz] of [[-4.2,-2.8],[4.2,-2.8],[-4.2,2.8],[-1.8,2.8],[4.2,-0.3]]) {
-        addCyl(0.09, 0.06, 0.26, lx, 0, lz, oakMat, 10);
+      // Sleek modern model-home L-sectional (7'-10" x 5'-2", crisp 4.2" track arms, 16" seat height, 28.5" back)
+      addShadowPad(8.6, 6.0, 0.015, 0.56);
+      for (const [lx, lz] of [[-3.65,-2.35],[3.65,-2.35],[-3.65,2.35],[-1.55,2.35],[3.65,-0.25]]) {
+        addCyl(0.075, 0.05, 0.26, lx, 0, lz, oakMat, 10);
       }
-      // Base frame + soft rounded seat cushions (3 main + 1 chaise!)
-      addRounded(9.0, 0.55, 3.1, 0, 0.24, -1.55, fabricDark, 0.10, 3);
-      addRounded(3.1, 0.55, 3.2, -2.95, 0.24, 1.50, fabricDark, 0.10, 3);
-      for (const cx of [-2.95, 0.0, 2.95]) {
-        addRounded(2.88, 0.62, 2.85, cx, 0.78, -1.45, fabricMat, 0.22, 4);
+      addRounded(7.8, 0.48, 2.55, 0, 0.24, -1.32, fabricDark, 0.08, 3);
+      addRounded(2.55, 0.48, 2.65, -2.62, 0.24, 1.28, fabricDark, 0.08, 3);
+      for (const cx of [-2.40, 0.0, 2.40]) {
+        addRounded(2.36, 0.58, 2.28, cx, 0.72, -1.24, fabricMat, 0.18, 4);
       }
-      addRounded(2.90, 0.62, 3.15, -2.95, 0.78, 1.50, fabricMat, 0.22, 4); // Chaise cushion
-      // Rounded backrest + 3 plush back pillows
-      addRounded(9.0, 1.65, 0.68, 0, 0.78, -2.76, fabricDark, 0.14, 3);
-      for (const cx of [-2.85, 0.0, 2.85]) {
-        addRounded(2.72, 1.18, 0.56, cx, 1.38, -2.26, fabricLit, 0.24, 4);
+      addRounded(2.38, 0.58, 2.62, -2.42, 0.72, 1.24, fabricMat, 0.18, 4); // Chaise cushion
+      // Sleek backrest + 3 tailored back cushions
+      addRounded(7.8, 1.48, 0.48, 0, 0.72, -2.36, fabricDark, 0.10, 3);
+      for (const cx of [-2.38, 0.0, 2.38]) {
+        addRounded(2.30, 1.04, 0.46, cx, 1.28, -1.94, fabricLit, 0.20, 4);
       }
-      // Rounded armrests
-      addRounded(0.62, 1.25, 6.2, -4.22, 0.78, 0.0, fabricDark, 0.16, 3);
-      addRounded(0.62, 1.25, 3.1,  4.22, 0.78, -1.55, fabricDark, 0.16, 3);
+      // Crisp 4.2" modern track armrests
+      addRounded(0.36, 1.06, 5.2, -3.72, 0.72, 0.0, fabricDark, 0.10, 3);
+      addRounded(0.36, 1.06, 2.55, 3.72, 0.72, -1.32, fabricDark, 0.10, 3);
       // Angled designer throw pillows
-      const p1 = addRounded(1.25, 1.05, 0.36, -3.45, 1.38, -1.78, accentPil, 0.16, 3);
+      const p1 = addRounded(1.08, 0.92, 0.30, -3.00, 1.28, -1.52, accentPil, 0.14, 3);
       p1.rotation.set(-0.22, 0.38, 0.08);
-      const p2 = addRounded(1.25, 1.05, 0.36, 3.45, 1.38, -1.78, pillowMat, 0.16, 3);
+      const p2 = addRounded(1.08, 0.92, 0.30,  3.00, 1.28, -1.52, pillowMat, 0.14, 3);
       p2.rotation.set(-0.22, -0.35, -0.06);
-      const p3 = addRounded(1.15, 0.95, 0.34, 0.55, 1.38, -1.85, accentPil, 0.15, 3);
+      const p3 = addRounded(0.98, 0.84, 0.28,  0.48, 1.28, -1.58, accentPil, 0.13, 3);
       p3.rotation.set(-0.20, -0.14, 0.04);
       break;
     }
     case 'sofa': {
-      addShadowPad(8.0, 3.6, 0.015, 0.55);
-      for (const [lx, lz] of [[-3.3,-1.2],[3.3,-1.2],[-3.3,1.2],[3.3,1.2]]) addCyl(0.08, 0.055, 0.28, lx, 0, lz, oakMat, 10);
-      addRounded(7.2, 0.52, 2.9, 0, 0.26, 0, fabricDark, 0.10, 3);
-      for (const cx of [-2.15, 0, 2.15]) {
-        addRounded(2.08, 0.58, 2.6, cx, 0.78, 0.08, fabricMat, 0.20, 4);
-        addRounded(2.02, 1.08, 0.52, cx, 1.34, -0.78, fabricLit, 0.22, 4);
+      // Sleek modern 3-seat sofa (6'-5" x 2'-7", crisp 4.2" track arms, 16" seat, 28" back)
+      addShadowPad(7.1, 3.2, 0.015, 0.52);
+      for (const [lx, lz] of [[-2.95,-1.05],[2.95,-1.05],[-2.95,1.05],[2.95,1.05]]) addCyl(0.07, 0.048, 0.28, lx, 0, lz, oakMat, 10);
+      addRounded(6.4, 0.46, 2.55, 0, 0.26, 0, fabricDark, 0.08, 3);
+      for (const cx of [-1.92, 0, 1.92]) {
+        addRounded(1.88, 0.56, 2.24, cx, 0.72, 0.06, fabricMat, 0.17, 4);
+        addRounded(1.84, 0.98, 0.44, cx, 1.26, -0.68, fabricLit, 0.18, 4);
       }
-      addRounded(7.2, 1.55, 0.62, 0, 0.78, -1.16, fabricDark, 0.14, 3);
-      addRounded(0.58, 1.18, 2.9, -3.32, 0.78, 0, fabricDark, 0.15, 3);
-      addRounded(0.58, 1.18, 2.9,  3.32, 0.78, 0, fabricDark, 0.15, 3);
-      const sp1 = addRounded(1.15, 0.95, 0.32, -2.55, 1.35, -0.32, pillowMat, 0.15, 3); sp1.rotation.set(-0.2, 0.32, 0.06);
-      const sp2 = addRounded(1.15, 0.95, 0.32,  2.55, 1.35, -0.32, accentPil, 0.15, 3); sp2.rotation.set(-0.2, -0.32, -0.06);
+      addRounded(6.4, 1.44, 0.46, 0, 0.72, -1.04, fabricDark, 0.10, 3);
+      addRounded(0.36, 1.04, 2.55, -3.02, 0.72, 0, fabricDark, 0.10, 3);
+      addRounded(0.36, 1.04, 2.55,  3.02, 0.72, 0, fabricDark, 0.10, 3);
+      const sp1 = addRounded(1.00, 0.84, 0.28, -2.35, 1.26, -0.26, pillowMat, 0.13, 3); sp1.rotation.set(-0.2, 0.32, 0.06);
+      const sp2 = addRounded(1.00, 0.84, 0.28,  2.35, 1.26, -0.26, accentPil, 0.13, 3); sp2.rotation.set(-0.2, -0.32, -0.06);
       break;
     }
     case 'chair': {
-      addShadowPad(3.2, 3.2, 0.015, 0.50);
-      for (const [lx, lz] of [[-1.05,-1.05],[1.05,-1.05],[-1.05,1.05],[1.05,1.05]]) addCyl(0.07, 0.05, 0.35, lx, 0, lz, oakMat, 10);
-      addRounded(2.6, 0.50, 2.5, 0, 0.34, 0, fabricDark, 0.12, 3);
-      addRounded(2.0, 0.52, 2.2, 0, 0.82, 0.10, fabricMat, 0.18, 4);
-      addRounded(2.5, 1.48, 0.56, 0, 0.84, -1.02, fabricDark, 0.16, 3);
-      addRounded(0.42, 1.05, 2.4, -1.1, 0.84, 0, fabricDark, 0.14, 3);
-      addRounded(0.42, 1.05, 2.4,  1.1, 0.84, 0, fabricDark, 0.14, 3);
+      // Compact modern accent lounge chair (2'-4" x 2'-4")
+      addShadowPad(2.7, 2.7, 0.015, 0.48);
+      for (const [lx, lz] of [[-0.90,-0.90],[0.90,-0.90],[-0.90,0.90],[0.90,0.90]]) addCyl(0.06, 0.042, 0.34, lx, 0, lz, oakMat, 10);
+      addRounded(2.3, 0.44, 2.25, 0, 0.34, 0, fabricDark, 0.10, 3);
+      addRounded(1.76, 0.48, 1.92, 0, 0.76, 0.08, fabricMat, 0.16, 4);
+      addRounded(2.26, 1.32, 0.44, 0, 0.78, -0.90, fabricDark, 0.12, 3);
+      addRounded(0.28, 0.92, 2.20, -1.00, 0.78, 0, fabricDark, 0.10, 3);
+      addRounded(0.28, 0.92, 2.20,  1.00, 0.78, 0, fabricDark, 0.10, 3);
       break;
     }
     case 'coffee': {
-      addShadowPad(4.8, 3.0, 0.015, 0.50);
-      addRounded(4.2, 0.20, 2.4, 0, 1.18, 0, woodMat, 0.06, 3);
-      addRounded(3.8, 0.12, 2.0, 0, 0.36, 0, woodMat, 0.04, 2);
-      for (const [lx, lz] of [[-1.85,-0.95],[1.85,-0.95],[-1.85,0.95],[1.85,0.95]]) {
-        addCyl(0.085, 0.07, 1.22, lx, 0, lz, woodMat, 12);
+      // Sleek 44" x 24" x 15.4" oak coffee table
+      addShadowPad(4.2, 2.5, 0.015, 0.48);
+      addRounded(3.7, 0.15, 2.0, 0, 1.13, 0, woodMat, 0.05, 3);
+      addRounded(3.35, 0.10, 1.65, 0, 0.34, 0, woodMat, 0.03, 2);
+      for (const [lx, lz] of [[-1.62,-0.78],[1.62,-0.78],[-1.62,0.78],[1.62,0.78]]) {
+        addCyl(0.07, 0.055, 1.16, lx, 0, lz, woodMat, 12);
       }
       // Styled coffee table book stack + ceramic bowl
-      addRounded(0.95, 0.14, 0.72, -0.85, 1.38, 0.15, mats.get('trim', '#eae5dc'), 0.02, 2);
-      addCyl(0.42, 0.24, 0.24, 0.75, 1.38, -0.1, mats.get('ceramic', '#f5f2eb'), 18);
+      addRounded(0.85, 0.12, 0.64, -0.75, 1.28, 0.12, mats.get('trim', '#eae5dc'), 0.02, 2);
+      addCyl(0.36, 0.20, 0.20, 0.68, 1.28, -0.08, mats.get('ceramic', '#f5f2eb'), 18);
       break;
     }
     case 'tvconsole': {
-      addShadowPad(7.0, 2.1, 0.015, 0.55);
-      addRounded(6.4, 1.65, 1.5, 0, 0.28, 0, woodMat, 0.05, 2);
-      for (const [lx, lz] of [[-2.9,-0.55],[2.9,-0.55],[-2.9,0.55],[2.9,0.55]]) addCyl(0.07, 0.05, 0.28, lx, 0, lz, darkMet, 10);
-      // Ultra-slim flatscreen TV with glossy glass screen
-      addRounded(5.4, 3.0, 0.12, 0, 2.35, -0.25, darkMet, 0.03, 2);
-      const screen = new THREE.Mesh(new THREE.BoxGeometry(5.22, 2.82, 0.14), mats.get('glass', '#15191f', 1, 1, 'TV_Screen', { opacity: 0.94 }));
-      screen.position.set(0, 3.85, -0.23);
+      // Sleek 65" x 15.6" low media console + crisp 55" slim TV
+      addShadowPad(6.0, 1.75, 0.015, 0.52);
+      addRounded(5.4, 1.48, 1.30, 0, 0.24, 0, woodMat, 0.04, 2);
+      for (const [lx, lz] of [[-2.42,-0.46],[2.42,-0.46],[-2.42,0.46],[2.42,0.46]]) addCyl(0.06, 0.042, 0.24, lx, 0, lz, darkMet, 10);
+      // Ultra-slim flatscreen TV (55" diagonal: 4.4' x 2.5')
+      addRounded(4.4, 2.50, 0.10, 0, 2.05, -0.22, darkMet, 0.025, 2);
+      const screen = new THREE.Mesh(new THREE.BoxGeometry(4.24, 2.34, 0.12), mats.get('glass', '#15191f', 1, 1, 'TV_Screen', { opacity: 0.94 }));
+      screen.position.set(0, 3.30, -0.20);
       g.add(screen);
       break;
     }
     case 'dining': {
-      addShadowPad(7.6, 5.6, 0.015, 0.45);
-      addRounded(6.8, 0.18, 3.3, 0, 2.38, 0, woodMat, 0.06, 3);
-      // Architectural tapered trestle legs
-      for (const lx of [-2.45, 2.45]) {
-        addCyl(0.14, 0.11, 2.4, lx, 0, -1.05, woodMat, 12);
-        addCyl(0.14, 0.11, 2.4, lx, 0,  1.05, woodMat, 12);
-        addRounded(0.18, 0.16, 2.2, lx, 0.45, 0, woodMat, 0.04, 2);
+      // Standard 72" x 36" x 30" 6-seat dining table with neatly tucked-in upholstered chairs!
+      addShadowPad(6.6, 4.6, 0.015, 0.42);
+      addRounded(6.0, 0.15, 3.0, 0, 2.35, 0, woodMat, 0.05, 3);
+      for (const lx of [-2.18, 2.18]) {
+        addCyl(0.11, 0.085, 2.36, lx, 0, -0.92, woodMat, 12);
+        addCyl(0.11, 0.085, 2.36, lx, 0,  0.92, woodMat, 12);
+        addRounded(0.14, 0.14, 1.95, lx, 0.42, 0, woodMat, 0.03, 2);
       }
-      // 6 sculpted upholstered dining chairs
-      for (const cx of [-2.05, 0, 2.05]) {
+      // 6 slim upholstered dining chairs neatly tucked under table apron (total span ~4.46'!)
+      for (const cx of [-1.85, 0, 1.85]) {
         for (const side of [-1, 1]) {
-          const cz = side * 2.15;
-          addRounded(1.48, 0.22, 1.45, cx, 1.38, cz, pillowMat, 0.08, 3);
-          addRounded(1.42, 1.25, 0.22, cx, 1.56, cz + side * 0.65, pillowMat, 0.09, 3);
-          for (const [lx, lz] of [[-0.58,-0.58],[0.58,-0.58],[-0.58,0.58],[0.58,0.58]]) {
-            addCyl(0.055, 0.04, 1.42, cx + lx, 0, cz + lz, oakMat, 8);
+          const cz = side * 1.62;
+          addRounded(1.28, 0.18, 1.24, cx, 1.38, cz, pillowMat, 0.07, 3);
+          addRounded(1.24, 1.12, 0.17, cx, 1.54, cz + side * 0.56, pillowMat, 0.08, 3);
+          for (const [lx, lz] of [[-0.50,-0.48],[0.50,-0.48],[-0.50,0.48],[0.50,0.48]]) {
+            addCyl(0.044, 0.032, 1.40, cx + lx, 0, cz + lz, oakMat, 8);
           }
         }
       }
       // Centerpiece ceramic bowl on table
-      addCyl(0.48, 0.26, 0.28, 0, 2.56, 0, mats.get('ceramic', '#f4f0e8'), 18);
+      addCyl(0.42, 0.22, 0.24, 0, 2.50, 0, mats.get('ceramic', '#f4f0e8'), 18);
       break;
     }
     case 'stool': {
-      addShadowPad(1.8, 1.8, 0.015, 0.45);
-      addRounded(1.38, 0.24, 1.35, 0, 2.02, 0, fabricMat, 0.10, 3);
-      addRounded(1.34, 0.68, 0.20, 0, 2.22, -0.58, fabricDark, 0.08, 3);
-      for (const [lx, lz] of [[-0.5,-0.5],[0.5,-0.5],[-0.5,0.5],[0.5,0.5]]) {
-        addCyl(0.055, 0.04, 2.05, lx, 0, lz, darkMet, 8);
+      // Sleek counter-height island bar stool (14" seat at 25.4" height, slim low back & slender black legs)
+      addShadowPad(1.45, 1.45, 0.015, 0.42);
+      addRounded(1.15, 0.17, 1.15, 0, 1.95, 0, fabricMat, 0.08, 3);
+      addRounded(1.10, 0.44, 0.14, 0, 2.11, -0.50, fabricDark, 0.06, 3);
+      for (const [lx, lz] of [[-0.44,-0.44],[0.44,-0.44],[-0.44,0.44],[0.44,0.44]]) {
+        addCyl(0.038, 0.028, 1.97, lx, 0, lz, darkMet, 8);
       }
-      addRounded(1.02, 0.06, 0.06, 0, 0.68, 0.48, darkMet, 0.02, 1);
+      addRounded(0.88, 0.045, 0.045, 0, 0.66, 0.42, darkMet, 0.015, 1);
       break;
     }
     case 'kingbed': {
-      addShadowPad(10.5, 7.6, 0.015, 0.55);
-      addRounded(6.6, 0.72, 7.0, 0, 0.22, 0, oakMat, 0.08, 2); // Platform bed frame
-      addRounded(6.35, 1.05, 6.75, 0, 0.88, 0.06, pillowMat, 0.22, 4); // Plush mattress
-      addRounded(6.48, 0.46, 5.15, 0, 1.56, 0.78, fabricMat, 0.18, 4); // Draped duvet
-      addRounded(6.52, 0.24, 1.85, 0, 1.84, 2.38, fabricDark, 0.10, 3); // Foot throw blanket
-      addRounded(6.8, 3.85, 0.38, 0, 0.22, -3.38, fabricDark, 0.12, 3); // Upholstered headboard
+      // True Eastern King (76" x 80" mattress, sleek low platform, 3'-4" upholstered headboard, compact nightstands)
+      addShadowPad(9.6, 7.2, 0.015, 0.52);
+      addRounded(6.50, 0.62, 6.80, 0, 0.20, 0, oakMat, 0.06, 2); // Sleek platform frame
+      addRounded(6.30, 0.84, 6.62, 0, 0.78, 0.05, pillowMat, 0.18, 4); // Plush mattress (sleep top ~1.62')
+      addRounded(6.40, 0.36, 4.95, 0, 1.38, 0.76, fabricMat, 0.15, 4); // Draped duvet
+      addRounded(6.44, 0.18, 1.65, 0, 1.60, 2.34, fabricDark, 0.08, 3); // Foot throw blanket
+      addRounded(6.58, 3.22, 0.28, 0, 0.20, -3.30, fabricDark, 0.10, 3); // Sleek upholstered headboard (3'-5" total)
       // Layered sleeping & euro pillows
-      for (const px of [-1.55, 1.55]) {
-        const bp = addRounded(2.45, 0.95, 0.45, px, 1.88, -2.82, pillowMat, 0.20, 4); bp.rotation.x = -0.22;
-        const fp = addRounded(2.15, 0.72, 0.36, px, 1.86, -2.30, accentPil, 0.16, 3); fp.rotation.x = -0.28;
+      for (const px of [-1.48, 1.48]) {
+        const bp = addRounded(2.32, 0.82, 0.38, px, 1.62, -2.76, pillowMat, 0.18, 4); bp.rotation.x = -0.22;
+        const fp = addRounded(1.98, 0.62, 0.30, px, 1.60, -2.28, accentPil, 0.14, 3); fp.rotation.x = -0.28;
       }
-      // Matching oak nightstands + warm ceramic bedside lamps
-      for (const nx of [-4.45, 4.45]) {
-        addRounded(1.85, 1.75, 1.55, nx, 0.22, -2.45, oakMat, 0.06, 2);
-        addCyl(0.18, 0.24, 0.48, nx, 1.97, -2.45, mats.get('ceramic', '#ece7df'), 14);
-        addCyl(0.32, 0.44, 0.65, nx, 2.42, -2.45, linenShade, 16);
+      // Compact modern oak nightstands + ceramic bedside lamps
+      for (const nx of [-4.10, 4.10]) {
+        addRounded(1.45, 1.48, 1.35, nx, 0.20, -2.42, oakMat, 0.05, 2);
+        addCyl(0.15, 0.20, 0.42, nx, 1.68, -2.42, mats.get('ceramic', '#ece7df'), 14);
+        addCyl(0.28, 0.38, 0.56, nx, 2.08, -2.42, linenShade, 16);
       }
       break;
     }
     case 'queenbed': {
-      addShadowPad(7.8, 7.2, 0.015, 0.55);
-      addRounded(5.3, 0.68, 6.8, 0, 0.22, 0, oakMat, 0.08, 2);
-      addRounded(5.05, 0.98, 6.55, 0, 0.84, 0.06, pillowMat, 0.20, 4);
-      addRounded(5.18, 0.42, 4.9, 0, 1.48, 0.72, fabricMat, 0.16, 4);
-      addRounded(5.5, 3.55, 0.34, 0, 0.22, -3.28, fabricDark, 0.12, 3);
-      for (const px of [-1.2, 1.2]) {
-        const bp = addRounded(1.95, 0.82, 0.42, px, 1.78, -2.72, pillowMat, 0.18, 4); bp.rotation.x = -0.22;
+      // True Queen (60" x 80" mattress, sleek low platform, 3'-2" headboard, compact nightstand)
+      addShadowPad(7.1, 7.0, 0.015, 0.52);
+      addRounded(5.15, 0.58, 6.75, 0, 0.20, 0, oakMat, 0.06, 2);
+      addRounded(4.98, 0.80, 6.55, 0, 0.74, 0.05, pillowMat, 0.17, 4);
+      addRounded(5.08, 0.34, 4.85, 0, 1.32, 0.72, fabricMat, 0.14, 4);
+      addRounded(5.26, 3.00, 0.26, 0, 0.20, -3.26, fabricDark, 0.10, 3);
+      for (const px of [-1.12, 1.12]) {
+        const bp = addRounded(1.85, 0.74, 0.36, px, 1.56, -2.72, pillowMat, 0.16, 4); bp.rotation.x = -0.22;
       }
-      addRounded(1.55, 1.68, 1.45, 3.55, 0.22, -2.35, oakMat, 0.06, 2);
-      addCyl(0.28, 0.38, 0.62, 3.55, 2.25, -2.35, linenShade, 14);
+      addRounded(1.35, 1.44, 1.30, 3.35, 0.20, -2.38, oakMat, 0.05, 2);
+      addCyl(0.14, 0.18, 0.38, 3.35, 1.64, -2.38, mats.get('ceramic', '#ece7df'), 14);
+      addCyl(0.24, 0.34, 0.52, 3.35, 2.00, -2.38, linenShade, 14);
       break;
     }
     case 'desk': {
-      addShadowPad(5.8, 4.4, 0.015, 0.45);
-      addRounded(5.2, 0.18, 2.5, 0, 2.38, 0, woodMat, 0.05, 2);
-      addRounded(0.55, 2.38, 2.25, -2.2, 0, 0, woodMat, 0.04, 2);
-      addRounded(0.55, 2.38, 2.25,  2.2, 0, 0, woodMat, 0.04, 2);
+      // Sleek 55" x 25" modern writing desk + compact ergonomic chair
+      addShadowPad(5.2, 3.8, 0.015, 0.42);
+      addRounded(4.6, 0.14, 2.1, 0, 2.36, 0, woodMat, 0.04, 2);
+      addRounded(0.36, 2.36, 1.92, -1.96, 0, 0, woodMat, 0.03, 2);
+      addRounded(0.36, 2.36, 1.92,  1.96, 0, 0, woodMat, 0.03, 2);
       // Slim monitor + stand
-      addCyl(0.06, 0.08, 0.52, 0, 2.56, -0.58, darkMet, 10);
-      addRounded(2.35, 1.32, 0.08, 0, 2.95, -0.52, darkMet, 0.03, 2);
-      // Ergonomic office chair
-      addCyl(0.08, 0.08, 1.25, 0, 0.12, 1.78, darkMet, 10);
-      addCyl(0.75, 0.75, 0.08, 0, 0.04, 1.78, darkMet, 12);
-      addRounded(1.75, 0.26, 1.65, 0, 1.35, 1.78, fabricDark, 0.10, 3);
-      addRounded(1.68, 1.42, 0.24, 0, 1.56, 2.48, fabricDark, 0.10, 3);
+      addCyl(0.05, 0.065, 0.46, 0, 2.50, -0.48, darkMet, 10);
+      addRounded(2.05, 1.16, 0.07, 0, 2.86, -0.44, darkMet, 0.025, 2);
+      // Compact ergonomic office chair
+      addCyl(0.065, 0.065, 1.22, 0, 0.12, 1.48, darkMet, 10);
+      addCyl(0.65, 0.65, 0.07, 0, 0.04, 1.48, darkMet, 12);
+      addRounded(1.52, 0.22, 1.42, 0, 1.32, 1.48, fabricDark, 0.09, 3);
+      addRounded(1.46, 1.24, 0.20, 0, 1.50, 2.10, fabricDark, 0.09, 3);
       break;
     }
     case 'bookshelf': {
-      addShadowPad(4.8, 1.6, 0.015, 0.50);
+      addShadowPad(4.2, 1.35, 0.015, 0.48);
       const cabMat = mats.get('cabinet', item.color);
-      addRounded(4.4, 6.5, 1.18, 0, 0, 0, cabMat, 0.04, 2);
-      for (const sy of [1.2, 2.45, 3.7, 4.95]) {
-        addRounded(4.05, 0.12, 1.05, 0, sy, 0.08, oakMat, 0.02, 2);
+      addRounded(3.8, 6.0, 1.00, 0, 0, 0, cabMat, 0.035, 2);
+      for (const sy of [1.1, 2.25, 3.4, 4.55]) {
+        addRounded(3.52, 0.10, 0.90, 0, sy, 0.06, oakMat, 0.02, 2);
         // Stylized books & ceramic accent on shelves
-        addRounded(0.75, 0.78, 0.58, -1.25, sy + 0.12, 0.08, mats.get('flat', '#5f6f79'), 0.03, 1);
-        addCyl(0.20, 0.24, 0.55, 1.1, sy + 0.12, 0.08, mats.get('ceramic', '#ebe6dc'), 12);
+        addRounded(0.66, 0.70, 0.50, -1.08, sy + 0.10, 0.06, mats.get('flat', '#5f6f79'), 0.03, 1);
+        addCyl(0.17, 0.21, 0.48, 0.96, sy + 0.10, 0.06, mats.get('ceramic', '#ebe6dc'), 12);
       }
       break;
     }
     case 'patioset': {
-      addShadowPad(6.6, 5.2, 0.015, 0.50);
-      addRounded(5.8, 0.85, 2.4, 0, 0.28, -1.4, fabricDark, 0.12, 3);
-      addRounded(5.5, 0.45, 2.2, 0, 0.88, -1.3, pillowMat, 0.14, 3);
-      addRounded(5.8, 1.15, 0.50, 0, 1.10, -2.38, fabricDark, 0.12, 3);
-      addRounded(3.5, 0.20, 1.85, 0, 1.15, 1.4, oakMat, 0.06, 2);
-      for (const [lx, lz] of [[-1.5,0.7],[1.5,0.7],[-1.5,2.1],[1.5,2.1]]) addCyl(0.08, 0.06, 1.15, lx, 0, lz, darkMet, 8);
+      addShadowPad(5.6, 4.4, 0.015, 0.48);
+      addRounded(5.0, 0.72, 2.05, 0, 0.24, -1.18, fabricDark, 0.10, 3);
+      addRounded(4.75, 0.38, 1.88, 0, 0.78, -1.10, pillowMat, 0.12, 3);
+      addRounded(5.0, 0.98, 0.40, 0, 0.98, -2.02, fabricDark, 0.10, 3);
+      addRounded(3.0, 0.16, 1.55, 0, 1.06, 1.12, oakMat, 0.05, 2);
+      for (const [lx, lz] of [[-1.28,0.52],[1.28,0.52],[-1.28,1.72],[1.28,1.72]]) addCyl(0.065, 0.05, 1.06, lx, 0, lz, darkMet, 8);
       break;
     }
     case 'car': {
