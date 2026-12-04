@@ -207,52 +207,52 @@ export function createPBRTextureLibrary() {
           cctx.beginPath(); cctx.ellipse(kx, ky, 8, 3, 0, 0, Math.PI * 2); cctx.fill();
         }
 
-        cctx.strokeStyle = 'rgba(58,46,34,0.34)'; cctx.lineWidth = 1.4;
+        cctx.strokeStyle = 'rgba(58,46,34,0.18)'; cctx.lineWidth = 0.9;
         cctx.strokeRect(sx + 0.5, r * rh + 0.5, w - 1, rh - 1);
-        hctx.strokeStyle = '#181818'; hctx.lineWidth = 2.2;
+        hctx.strokeStyle = '#525252'; hctx.lineWidth = 1.2;
         hctx.strokeRect(sx + 0.5, r * rh + 0.5, w - 1, rh - 1);
-        rctx.strokeStyle = '#e8e8e8'; rctx.lineWidth = 2.0;
+        rctx.strokeStyle = '#c8c8c8'; rctx.lineWidth = 1.2;
         rctx.strokeRect(sx + 0.5, r * rh + 0.5, w - 1, rh - 1);
       }
     }
     lib.lvp = {
       map: makeCanvasTex(colC, true),
-      normalMap: makeCanvasTex(heightToNormalCanvas(hgtC, 2.2), false),
+      normalMap: makeCanvasTex(heightToNormalCanvas(hgtC, 1.4), false),
       roughnessMap: makeCanvasTex(rghC, false),
-      normalScale: new THREE.Vector2(0.45, 0.45),
+      normalScale: new THREE.Vector2(0.28, 0.28),
       roughness: 0.42, metalness: 0.0, clearcoat: 0.22, clearcoatRoughness: 0.28
     };
   }
 
-  // 3. SOFT WOVEN CARPET & BOUCLÉ TEXTILE
+  // 3. SOFT PLUSH RESIDENTIAL CARPET & BOUCLÉ TEXTILE (fine micro-fiber weave!)
   {
     const S = 256;
     const colC = document.createElement('canvas'); colC.width = colC.height = S;
     const hgtC = document.createElement('canvas'); hgtC.width = hgtC.height = S;
     const cctx = colC.getContext('2d'), hctx = hgtC.getContext('2d');
     const rand = mulberry32(303);
-    cctx.fillStyle = '#e9e7e3'; cctx.fillRect(0, 0, S, S);
+    cctx.fillStyle = '#eceae6'; cctx.fillRect(0, 0, S, S);
     hctx.fillStyle = '#808080'; hctx.fillRect(0, 0, S, S);
-    for (let y = 0; y < S; y += 3) {
-      for (let x = 0; x < S; x += 3) {
-        const checker = ((x + y) % 6 === 0) ? 10 : -10;
-        const v = 224 + checker + Math.floor(rand() * 14);
+    for (let y = 0; y < S; y += 2) {
+      for (let x = 0; x < S; x += 2) {
+        const checker = ((x + y) % 4 === 0) ? 4 : -4;
+        const v = 230 + checker + Math.floor(rand() * 10);
         cctx.fillStyle = `rgb(${v},${v},${v - 1})`;
-        cctx.fillRect(x, y, 2.6, 2.6);
-        const hv = 128 + checker * 3 + Math.floor((rand() - 0.5) * 32);
+        cctx.fillRect(x, y, 1.9, 1.9);
+        const hv = 128 + checker * 2 + Math.floor((rand() - 0.5) * 20);
         hctx.fillStyle = `rgb(${hv},${hv},${hv})`;
-        hctx.fillRect(x, y, 2.6, 2.6);
+        hctx.fillRect(x, y, 1.9, 1.9);
       }
     }
     lib.carpet = {
       map: makeCanvasTex(colC, true),
-      normalMap: makeCanvasTex(heightToNormalCanvas(hgtC, 1.8), false),
-      normalScale: new THREE.Vector2(0.55, 0.55),
+      normalMap: makeCanvasTex(heightToNormalCanvas(hgtC, 1.1), false),
+      normalScale: new THREE.Vector2(0.28, 0.28),
       roughness: 0.94, metalness: 0.0, sheen: 0.45, sheenRoughness: 0.78
     };
   }
 
-  // 4. LARGE-FORMAT HONED PORCELAIN / MARBLE TILE (with real grout bevels!)
+  // 4. HONED PORCELAIN / SUBWAY TILE (crisp 1/8" thin grout lines!)
   {
     const S = 384;
     const colC = document.createElement('canvas'); colC.width = colC.height = S;
@@ -260,26 +260,26 @@ export function createPBRTextureLibrary() {
     const rghC = document.createElement('canvas'); rghC.width = rghC.height = S;
     const cctx = colC.getContext('2d'), hctx = hgtC.getContext('2d'), rctx = rghC.getContext('2d');
     const rand = mulberry32(404);
-    cctx.fillStyle = '#cac7c2'; cctx.fillRect(0, 0, S, S);
-    hctx.fillStyle = '#202020'; hctx.fillRect(0, 0, S, S);
-    rctx.fillStyle = '#d8d8d8'; rctx.fillRect(0, 0, S, S);
+    cctx.fillStyle = '#d4d1cc'; cctx.fillRect(0, 0, S, S);
+    hctx.fillStyle = '#484848'; hctx.fillRect(0, 0, S, S);
+    rctx.fillStyle = '#c8c8c8'; rctx.fillRect(0, 0, S, S);
 
     const cols = 2, rows = 4, cw = S / cols, rh = S / rows;
     for (let r = 0; r < rows; r++) {
       const sh = (r % 2) * (cw * 0.5);
       for (let c = -1; c <= cols; c++) {
         const x = c * cw + sh, y = r * rh;
-        const g = 238 + Math.floor(rand() * 14);
+        const g = 242 + Math.floor(rand() * 10);
         cctx.fillStyle = `rgb(${g},${g},${g - 1})`;
-        cctx.fillRect(x + 2.5, y + 2.5, cw - 5, rh - 5);
+        cctx.fillRect(x + 1.2, y + 1.2, cw - 2.4, rh - 2.4);
         hctx.fillStyle = '#e0e0e0';
-        hctx.fillRect(x + 2.5, y + 2.5, cw - 5, rh - 5);
+        hctx.fillRect(x + 1.2, y + 1.2, cw - 2.4, rh - 2.4);
         rctx.fillStyle = '#484848';
-        rctx.fillRect(x + 2.5, y + 2.5, cw - 5, rh - 5);
+        rctx.fillRect(x + 1.2, y + 1.2, cw - 2.4, rh - 2.4);
 
         for (let v = 0; v < 2; v++) {
-          cctx.strokeStyle = 'rgba(170,166,160,0.32)';
-          cctx.lineWidth = 1.4 + rand() * 1.2;
+          cctx.strokeStyle = 'rgba(170,166,160,0.18)';
+          cctx.lineWidth = 0.9 + rand() * 0.8;
           cctx.beginPath();
           cctx.moveTo(x + 3, y + 8 + rand() * (rh - 16));
           cctx.bezierCurveTo(
@@ -293,40 +293,40 @@ export function createPBRTextureLibrary() {
     }
     lib.tile = {
       map: makeCanvasTex(colC, true),
-      normalMap: makeCanvasTex(heightToNormalCanvas(hgtC, 2.4), false),
+      normalMap: makeCanvasTex(heightToNormalCanvas(hgtC, 1.5), false),
       roughnessMap: makeCanvasTex(rghC, false),
-      normalScale: new THREE.Vector2(0.55, 0.55),
+      normalScale: new THREE.Vector2(0.32, 0.32),
       roughness: 0.30, metalness: 0.0, clearcoat: 0.35, clearcoatRoughness: 0.22
     };
   }
 
-  // 5. VEINED QUARTZ / GRANITE COUNTERTOP (glossy polished stone!)
+  // 5. VEINED QUARTZ / GRANITE COUNTERTOP (delicate polished stone marbling!)
   {
     const S = 384;
     const colC = document.createElement('canvas'); colC.width = colC.height = S;
     const hgtC = document.createElement('canvas'); hgtC.width = hgtC.height = S;
     const cctx = colC.getContext('2d'), hctx = hgtC.getContext('2d');
     const rand = mulberry32(505);
-    cctx.fillStyle = '#f2f0ec'; cctx.fillRect(0, 0, S, S);
+    cctx.fillStyle = '#f4f2ee'; cctx.fillRect(0, 0, S, S);
     hctx.fillStyle = '#808080'; hctx.fillRect(0, 0, S, S);
-    for (let i = 0; i < 180; i++) {
-      const g = 212 + Math.floor(rand() * 34);
-      cctx.fillStyle = `rgba(${g},${g - 1},${g - 3},0.16)`;
-      cctx.beginPath(); cctx.arc(rand() * S, rand() * S, 6 + rand() * 24, 0, Math.PI * 2); cctx.fill();
+    for (let i = 0; i < 160; i++) {
+      const g = 220 + Math.floor(rand() * 28);
+      cctx.fillStyle = `rgba(${g},${g - 1},${g - 3},0.12)`;
+      cctx.beginPath(); cctx.arc(rand() * S, rand() * S, 4 + rand() * 14, 0, Math.PI * 2); cctx.fill();
     }
-    for (let v = 0; v < 18; v++) {
-      cctx.strokeStyle = v % 3 === 0 ? 'rgba(155,146,132,0.28)' : 'rgba(130,132,138,0.22)';
-      cctx.lineWidth = 1.0 + rand() * 2.2;
+    for (let v = 0; v < 16; v++) {
+      cctx.strokeStyle = v % 3 === 0 ? 'rgba(155,146,132,0.18)' : 'rgba(130,132,138,0.14)';
+      cctx.lineWidth = 0.65 + rand() * 1.1;
       cctx.beginPath();
       const x0 = rand() * S, y0 = rand() * S;
       cctx.moveTo(x0, y0);
-      cctx.bezierCurveTo(x0 + (rand()-0.5)*180, y0 + (rand()-0.5)*140, x0 + (rand()-0.5)*200, y0 + (rand()-0.5)*160, x0 + (rand()-0.5)*280, y0 + (rand()-0.5)*200);
+      cctx.bezierCurveTo(x0 + (rand()-0.5)*160, y0 + (rand()-0.5)*120, x0 + (rand()-0.5)*180, y0 + (rand()-0.5)*140, x0 + (rand()-0.5)*240, y0 + (rand()-0.5)*180);
       cctx.stroke();
     }
     lib.quartz = {
       map: makeCanvasTex(colC, true),
-      normalMap: makeCanvasTex(heightToNormalCanvas(hgtC, 0.3), false),
-      normalScale: new THREE.Vector2(0.08, 0.08),
+      normalMap: makeCanvasTex(heightToNormalCanvas(hgtC, 0.2), false),
+      normalScale: new THREE.Vector2(0.06, 0.06),
       roughness: 0.16, metalness: 0.0, clearcoat: 0.72, clearcoatRoughness: 0.10
     };
   }

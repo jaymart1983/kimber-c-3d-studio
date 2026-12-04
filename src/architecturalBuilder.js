@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { buildExteriorShrub, buildFurnitureItem } from './furnitureBuilder.js?v=7';
+import { buildExteriorShrub, buildFurnitureItem } from './furnitureBuilder.js?v=8';
 
 export const Y_BSMT = -10.0, H_BSMT = 9.0;
 export const Y_MAIN = 0.0,   H_MAIN = 9.0;
@@ -166,13 +166,13 @@ export function buildKimberScene(state, mats, opts = {}) {
     return m;
   };
 
-  // Recessed ceiling can light fixture (trim bezel + glowing diffuser lens)
+  // Slim 4" recessed LED wafer light fixture (modern trim bezel + warm diffuser lens)
   const addCanLight = (parent, x, ceilY, z) => {
-    const bezel = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 0.04, 16), trimMat);
-    bezel.position.set(x, ceilY - 0.02, z);
+    const bezel = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 0.025, 16), trimMat);
+    bezel.position.set(x, ceilY - 0.012, z);
     parent.add(bezel);
-    const lens = new THREE.Mesh(new THREE.CylinderGeometry(0.21, 0.21, 0.05, 14), warmLens);
-    lens.position.set(x, ceilY - 0.03, z);
+    const lens = new THREE.Mesh(new THREE.CylinderGeometry(0.135, 0.135, 0.03, 14), warmLens);
+    lens.position.set(x, ceilY - 0.018, z);
     parent.add(lens);
   };
 
@@ -218,10 +218,10 @@ export function buildKimberScene(state, mats, opts = {}) {
     floorDimGroup.add(g);
   };
 
-  // Detailed Shaker Cabinet builder (recessed door stiles/rails, toe-kick, matte black pulls!)
+  // Detailed Shaker Cabinet builder (refined door stiles/rails, toe-kick, slender matte-black bar pulls!)
   const addShakerCab = (parent, x0, y0, z0, x1, y1, z1, hexCol, faceAxis) => {
     const cabM = mats.get('cabinet', hexCol, 1, 1, 'Cabinet_Shaker');
-    const recM = mats.get('cabinet', '#' + new THREE.Color(hexCol).multiplyScalar(0.84).getHexString(), 1, 1, 'Cabinet_Recess');
+    const recM = mats.get('cabinet', '#' + new THREE.Color(hexCol).multiplyScalar(0.88).getHexString(), 1, 1, 'Cabinet_Recess');
     const isBase = (y1 - y0) < 3.2 && (y0 % 10) < 0.2;
     const toeH = isBase ? 0.30 : 0.0;
     if (isBase) {
@@ -234,34 +234,32 @@ export function buildKimberScene(state, mats, opts = {}) {
     }
     addBox(parent, x0, y0 + toeH, z0, x1, y1, z1, cabM);
 
-    const doorY0 = y0 + toeH + 0.08, doorY1 = y1 - 0.08;
-    const pullY0 = isBase ? (doorY1 - 0.58) : (doorY0 + 0.16);
-    const pullY1 = pullY0 + 0.44;
+    const doorY0 = y0 + toeH + 0.05, doorY1 = y1 - 0.05;
+    const pullY0 = isBase ? (doorY1 - 0.48) : (doorY0 + 0.14);
+    const pullY1 = pullY0 + 0.38;
     if (faceAxis === '+x' || faceAxis === '-x') {
       const fx = faceAxis === '+x' ? x1 : x0;
       const dir = faceAxis === '+x' ? 1 : -1;
-      const doors = Math.max(1, Math.round((z1 - z0) / 1.75));
+      const doors = Math.max(1, Math.round((z1 - z0) / 1.65));
       const dw = (z1 - z0) / doors;
       for (let i = 0; i < doors; i++) {
-        const dz0 = z0 + i * dw + 0.06, dz1 = z0 + (i + 1) * dw - 0.06;
-        // Shaker outer frame + recessed center panel
-        addBox(parent, fx, doorY0, dz0, fx + dir * 0.04, doorY1, dz1, cabM, false, true);
-        addBox(parent, fx + dir * 0.025, doorY0 + 0.18, dz0 + 0.16, fx + dir * 0.05, doorY1 - 0.18, dz1 - 0.16, recM, false, true);
-        // Matte black bar pull
-        const pz = dz0 + (dz1 - dz0) * 0.16;
-        addBox(parent, fx + dir * 0.05, pullY0, pz, fx + dir * 0.12, pullY1, pz + 0.045, darkMet, false, false);
+        const dz0 = z0 + i * dw + 0.035, dz1 = z0 + (i + 1) * dw - 0.035;
+        addBox(parent, fx, doorY0, dz0, fx + dir * 0.025, doorY1, dz1, cabM, false, true);
+        addBox(parent, fx + dir * 0.015, doorY0 + 0.14, dz0 + 0.13, fx + dir * 0.032, doorY1 - 0.14, dz1 - 0.13, recM, false, true);
+        const pz = dz0 + (dz1 - dz0) * 0.14;
+        addBox(parent, fx + dir * 0.032, pullY0, pz, fx + dir * 0.075, pullY1, pz + 0.022, darkMet, false, false);
       }
     } else {
       const fz = faceAxis === '+z' ? z1 : z0;
       const dir = faceAxis === '+z' ? 1 : -1;
-      const doors = Math.max(1, Math.round((x1 - x0) / 1.75));
+      const doors = Math.max(1, Math.round((x1 - x0) / 1.65));
       const dw = (x1 - x0) / doors;
       for (let i = 0; i < doors; i++) {
-        const dx0 = x0 + i * dw + 0.06, dx1 = x0 + (i + 1) * dw - 0.06;
-        addBox(parent, dx0, doorY0, fz, dx1, doorY1, fz + dir * 0.04, cabM, false, true);
-        addBox(parent, dx0 + 0.16, doorY0 + 0.18, fz + dir * 0.025, dx1 - 0.16, doorY1 - 0.18, fz + dir * 0.05, recM, false, true);
-        const px = dx0 + (dx1 - dx0) * 0.16;
-        addBox(parent, px, pullY0, fz + dir * 0.05, px + 0.045, pullY1, fz + dir * 0.12, darkMet, false, false);
+        const dx0 = x0 + i * dw + 0.035, dx1 = x0 + (i + 1) * dw - 0.035;
+        addBox(parent, dx0, doorY0, fz, dx1, doorY1, fz + dir * 0.025, cabM, false, true);
+        addBox(parent, dx0 + 0.13, doorY0 + 0.14, fz + dir * 0.015, dx1 - 0.13, doorY1 - 0.14, fz + dir * 0.032, recM, false, true);
+        const px = dx0 + (dx1 - dx0) * 0.14;
+        addBox(parent, px, pullY0, fz + dir * 0.032, px + 0.022, pullY1, fz + dir * 0.075, darkMet, false, false);
       }
     }
   };
@@ -413,16 +411,26 @@ export function buildKimberScene(state, mats, opts = {}) {
       }
     }
 
-    // Helper: add a solid wall segment with independent Side A (+Z) & Side B (-Z) PBR materials & 4" baseboards!
+    // Helper: add a solid wall segment with real-world scaled Side A (+Z) & Side B (-Z) PBR materials & refined 4" baseboards!
+    const wallTexScale = (kind) => {
+      if (kind === 'brick') return [4.0, 3.1];      // True 8"×2.67" residential modular brick
+      if (kind === 'siding') return [5.5, 5.2];     // True 6.2" Hardie lap siding / shiplap reveal
+      if (kind === 'tile') return [3.2, 3.2];       // Crisp 12"×18" accent wall tile
+      if (kind === 'lvp') return [5.5, 4.0];        // True 6" wood accent planking
+      return [5.0, 5.0];                            // Drywall / concrete
+    };
     const addSeg = (s0, s1, sy0, sy1, addBase = false, addCollision = false) => {
       const segW = s1 - s0, segH = sy1 - sy0;
       if (segW < 0.02 || segH < 0.02) return;
+      const [outSX, outSY] = wallTexScale(texOutKind);
+      const [aSX, aSY] = wallTexScale(texA);
+      const [bSX, bSY] = wallTexScale(texB);
       const matSideA = (isExterior && !flipOut)
-        ? mats.get(texOutKind, hexOut || hexA, Math.max(0.5, segW / 7), Math.max(0.5, segH / 7), `Wall_Ext_${texOutKind}`)
-        : mats.get(texA, hexA, Math.max(0.5, segW / 6), Math.max(0.5, segH / 6), `Wall_SideA_${texA}`);
+        ? mats.get(texOutKind, hexOut || hexA, Math.max(0.5, segW / outSX), Math.max(0.5, segH / outSY), `Wall_Ext_${texOutKind}`)
+        : mats.get(texA, hexA, Math.max(0.5, segW / aSX), Math.max(0.5, segH / aSY), `Wall_SideA_${texA}`);
       const matSideB = (isExterior && flipOut)
-        ? mats.get(texOutKind, hexOut || hexB, Math.max(0.5, segW / 7), Math.max(0.5, segH / 7), `Wall_Ext_${texOutKind}`)
-        : mats.get(texB, hexB, Math.max(0.5, segW / 6), Math.max(0.5, segH / 6), `Wall_SideB_${texB}`);
+        ? mats.get(texOutKind, hexOut || hexB, Math.max(0.5, segW / outSX), Math.max(0.5, segH / outSY), `Wall_Ext_${texOutKind}`)
+        : mats.get(texB, hexB, Math.max(0.5, segW / bSX), Math.max(0.5, segH / bSY), `Wall_SideB_${texB}`);
       const capMat = mats.get('drywall', '#' + new THREE.Color(hexIn).multiplyScalar(0.88).getHexString(), 1, 1, 'Wall_Cap');
 
       // BoxGeometry material order: [+X(0), -X(1), +Y(2), -Y(3), +Z(4=Side A), -Z(5=Side B)]
@@ -438,9 +446,9 @@ export function buildKimberScene(state, mats, opts = {}) {
       pickableWallMeshes.push(mesh);
       wallGrp.add(mesh);
 
-      // Crisp 4" satin white baseboard on interior faces
+      // Crisp 4" satin white baseboard on interior faces (slim 0.36" profile!)
       if (addBase && y0 >= -0.1 && sy0 <= 0.05 && sy1 > 0.42) {
-        const bH = 0.36, bT = 0.045;
+        const bH = 0.34, bT = 0.03;
         if (!isExterior || flipOut) addBox(wallGrp, s0, 0, thick/2, s1, bH, thick/2 + bT, trimMat, false, true);
         if (!isExterior || !flipOut) addBox(wallGrp, s0, 0, -thick/2 - bT, s1, bH, -thick/2, trimMat, false, true);
       }
@@ -476,23 +484,23 @@ export function buildKimberScene(state, mats, opts = {}) {
         const ow = s1 - s0, visH = oy1 - oy0, midS = (s0 + s1) / 2;
 
         if (op.type === 'window') {
-          // Black architectural sash + muntin grid + interior white window sill/casing + exterior header trim + reflective glass!
-          addBox(wallGrp, s0, oy0, -thick/2 - 0.03, s1, oy0 + 0.13, thick/2 + 0.03, darkMet);
+          // Slim black architectural sash + crisp muntin grid + refined interior sill + exterior header trim + glass!
+          addBox(wallGrp, s0, oy0, -thick/2 - 0.02, s1, oy0 + 0.09, thick/2 + 0.02, darkMet);
           if (oy1 >= sill + oh - 0.05) {
-            addBox(wallGrp, s0, oy1 - 0.13, -thick/2 - 0.03, s1, oy1, thick/2 + 0.03, darkMet);
+            addBox(wallGrp, s0, oy1 - 0.09, -thick/2 - 0.02, s1, oy1, thick/2 + 0.02, darkMet);
             if (isExterior) {
-              const exZ = outSign * (thick/2 + 0.06);
-              addBox(wallGrp, s0 - 0.22, oy1, exZ - 0.06, s1 + 0.22, oy1 + 0.34, exZ + 0.06, trimMat);
+              const exZ = outSign * (thick/2 + 0.045);
+              addBox(wallGrp, s0 - 0.16, oy1, exZ - 0.045, s1 + 0.16, oy1 + 0.24, exZ + 0.045, trimMat);
             }
           }
-          // Interior wood sill & side casings
-          const inZ = -outSign * (thick/2 + 0.05);
-          addBox(wallGrp, s0 - 0.18, oy0 - 0.12, inZ - 0.08, s1 + 0.18, oy0 + 0.02, inZ + 0.08, trimMat, false, true);
-          addBox(wallGrp, s0, oy0, -thick/2 - 0.03, s0 + 0.13, oy1, thick/2 + 0.03, darkMet);
-          addBox(wallGrp, s1 - 0.13, oy0, -thick/2 - 0.03, s1, oy1, thick/2 + 0.03, darkMet);
-          if (ow > 2.8) addBox(wallGrp, midS - 0.04, oy0, -0.06, midS + 0.04, oy1, 0.06, darkMet, false, false);
-          if (visH > 2.0) addBox(wallGrp, s0 + 0.12, oy0 + visH * 0.52 - 0.035, -0.05, s1 - 0.12, oy0 + visH * 0.52 + 0.035, 0.05, darkMet, false, false);
-          addBox(wallGrp, s0 + 0.12, oy0 + 0.12, -0.025, s1 - 0.12, oy1 - 0.12, 0.025, glassMat, false, false);
+          // Refined interior window sill
+          const inZ = -outSign * (thick/2 + 0.035);
+          addBox(wallGrp, s0 - 0.12, oy0 - 0.075, inZ - 0.055, s1 + 0.12, oy0 + 0.015, inZ + 0.055, trimMat, false, true);
+          addBox(wallGrp, s0, oy0, -thick/2 - 0.02, s0 + 0.09, oy1, thick/2 + 0.02, darkMet);
+          addBox(wallGrp, s1 - 0.09, oy0, -thick/2 - 0.02, s1, oy1, thick/2 + 0.02, darkMet);
+          if (ow > 2.8) addBox(wallGrp, midS - 0.025, oy0, -0.045, midS + 0.025, oy1, 0.045, darkMet, false, false);
+          if (visH > 2.0) addBox(wallGrp, s0 + 0.09, oy0 + visH * 0.52 - 0.024, -0.04, s1 - 0.09, oy0 + visH * 0.52 + 0.024, 0.04, darkMet, false, false);
+          addBox(wallGrp, s0 + 0.09, oy0 + 0.09, -0.02, s1 - 0.09, oy1 - 0.09, 0.02, glassMat, false, false);
 
           // Window wall always blocks walking
           if (!isUpperGRBand) {
@@ -503,16 +511,16 @@ export function buildKimberScene(state, mats, opts = {}) {
           }
         } else if (op.type === 'door' || op.type === 'extdoor') {
           const doorId = op.doorId || `D_${wallFloor}_${doorAutoSeq++}`;
-          // Interior & exterior white door jamb casing
-          addBox(wallGrp, s0 - 0.08, oy0, -thick/2 - 0.06, s0 + 0.10, oy1, thick/2 + 0.06, trimMat);
-          addBox(wallGrp, s1 - 0.10, oy0, -thick/2 - 0.06, s1 + 0.08, oy1, thick/2 + 0.06, trimMat);
-          if (oy1 >= sill + oh - 0.05) addBox(wallGrp, s0 - 0.08, oy1 - 0.04, -thick/2 - 0.06, s1 + 0.08, oy1 + 0.24, thick/2 + 0.06, trimMat);
+          // Crisp Craftsman white door jamb casing (slim 0.42" protrusion, 2.6" header!)
+          addBox(wallGrp, s0 - 0.06, oy0, -thick/2 - 0.035, s0 + 0.08, oy1, thick/2 + 0.035, trimMat);
+          addBox(wallGrp, s1 - 0.08, oy0, -thick/2 - 0.035, s1 + 0.06, oy1, thick/2 + 0.035, trimMat);
+          if (oy1 >= sill + oh - 0.05) addBox(wallGrp, s0 - 0.06, oy1 - 0.03, -thick/2 - 0.035, s1 + 0.06, oy1 + 0.21, thick/2 + 0.035, trimMat);
 
           const hingeEnd = op.hinge === 'end';
           const pivot = new THREE.Group();
-          pivot.position.set(hingeEnd ? (s1 - 0.10) : (s0 + 0.10), oy0, 0);
+          pivot.position.set(hingeEnd ? (s1 - 0.08) : (s0 + 0.08), oy0, 0);
           wallGrp.add(pivot);
-          registerDoorLeaf(pivot, ow - 0.20, visH - 0.04, 0.14, op.type === 'extdoor', false, hingeEnd ? -1 : 1, doorId);
+          registerDoorLeaf(pivot, ow - 0.16, visH - 0.04, 0.12, op.type === 'extdoor', false, hingeEnd ? -1 : 1, doorId);
 
           const isOpen = !!state.openDoors[doorId];
           const swingDir = op.swing || 1;
@@ -529,15 +537,15 @@ export function buildKimberScene(state, mats, opts = {}) {
         } else if (op.type === 'french' || op.type === 'closet') {
           const isCloset = op.type === 'closet';
           const doorId = op.doorId || `${isCloset ? 'DC' : 'DF'}_${wallFloor}_${doorAutoSeq++}`;
-          addBox(wallGrp, s0 - 0.08, oy0, -thick/2 - 0.06, s0 + 0.10, oy1, thick/2 + 0.06, trimMat);
-          addBox(wallGrp, s1 - 0.10, oy0, -thick/2 - 0.06, s1 + 0.08, oy1, thick/2 + 0.06, trimMat);
-          if (oy1 >= sill + oh - 0.05) addBox(wallGrp, s0 - 0.08, oy1 - 0.04, -thick/2 - 0.06, s1 + 0.08, oy1 + 0.24, thick/2 + 0.06, trimMat);
+          addBox(wallGrp, s0 - 0.06, oy0, -thick/2 - 0.035, s0 + 0.08, oy1, thick/2 + 0.035, trimMat);
+          addBox(wallGrp, s1 - 0.08, oy0, -thick/2 - 0.035, s1 + 0.06, oy1, thick/2 + 0.035, trimMat);
+          if (oy1 >= sill + oh - 0.05) addBox(wallGrp, s0 - 0.06, oy1 - 0.03, -thick/2 - 0.035, s1 + 0.06, oy1 + 0.21, thick/2 + 0.035, trimMat);
 
-          const leafW = (ow - 0.24) / 2;
-          const p1 = new THREE.Group(); p1.position.set(s0 + 0.10, oy0, 0); wallGrp.add(p1);
-          const p2 = new THREE.Group(); p2.position.set(s1 - 0.10, oy0, 0); wallGrp.add(p2);
-          registerDoorLeaf(p1, leafW, visH - 0.04, 0.12, false, !isCloset,  1, doorId, isCloset);
-          registerDoorLeaf(p2, leafW, visH - 0.04, 0.12, false, !isCloset, -1, doorId, isCloset);
+          const leafW = (ow - 0.20) / 2;
+          const p1 = new THREE.Group(); p1.position.set(s0 + 0.08, oy0, 0); wallGrp.add(p1);
+          const p2 = new THREE.Group(); p2.position.set(s1 - 0.08, oy0, 0); wallGrp.add(p2);
+          registerDoorLeaf(p1, leafW, visH - 0.04, 0.11, false, !isCloset,  1, doorId, isCloset);
+          registerDoorLeaf(p2, leafW, visH - 0.04, 0.11, false, !isCloset, -1, doorId, isCloset);
 
           const isOpen = !!state.openDoors[doorId];
           const swingDir = op.swing || 1;
@@ -776,43 +784,49 @@ export function buildKimberScene(state, mats, opts = {}) {
     addBox(mGrp, 0.0, y-0.95, 68.8, 25.8, y-0.02, 78.0, subM, false, true);
     addBox(mGrp, 5.8, y-0.95, 77.8, 25.8, y-0.02, 80.0, subM, false, true);
 
-    // Finish Floors (Wide-plank European Oak LVP, Plush Carpet, Large-Format Porcelain Tile)
+    // Finish Floors — True real-world tiling (6.3" wide-plank LVP, 12"×24" porcelain tile, fine plush residential carpet!)
     const fy = y + 0.02;
-    addBox(mGrp, 0.5, y-0.02, 50.6, 40.8, fy, 68.8, mats.get('lvp', lvpHex, 5, 3, 'Floor_Main_LVP'), false, true);
-    addBox(mGrp, 2.8, y-0.02, 47.0, 5.0, fy, 50.6, mats.get('lvp', lvpHex, 0.8, 0.8, 'Floor_Main_LVP'), false, true);
-    addBox(mGrp, 0.5, y-0.02, 68.8, 5.8, fy, 77.7, mats.get('tile', '#eae7e1', 2, 3, 'Floor_Pantry_Tile'), false, true);
-    addBox(mGrp, 18.2, y-0.02, 68.8, 25.8, fy, 79.8, mats.get('lvp', lvpHex, 1.2, 1.8, 'Floor_Main_LVP'), false, true);
-    addBox(mGrp, 18.0, y-0.02, 23.0, 23.0, fy, 50.8, mats.get('lvp', lvpHex, 1, 4.5, 'Floor_Main_LVP'), false, true);
-    addBox(mGrp, 12.4, y-0.02, 41.2, 18.0, fy, 46.8, mats.get('lvp', lvpHex, 1, 1, 'Floor_Main_LVP'), false, true);
-    addBox(mGrp, 23.0, y-0.02, 23.0, 40.8, fy, 29.6, mats.get('lvp', lvpHex, 2.5, 1, 'Floor_Main_LVP'), false, true);
-    addBox(mGrp, 0.5, y-0.02, 23.0, 18.0, fy, 37.8, mats.get('carpet', crpHex, 4, 3.5, 'Floor_Carpet'), false, true);
-    addBox(mGrp, 0.5, y-0.02, 38.0, 12.4, fy, 46.8, mats.get('carpet', crpHex, 3, 2, 'Floor_Carpet'), false, true);
-    addBox(mGrp, 5.9, y-0.02, 68.8, 18.2, fy, 79.8, mats.get('carpet', crpHex, 3, 2.8, 'Floor_Carpet'), false, true);
-    addBox(mGrp, 0.5, y-0.02, 7.4, 13.2, fy, 22.8, mats.get('tile', '#f3f1ed', 3.5, 4, 'Floor_OwnerBath_Tile'), false, true);
+    const addFloorSlab = (x0, z0, x1, z1, kind, hex, name) => {
+      const w = x1 - x0, d = z1 - z0;
+      const sx = kind === 'lvp' ? 6.5 : (kind === 'tile' ? 4.0 : 2.2);
+      const sy = kind === 'lvp' ? 4.2 : (kind === 'tile' ? 4.0 : 2.2);
+      addBox(mGrp, x0, y-0.02, z0, x1, fy, z1, mats.get(kind, hex, Math.max(0.5, w / sx), Math.max(0.5, d / sy), name), false, true);
+    };
+    addFloorSlab(0.5,  50.6, 40.8, 68.8, 'lvp',    lvpHex,    'Floor_Main_LVP');
+    addFloorSlab(2.8,  47.0, 5.0,  50.6, 'lvp',    lvpHex,    'Floor_Main_LVP');
+    addFloorSlab(0.5,  68.8, 5.8,  77.7, 'tile',   '#eae7e1', 'Floor_Pantry_Tile');
+    addFloorSlab(18.2, 68.8, 25.8, 79.8, 'lvp',    lvpHex,    'Floor_Main_LVP');
+    addFloorSlab(18.0, 23.0, 23.0, 50.8, 'lvp',    lvpHex,    'Floor_Main_LVP');
+    addFloorSlab(12.4, 41.2, 18.0, 46.8, 'lvp',    lvpHex,    'Floor_Main_LVP');
+    addFloorSlab(23.0, 23.0, 40.8, 29.6, 'lvp',    lvpHex,    'Floor_Main_LVP');
+    addFloorSlab(0.5,  23.0, 18.0, 37.8, 'carpet', crpHex,    'Floor_Carpet');
+    addFloorSlab(0.5,  38.0, 12.4, 46.8, 'carpet', crpHex,    'Floor_Carpet');
+    addFloorSlab(5.9,  68.8, 18.2, 79.8, 'carpet', crpHex,    'Floor_Carpet');
+    addFloorSlab(0.5,  7.4,  13.2, 22.8, 'tile',   '#f3f1ed', 'Floor_OwnerBath_Tile');
 
     // 3-Car Garage Concrete Slab + Mudroom Steps (sits cleanly above -0.55 exterior grade!)
     const gy = y - 0.45;
-    const garConc = mats.get('concrete', '#c8c6c2', 5, 4, 'Garage_Slab');
+    const garConc = mats.get('concrete', '#c8c6c2', 6, 5, 'Garage_Slab');
     addBox(mGrp, 13.4, gy-0.35, 0.0, 44.8, gy, 22.8, garConc, false, true);
     addBox(mGrp, 23.6, gy, 21.3, 26.8, gy+0.22, 22.6, garConc);
     addBox(mGrp, 23.6, gy+0.22, 21.9, 26.8, y-0.02, 22.6, garConc);
 
-    // Covered Patio & Front Covered Porch + Craftsman Bracketed Columns
-    const patioConc = mats.get('concrete', '#d8d5cf', 4, 2, 'Patio_Concrete');
+    // Covered Patio & Front Covered Porch + Sleek Craftsman Bracketed Columns
+    const patioConc = mats.get('concrete', '#d8d5cf', 4.5, 2.5, 'Patio_Concrete');
     addBox(mGrp, 23.0, y-0.55, 43.0, 41.0, y-0.04, 50.8, patioConc, false, true);
-    addBox(mGrp, 40.05, y-0.04, 43.05, 40.85, y+colH, 43.85, trimMat);
-    if (wallMode === 'full' || showRoof) addBox(mGrp, 23.2, y+h-0.7, 43.1, 40.9, y+h, 43.9, trimMat);
+    addBox(mGrp, 40.2, y-0.04, 43.1, 40.75, y+colH, 43.65, trimMat);
+    if (wallMode === 'full' || showRoof) addBox(mGrp, 23.2, y+h-0.58, 43.15, 40.85, y+h, 43.72, trimMat);
 
     addBox(mGrp, 25.8, y-0.55, 68.8, 41.0, y-0.04, 77.8, patioConc, false, true);
     addBox(mGrp, 31.2, y-0.55, 77.8, 35.8, y-0.28, 78.9, patioConc, false, true);
     for (const cx of [26.3, 33.4, 40.4]) {
-      // Sleek full-height white Craftsman porch posts with base collar & diagonal 45° knee braces (per Kimber-C-exterior.webp!)
-      addBox(mGrp, cx-0.38, y-0.04, 76.96, cx+0.38, y+0.55, 77.72, trimMat);
-      addBox(mGrp, cx-0.28, y+0.55, 77.06, cx+0.28, y+colH, 77.62, trimMat);
+      // Refined 5.5" full-height white Craftsman porch posts with slim base collar & sleek 45° knee braces!
+      addBox(mGrp, cx-0.29, y-0.04, 77.05, cx+0.29, y+0.42, 77.63, trimMat);
+      addBox(mGrp, cx-0.23, y+0.42, 77.11, cx+0.23, y+colH, 77.57, trimMat);
       if (wallMode === 'full' || showRoof) {
         const addBrace = (dirX) => {
-          const br = new THREE.Mesh(new THREE.BoxGeometry(1.75, 0.24, 0.28), trimMat);
-          br.position.set(cx + dirX * 0.72, y + h - 1.52, 77.34);
+          const br = new THREE.Mesh(new THREE.BoxGeometry(1.45, 0.17, 0.20), trimMat);
+          br.position.set(cx + dirX * 0.58, y + h - 1.24, 77.34);
           br.rotation.z = dirX * (Math.PI / 4);
           br.castShadow = true; mGrp.add(br);
         };
@@ -820,7 +834,7 @@ export function buildKimberScene(state, mats, opts = {}) {
         if (cx < 39.5) addBrace(1);
       }
     }
-    if (wallMode === 'full' || showRoof) addBox(mGrp, 25.8, y+h-0.9, 77.0, 41.0, y+h, 77.7, trimMat);
+    if (wallMode === 'full' || showRoof) addBox(mGrp, 25.8, y+h-0.68, 77.06, 41.0, y+h, 77.64, trimMat);
 
     // Main Floor Exterior Walls
     addWall(mGrp, 0.25, 7.4, 0.25, 22.8, y, h, 0.55, [], wallHex, sidHex, 'siding', true, false, { id:'W-OBATH-W', label:"Owner's Bath West Wall", floor:'main' });
@@ -886,34 +900,35 @@ export function buildKimberScene(state, mats, opts = {}) {
 
       if (state.options.greatRoomBeams) {
         const beamM = mats.get('lvp', '#' + new THREE.Color(lvpHex).multiplyScalar(0.75).getHexString(), 3, 1, 'GreatRoom_Wood_Beams');
-        for (const bz of [54.2, 59.8, 65.4]) addBox(mGrp, 25.8, H_GREAT - 0.85, bz - 0.35, 40.6, H_GREAT, bz + 0.35, beamM);
+        // Sleek 6.5"×5.5" architectural ceiling beams (true residential proportions!)
+        for (const bz of [54.2, 59.8, 65.4]) addBox(mGrp, 25.8, H_GREAT - 0.54, bz - 0.23, 40.6, H_GREAT, bz + 0.23, beamM);
         // Sculpted Matte Black Ceiling Fan suspended from 18'-1" ceiling
-        const downrod = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 3.6, 10), darkMet);
-        downrod.position.set(33.25, H_GREAT - 1.8, 59.75); mGrp.add(downrod);
-        const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.46, 0.38, 18), darkMet);
-        hub.position.set(33.25, H_GREAT - 3.65, 59.75); mGrp.add(hub);
+        const downrod = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 3.4, 10), darkMet);
+        downrod.position.set(33.25, H_GREAT - 1.7, 59.75); mGrp.add(downrod);
+        const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.35, 0.28, 18), darkMet);
+        hub.position.set(33.25, H_GREAT - 3.45, 59.75); mGrp.add(hub);
         for (let b = 0; b < 5; b++) {
-          const blade = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.05, 0.42), darkMet);
+          const blade = new THREE.Mesh(new THREE.BoxGeometry(2.35, 0.035, 0.34), darkMet);
           const ba = (b / 5) * Math.PI * 2;
-          blade.position.set(33.25 + Math.cos(ba) * 1.45, H_GREAT - 3.68, 59.75 + Math.sin(ba) * 1.45);
+          blade.position.set(33.25 + Math.cos(ba) * 1.30, H_GREAT - 3.48, 59.75 + Math.sin(ba) * 1.30);
           blade.rotation.y = -ba;
           mGrp.add(blade);
         }
       }
     }
 
-    // Great Room Fireplace Bump-In (Tactile Stacked Ledgestone + Hearth + Wood Mantel + Glowing Firebox!)
+    // Great Room Fireplace Bump-In (Slim 1'-0" projection, finely layered stacked ledgestone, crisp 3.8" mantel & 2.5" hearth!)
     if (state.options.fireplaceBumpIn) {
       const fpH = isTwoStoryGR ? H_GREAT : (wallMode === 'full' ? h : (wallMode === 'cutaway' ? 4.1 : 1.4));
       const fpOv = state.wallOverrides['W-GR-FP:A'] || state.wallOverrides['W-GR-FP:B'] || state.wallOverrides['W-GR-FP'];
       const chHex = fpOv && fpOv.color ? fpOv.color : wallHex;
-      const stoneM = mats.get('brick', '#9a8c7c', 2.5, 2.2, 'Fireplace_Ledgestone');
-      addBox(mGrp, 39.0, y, 57.3, 40.5, y + Math.min(fpH, 5.05), 62.3, stoneM);
-      if (fpH > 5.05) addBox(mGrp, 39.1, y+5.05, 57.4, 40.5, y+fpH, 62.2, mats.get('drywall', chHex, 1, 2, 'Fireplace_Chimney'));
-      if (fpH > 4.6) addBox(mGrp, 38.45, y+4.55, 56.9, 40.5, y+5.08, 62.7, trimMat);
-      addBox(mGrp, 38.65, y, 57.0, 40.5, y+0.32, 62.6, mats.get('quartz', '#c6c0b6', 1, 2, 'Fireplace_Hearth'));
-      addBox(mGrp, 38.92, y+0.95, 58.3, 39.25, y+3.35, 61.3, darkMet);
-      addBox(mGrp, 38.88, y+1.22, 58.68, 38.96, y+2.35, 60.92, mats.get('emissive', '#ff9d3b', 1, 1, 'Fireplace_Flame', { emissiveIntensity: 2.3 }), false, false);
+      const stoneM = mats.get('brick', '#9a8c7c', 2.0, 3.6, 'Fireplace_Ledgestone');
+      addBox(mGrp, 39.45, y, 57.3, 40.5, y + Math.min(fpH, 4.95), 62.3, stoneM);
+      if (fpH > 4.95) addBox(mGrp, 39.50, y+4.95, 57.35, 40.5, y+fpH, 62.25, mats.get('drywall', chHex, 1, 2, 'Fireplace_Chimney'));
+      if (fpH > 4.6) addBox(mGrp, 38.98, y+4.64, 57.05, 40.5, y+4.96, 62.55, trimMat);
+      addBox(mGrp, 39.15, y, 57.1, 40.5, y+0.22, 62.5, mats.get('quartz', '#c6c0b6', 1.5, 2.5, 'Fireplace_Hearth'));
+      addBox(mGrp, 39.38, y+0.92, 58.35, 39.62, y+3.18, 61.25, darkMet);
+      addBox(mGrp, 39.35, y+1.16, 58.70, 39.42, y+2.22, 60.90, mats.get('emissive', '#ff9d3b', 1, 1, 'Fireplace_Flame', { emissiveIntensity: 2.3 }), false, false);
     }
 
     // Front Brick Bay & Foyer Entry Door (hinged on South jamb swinging West into Foyer per C-Main.webp!)
@@ -1003,61 +1018,61 @@ export function buildKimberScene(state, mats, opts = {}) {
     // ---- DESIGNER KITCHEN MILLWORK, CONTINUOUS BUTLER'S PANTRY, BUILT-IN FRIDGE WALL & ISLAND ----
     const fixGrp = new THREE.Group(); fixGrp.name = 'Main_Fixtures'; mGrp.add(fixGrp);
     const cntMat = mats.get('quartz', cntHex, 2, 2, 'Countertop_Quartz');
-    const bksMat = mats.get('tile', '#f7f5f0', 4, 2, 'Kitchen_Backsplash_Tile');
+    const bksMat = mats.get('tile', '#f7f5f0', 18, 2.2, 'Kitchen_Backsplash_Tile');
     const upperH = state.options.chefKitchen ? 3.5 : 2.5;
 
-    // West Kitchen Counter (ends cleanly at North stair wall Z=50.85, and extends CONTINUOUSLY south past range all the way through Butler's Pantry to back wall Z=77.45!)
-    addShakerCab(fixGrp, 0.55, y, 50.85, 2.65, y+2.9, 58.2, cabHex, '+x');
-    addBox(fixGrp, 0.55, y+2.9, 50.85, 2.78, y+3.04, 58.2, cntMat);
-    addShakerCab(fixGrp, 0.55, y, 61.0, 2.65, y+2.9, 77.45, cabHex, '+x');
-    addBox(fixGrp, 0.55, y+2.9, 61.0, 2.78, y+3.04, 77.45, cntMat);
-    // Porcelain tile backsplash behind kitchen range, perimeter & Butler's Pantry counter
-    addBox(fixGrp, 0.53, y+3.04, 50.85, 0.60, y+Math.min(wallMode==='low'?3.2:4.65, 4.65), 77.45, bksMat, false, true);
+    // West Kitchen Counter (true 3cm quartz slab; ends cleanly at North stair wall Z=50.85, extends continuously through Butler's Pantry to Z=77.45!)
+    addShakerCab(fixGrp, 0.55, y, 50.85, 2.65, y+2.90, 58.2, cabHex, '+x');
+    addBox(fixGrp, 0.55, y+2.90, 50.85, 2.76, y+3.01, 58.2, cntMat);
+    addShakerCab(fixGrp, 0.55, y, 61.0, 2.65, y+2.90, 77.45, cabHex, '+x');
+    addBox(fixGrp, 0.55, y+2.90, 61.0, 2.76, y+3.01, 77.45, cntMat);
+    // Crisp elongated subway tile backsplash behind kitchen range, perimeter & Butler's Pantry counter
+    addBox(fixGrp, 0.53, y+3.01, 50.85, 0.59, y+Math.min(wallMode==='low'?3.2:4.65, 4.65), 77.45, bksMat, false, true);
 
     // Slide-in 30" Stainless Gas Range with cooktop grates, glass oven window & stainless handle
-    addBox(fixGrp, 0.6, y, 58.3, 2.82, y+3.04, 60.9, steelMat);
-    addBox(fixGrp, 0.78, y+3.04, 58.48, 2.65, y+3.12, 60.72, darkMet);
-    addBox(fixGrp, 2.80, y+0.85, 58.62, 2.87, y+2.25, 60.58, mats.get('glass', '#181c22', 1, 1, 'Oven_Glass', { opacity: 0.90 }));
-    addBox(fixGrp, 2.86, y+2.42, 58.55, 2.98, y+2.50, 60.65, steelMat);
+    addBox(fixGrp, 0.6, y, 58.3, 2.80, y+3.01, 60.9, steelMat);
+    addBox(fixGrp, 0.78, y+3.01, 58.48, 2.65, y+3.08, 60.72, darkMet);
+    addBox(fixGrp, 2.78, y+0.85, 58.62, 2.84, y+2.25, 60.58, mats.get('glass', '#181c22', 1, 1, 'Oven_Glass', { opacity: 0.90 }));
+    addBox(fixGrp, 2.84, y+2.42, 58.55, 2.93, y+2.48, 60.65, steelMat);
 
     if (wallMode === 'full' || showRoof) {
-      addShakerCab(fixGrp, 0.55, y+4.65, 51.0, 1.68, y+4.65+upperH, 55.2, cabHex, '+x');
-      addShakerCab(fixGrp, 0.55, y+4.65, 63.6, 1.68, y+4.65+upperH, 68.4, cabHex, '+x');
-      // Butler's Pantry open wood shelves + upper white cabinetry + hanging glass pendant light!
-      for (const sy of [4.6, 5.8, 7.0]) addBox(fixGrp, 0.55, y+sy, 69.2, 1.65, y+sy+0.10, 73.2, mats.get('lvp', lvpHex, 1, 1, 'Pantry_Shelf'));
-      addShakerCab(fixGrp, 0.55, y+4.65, 73.3, 1.75, y+8.3, 77.35, '#f3f1ec', '+x');
-      const prod = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 1.85, 8), darkMet);
+      addShakerCab(fixGrp, 0.55, y+4.65, 51.0, 1.65, y+4.65+upperH, 55.2, cabHex, '+x');
+      addShakerCab(fixGrp, 0.55, y+4.65, 63.6, 1.65, y+4.65+upperH, 68.4, cabHex, '+x');
+      // Butler's Pantry open wood shelves + upper white cabinetry + sleek hanging glass pendant light!
+      for (const sy of [4.6, 5.8, 7.0]) addBox(fixGrp, 0.55, y+sy, 69.2, 1.55, y+sy+0.08, 73.2, mats.get('lvp', lvpHex, 1, 1, 'Pantry_Shelf'));
+      addShakerCab(fixGrp, 0.55, y+4.65, 73.3, 1.70, y+8.3, 77.35, '#f3f1ec', '+x');
+      const prod = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 1.85, 8), darkMet);
       prod.position.set(4.15, y + h - 0.92, 73.3); fixGrp.add(prod);
-      const pshade = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.52, 0.62, 18, 1, true), mats.get('glass', '#fff8eb', 1, 1, 'Pantry_Pendant_Glass', { opacity: 0.45 }));
-      pshade.material.side = THREE.DoubleSide; pshade.position.set(4.15, y + h - 2.0, 73.3); fixGrp.add(pshade);
-      const pbulb = new THREE.Mesh(new THREE.SphereGeometry(0.18, 12, 8), warmLens);
-      pbulb.position.set(4.15, y + h - 2.02, 73.3); fixGrp.add(pbulb);
+      const pshade = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.36, 0.52, 18, 1, true), mats.get('glass', '#fff8eb', 1, 1, 'Pantry_Pendant_Glass', { opacity: 0.45 }));
+      pshade.material.side = THREE.DoubleSide; pshade.position.set(4.15, y + h - 1.98, 73.3); fixGrp.add(pshade);
+      const pbulb = new THREE.Mesh(new THREE.SphereGeometry(0.11, 12, 8), warmLens);
+      pbulb.position.set(4.15, y + h - 2.00, 73.3); fixGrp.add(pbulb);
 
       if (state.options.chefKitchen) {
-        addBox(fixGrp, 0.55, y+5.25, 58.2, 2.35, y+6.0, 61.0, steelMat);
-        addBox(fixGrp, 0.55, y+6.0, 59.0, 1.55, y+h, 60.2, steelMat);
+        addBox(fixGrp, 0.55, y+5.30, 58.2, 2.25, y+5.92, 61.0, steelMat);
+        addBox(fixGrp, 0.55, y+5.92, 59.08, 1.48, y+h, 60.12, steelMat);
       } else {
-        addBox(fixGrp, 0.55, y+4.8, 58.3, 1.85, y+6.3, 60.9, steelMat);
+        addBox(fixGrp, 0.55, y+4.85, 58.3, 1.78, y+6.20, 60.9, steelMat);
       }
-      // Sculpted Matte-Black Acadia Island Pendants (aligned over shifted island!)
+      // Sculpted Matte-Black Acadia Island Pendants (sleek 11" shades + 3" Edison bulbs!)
       for (const pz of [56.4, 60.0]) {
-        const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, h - 6.25, 8), darkMet);
+        const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.024, h - 6.25, 8), darkMet);
         rod.position.set(8.6, y + 6.25 + (h - 6.25)/2, pz); fixGrp.add(rod);
-        const shade = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.62, 0.72, 22, 1, true), darkMet);
+        const shade = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.46, 0.58, 22, 1, true), darkMet);
         shade.material.side = THREE.DoubleSide;
-        shade.position.set(8.6, y + 5.92, pz); shade.castShadow = true; fixGrp.add(shade);
-        const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.24, 14, 10), warmLens);
-        bulb.position.set(8.6, y + 5.64, pz); fixGrp.add(bulb);
+        shade.position.set(8.6, y + 5.96, pz); shade.castShadow = true; fixGrp.add(shade);
+        const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.13, 14, 10), warmLens);
+        bulb.position.set(8.6, y + 5.76, pz); fixGrp.add(bulb);
       }
-      // Dining Room Modern 6-Globe Chandelier (centered over dining table at X=18.6, Z=58.4!)
-      const drod = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, h - 6.35, 10), darkMet);
+      // Dining Room Modern 6-Globe Chandelier (refined ring & 3.5" warm globes centered at X=18.6, Z=58.4!)
+      const drod = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.028, h - 6.35, 10), darkMet);
       drod.position.set(18.6, y + 6.35 + (h - 6.35)/2, 58.4); fixGrp.add(drod);
-      const ring = new THREE.Mesh(new THREE.TorusGeometry(1.45, 0.055, 10, 28), darkMet);
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(1.32, 0.032, 10, 28), darkMet);
       ring.rotation.x = Math.PI / 2; ring.position.set(18.6, y + 6.35, 58.4); fixGrp.add(ring);
       for (let g = 0; g < 6; g++) {
         const ga = (g / 6) * Math.PI * 2;
-        const globe = new THREE.Mesh(new THREE.SphereGeometry(0.22, 12, 8), warmLens);
-        globe.position.set(18.6 + Math.cos(ga) * 1.45, y + 6.56, 58.4 + Math.sin(ga) * 1.45);
+        const globe = new THREE.Mesh(new THREE.SphereGeometry(0.145, 12, 8), warmLens);
+        globe.position.set(18.6 + Math.cos(ga) * 1.32, y + 6.50, 58.4 + Math.sin(ga) * 1.32);
         fixGrp.add(globe);
       }
     }
@@ -1074,10 +1089,10 @@ export function buildKimberScene(state, mats, opts = {}) {
       addBox(fixGrp, 9.57, y, 66.25, 12.83, y + frH, 68.55, steelMat);
       if (frH > 3.5) {
         addBox(fixGrp, 11.18, y + 2.0, 66.20, 11.22, y + frH, 66.25, darkMet, false, false);
-        addBox(fixGrp, 10.95, y + 3.1, 66.08, 11.02, y + 5.2, 66.22, steelMat);
-        addBox(fixGrp, 11.38, y + 3.1, 66.08, 11.45, y + 5.2, 66.22, steelMat);
-        addBox(fixGrp, 9.57, y + 1.98, 66.20, 12.83, y + 2.03, 66.25, darkMet, false, false);
-        addBox(fixGrp, 10.2, y + 1.62, 66.08, 12.2, y + 1.69, 66.22, steelMat);
+        addBox(fixGrp, 10.97, y + 3.1, 66.10, 11.02, y + 5.1, 66.22, steelMat);
+        addBox(fixGrp, 11.38, y + 3.1, 66.10, 11.43, y + 5.1, 66.22, steelMat);
+        addBox(fixGrp, 9.57, y + 1.98, 66.20, 12.83, y + 2.02, 66.25, darkMet, false, false);
+        addBox(fixGrp, 10.2, y + 1.62, 66.10, 12.2, y + 1.67, 66.22, steelMat);
       }
       if (wallMode === 'full' || showRoof) {
         addShakerCab(fixGrp, 9.52, y + 6.15, 66.25, 12.88, y + 8.35, 68.55, cabHex, '-z');
@@ -1086,34 +1101,34 @@ export function buildKimberScene(state, mats, opts = {}) {
       addShakerCab(fixGrp, 12.95, y, 66.25, 16.70, y + wallCabH, 68.55, cabHex, '-z');
       // Clean crown molding top cap in full height
       if (wallMode === 'full' || showRoof) {
-        addBox(fixGrp, 6.05, y + 8.35, 66.18, 16.75, y + 8.62, 68.58, trimMat);
+        addBox(fixGrp, 6.05, y + 8.35, 66.20, 16.75, y + 8.56, 68.58, trimMat);
       }
       colliders.push({ floor: 'main', x0: 6.05, z0: 66.15, x1: 16.75, z1: 68.65, doorId: null });
     }
 
-    // 4×8 Kitchen Island (shifted North to Z=54.4..62.0 for spacious 4'-0" aisle in front of counter-depth fridge wall!)
-    addShakerCab(fixGrp, 6.6, y, 54.4, 9.7, y+2.9, 62.0, islHex, '-x');
-    addBox(fixGrp, 6.45, y+2.9, 54.25, 10.75, y+3.06, 62.15, cntMat);
-    addBox(fixGrp, 7.2, y+2.94, 56.8, 8.9, y+3.08, 59.6, darkMet);
+    // 4×8 Kitchen Island (3cm quartz slab + sleek matte-black gooseneck faucet!)
+    addShakerCab(fixGrp, 6.6, y, 54.4, 9.7, y+2.90, 62.0, islHex, '-x');
+    addBox(fixGrp, 6.48, y+2.90, 54.28, 10.72, y+3.01, 62.12, cntMat);
+    addBox(fixGrp, 7.2, y+2.92, 56.8, 8.9, y+3.03, 59.6, darkMet);
     const faucetCurve = new THREE.CatmullRomCurve3([
-      new THREE.Vector3(9.12, y+3.06, 58.2),
-      new THREE.Vector3(9.12, y+4.05, 58.2),
-      new THREE.Vector3(8.88, y+4.32, 58.2),
-      new THREE.Vector3(8.62, y+4.02, 58.2),
+      new THREE.Vector3(9.10, y+3.01, 58.2),
+      new THREE.Vector3(9.10, y+3.95, 58.2),
+      new THREE.Vector3(8.88, y+4.18, 58.2),
+      new THREE.Vector3(8.64, y+3.92, 58.2),
     ]);
-    fixGrp.add(new THREE.Mesh(new THREE.TubeGeometry(faucetCurve, 14, 0.045, 8, false), darkMet));
+    fixGrp.add(new THREE.Mesh(new THREE.TubeGeometry(faucetCurve, 14, 0.026, 8, false), darkMet));
 
     // ---- OWNER'S BATH SPA SUITE (SCULPTED FREESTANDING OVAL TUB, FRAMELESS GLASS SHOWER, MIRRORS & SCONCES) ----
-    addBox(fixGrp, 4.1, y, 7.7, 9.3, y+0.24, 13.8, mats.get('tile', '#eae7e1', 3, 3, 'Shower_Floor_Tile'), false, true);
+    addBox(fixGrp, 4.1, y, 7.7, 9.3, y+0.20, 13.8, mats.get('tile', '#eae7e1', 4.5, 4.5, 'Shower_Floor_Tile'), false, true);
     const shwrH = wallMode === 'low' ? 1.4 : (wallMode === 'cutaway' ? 4.0 : 7.4);
-    addBox(fixGrp, 4.1, y+0.24, 13.68, 9.3, y+shwrH, 13.78, shwrGlass, false, false);
-    addBox(fixGrp, 4.1, y+0.24, 13.65, 4.18, y+shwrH, 13.81, darkMet);
-    addBox(fixGrp, 9.22, y+0.24, 13.65, 9.3, y+shwrH, 13.81, darkMet);
+    addBox(fixGrp, 4.1, y+0.20, 13.68, 9.3, y+shwrH, 13.76, shwrGlass, false, false);
+    addBox(fixGrp, 4.1, y+0.20, 13.66, 4.15, y+shwrH, 13.78, darkMet);
+    addBox(fixGrp, 9.25, y+0.20, 13.66, 9.3, y+shwrH, 13.78, darkMet);
     if (shwrH > 6.5) {
-      // Matte black rain showerhead
-      addBox(fixGrp, 6.65, y+7.0, 7.7, 6.75, y+7.1, 8.8, darkMet);
-      const rain = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.08, 18), darkMet);
-      rain.position.set(6.7, y+6.95, 8.8); fixGrp.add(rain);
+      // Sleek matte black rain showerhead
+      addBox(fixGrp, 6.67, y+7.0, 7.7, 6.73, y+7.06, 8.75, darkMet);
+      const rain = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 0.05, 18), darkMet);
+      rain.position.set(6.7, y+6.96, 8.75); fixGrp.add(rain);
     }
 
     // Sculpted Elliptical Freestanding Soaking Tub via LatheGeometry!
@@ -1123,37 +1138,40 @@ export function buildKimberScene(state, mats, opts = {}) {
       new THREE.Vector2(1.04, 1.86), new THREE.Vector2(0.92, 0.35), new THREE.Vector2(0.0, 0.35)
     ];
     const tubMesh = new THREE.Mesh(new THREE.LatheGeometry(tubPts, 28), ceramMat);
-    tubMesh.scale.set(1.08, 1.0, 2.05);
+    tubMesh.scale.set(1.05, 1.0, 1.98);
     tubMesh.position.set(11.3, y, 10.8);
     tubMesh.castShadow = true; tubMesh.receiveShadow = true;
     fixGrp.add(tubMesh);
-    // Floor-mounted matte black tub filler
+    // Sleek floor-mounted matte black tub filler
     const fillerCurve = new THREE.CatmullRomCurve3([
-      new THREE.Vector3(12.65, y, 10.8), new THREE.Vector3(12.65, y+2.45, 10.8), new THREE.Vector3(12.25, y+2.58, 10.8), new THREE.Vector3(12.05, y+2.35, 10.8)
+      new THREE.Vector3(12.65, y, 10.8), new THREE.Vector3(12.65, y+2.42, 10.8), new THREE.Vector3(12.28, y+2.54, 10.8), new THREE.Vector3(12.08, y+2.34, 10.8)
     ]);
-    fixGrp.add(new THREE.Mesh(new THREE.TubeGeometry(fillerCurve, 12, 0.05, 8, false), darkMet));
+    fixGrp.add(new THREE.Mesh(new THREE.TubeGeometry(fillerCurve, 12, 0.032, 8, false), darkMet));
 
-    // Double Vanity + Porcelain Undermount Sinks + Framed Mirrors + Warm Sconces
-    addShakerCab(fixGrp, 11.2, y, 14.2, 13.15, y+2.9, 22.4, cabHex, '-x');
-    addBox(fixGrp, 11.08, y+2.9, 14.1, 13.2, y+3.04, 22.5, cntMat);
+    // Double Vanity + 3cm Quartz + Porcelain Undermount Sinks + Slim Framed Mirrors + Designer Sconces
+    addShakerCab(fixGrp, 11.2, y, 14.2, 13.15, y+2.90, 22.4, cabHex, '-x');
+    addBox(fixGrp, 11.10, y+2.90, 14.12, 13.20, y+3.01, 22.48, cntMat);
     for (const sz of [16.4, 20.2]) {
-      const bowl = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.45, 0.14, 18), ceramMat);
-      bowl.scale.set(1.0, 1.0, 1.35); bowl.position.set(12.05, y+3.02, sz); fixGrp.add(bowl);
-      addBox(fixGrp, 12.65, y+3.04, sz-0.04, 12.75, y+3.48, sz+0.04, darkMet);
-      addBox(fixGrp, 12.32, y+3.42, sz-0.035, 12.75, y+3.50, sz+0.035, darkMet);
+      const bowl = new THREE.Mesh(new THREE.CylinderGeometry(0.48, 0.40, 0.12, 18), ceramMat);
+      bowl.scale.set(1.0, 1.0, 1.32); bowl.position.set(12.05, y+2.99, sz); fixGrp.add(bowl);
+      addBox(fixGrp, 12.68, y+3.01, sz-0.025, 12.74, y+3.42, sz+0.025, darkMet);
+      addBox(fixGrp, 12.38, y+3.36, sz-0.024, 12.74, y+3.42, sz+0.024, darkMet);
       if (wallMode === 'full' || showRoof) {
-        addBox(fixGrp, 13.0, y+3.7, sz-1.18, 13.14, y+6.55, sz+1.18, darkMet);
-        addBox(fixGrp, 12.97, y+3.82, sz-1.06, 13.06, y+6.43, sz+1.06, mirrorMat, false, false);
-        const sconce = new THREE.Mesh(new THREE.SphereGeometry(0.20, 12, 8), warmLens);
-        sconce.position.set(12.88, y+6.92, sz); fixGrp.add(sconce);
+        addBox(fixGrp, 13.06, y+3.72, sz-1.12, 13.14, y+6.45, sz+1.12, darkMet);
+        addBox(fixGrp, 13.02, y+3.80, sz-1.04, 13.08, y+6.37, sz+1.04, mirrorMat, false, false);
+        addBox(fixGrp, 13.04, y+6.72, sz-0.55, 13.14, y+6.82, sz+0.55, darkMet);
+        for (const ox of [-0.36, 0.36]) {
+          const sconce = new THREE.Mesh(new THREE.SphereGeometry(0.115, 12, 8), warmLens);
+          sconce.position.set(12.92, y+6.88, sz + ox); fixGrp.add(sconce);
+        }
       }
     }
     // Smooth Sculpted Toilets (Owner's Bath + Powder)
     const addToilet = (tx, tz, rotY) => {
       const tg = new THREE.Group(); tg.position.set(tx, y, tz); tg.rotation.y = rotY;
-      const bowl = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.48, 1.35, 18), ceramMat);
-      bowl.scale.set(1.0, 1.0, 1.32); bowl.position.set(0, 0.68, 0.45); bowl.castShadow = true; tg.add(bowl);
-      addBox(tg, -0.58, 1.32, -0.55, 0.58, 2.52, 0.15, ceramMat);
+      const bowl = new THREE.Mesh(new THREE.CylinderGeometry(0.56, 0.44, 1.32, 18), ceramMat);
+      bowl.scale.set(1.0, 1.0, 1.32); bowl.position.set(0, 0.66, 0.42); bowl.castShadow = true; tg.add(bowl);
+      addBox(tg, -0.50, 1.28, -0.50, 0.50, 2.42, 0.12, ceramMat);
       fixGrp.add(tg);
     };
     addToilet(2.15, 8.6, 0);
@@ -1163,53 +1181,54 @@ export function buildKimberScene(state, mats, opts = {}) {
     {
       const shelfM = mats.get('trim', '#f2efe9', 1, 1, 'Closet_Shelf');
       const maxS = (wallMode === 'full' || showRoof) ? 7.2 : (wallMode === 'cutaway' ? 3.9 : 1.3);
-      // Owner's WIC U-shaped upper shelf + matte black clothes rod (West, South, East walls)
       if (maxS >= 5.5) {
-        addBox(fixGrp, 0.55, y+5.5, 38.2, 1.85, y+5.62, 46.5, shelfM);
-        addBox(fixGrp, 0.55, y+5.5, 45.2, 12.15, y+5.62, 46.5, shelfM);
-        addBox(fixGrp, 10.85, y+5.5, 38.2, 12.15, y+5.62, 46.5, shelfM);
-        addBox(fixGrp, 1.35, y+5.12, 38.4, 1.43, y+5.20, 45.2, darkMet);
-        addBox(fixGrp, 1.4, y+5.12, 45.55, 11.2, y+5.20, 45.63, darkMet);
-        addBox(fixGrp, 11.22, y+5.12, 38.4, 11.30, y+5.20, 45.2, darkMet);
+        addBox(fixGrp, 0.55, y+5.5, 38.2, 1.75, y+5.59, 46.5, shelfM);
+        addBox(fixGrp, 0.55, y+5.5, 45.3, 12.15, y+5.59, 46.5, shelfM);
+        addBox(fixGrp, 10.95, y+5.5, 38.2, 12.15, y+5.59, 46.5, shelfM);
+        addBox(fixGrp, 1.35, y+5.14, 38.4, 1.40, y+5.20, 45.2, darkMet);
+        addBox(fixGrp, 1.4, y+5.14, 45.55, 11.2, y+5.20, 45.60, darkMet);
+        addBox(fixGrp, 11.24, y+5.14, 38.4, 11.30, y+5.20, 45.2, darkMet);
       }
-      // Owner's WIC lower shoe/sweater shelf + Owner's Bath & Owner's Hall Linen shelves
       for (const sy of [1.4, 2.7, 4.0, 5.3, 6.6]) {
         if (sy > maxS) break;
-        addBox(fixGrp, 0.55, y+sy, 18.0, 2.65, y+sy+0.10, 22.5, shelfM);
-        addBox(fixGrp, 12.6, y+sy, 38.2, 14.8, y+sy+0.10, 41.0, shelfM);
+        addBox(fixGrp, 0.55, y+sy, 18.0, 2.65, y+sy+0.08, 22.5, shelfM);
+        addBox(fixGrp, 12.6, y+sy, 38.2, 14.8, y+sy+0.08, 41.0, shelfM);
       }
     }
 
-    // Powder Vanity (w/ Porcelain Sink, Matte Black Faucet, Framed Mirror & Sconce!)
-    addShakerCab(fixGrp, 12.6, y, 42.2, 14.3, y+2.8, 44.5, cabHex, '+x');
-    addBox(fixGrp, 12.6, y+2.8, 42.1, 14.42, y+2.94, 44.6, cntMat);
+    // Powder Vanity (3cm Quartz + Porcelain Sink + Slim Faucet + Framed Mirror & Twin Sconce!)
+    addShakerCab(fixGrp, 12.6, y, 42.2, 14.3, y+2.82, 44.5, cabHex, '+x');
+    addBox(fixGrp, 12.6, y+2.82, 42.12, 14.40, y+2.93, 44.58, cntMat);
     {
-      const pBowl = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.38, 0.14, 18), ceramMat);
-      pBowl.scale.set(1.0, 1.0, 1.28); pBowl.position.set(13.65, y+2.92, 43.35); fixGrp.add(pBowl);
-      addBox(fixGrp, 12.92, y+2.94, 43.31, 13.02, y+3.36, 43.39, darkMet);
-      addBox(fixGrp, 12.92, y+3.30, 43.31, 13.34, y+3.38, 43.39, darkMet);
+      const pBowl = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.35, 0.12, 18), ceramMat);
+      pBowl.scale.set(1.0, 1.0, 1.28); pBowl.position.set(13.65, y+2.91, 43.35); fixGrp.add(pBowl);
+      addBox(fixGrp, 12.94, y+2.93, 43.325, 13.00, y+3.32, 43.375, darkMet);
+      addBox(fixGrp, 12.94, y+3.27, 43.325, 13.30, y+3.33, 43.375, darkMet);
       if (wallMode === 'full' || showRoof) {
-        addBox(fixGrp, 12.58, y+3.6, 42.42, 12.70, y+6.25, 44.28, darkMet);
-        addBox(fixGrp, 12.66, y+3.72, 42.54, 12.74, y+6.13, 44.16, mirrorMat, false, false);
-        const pSconce = new THREE.Mesh(new THREE.SphereGeometry(0.18, 12, 8), warmLens);
-        pSconce.position.set(12.84, y+6.58, 43.35); fixGrp.add(pSconce);
+        addBox(fixGrp, 12.58, y+3.62, 42.46, 12.66, y+6.18, 44.24, darkMet);
+        addBox(fixGrp, 12.64, y+3.70, 42.54, 12.70, y+6.10, 44.16, mirrorMat, false, false);
+        addBox(fixGrp, 12.58, y+6.45, 42.85, 12.68, y+6.55, 43.85, darkMet);
+        for (const oz of [-0.32, 0.32]) {
+          const pSconce = new THREE.Mesh(new THREE.SphereGeometry(0.11, 12, 8), warmLens);
+          pSconce.position.set(12.80, y+6.60, 43.35 + oz); fixGrp.add(pSconce);
+        }
       }
     }
 
     // Mudroom Built-In Bench w/ Cubbies & Coat Hooks + Laundry Cabinets & Front-Load Washer/Dryer!
     const mudWood = mats.get('lvp', '#9e7c58', 1, 1, 'Mudroom_Bench');
-    addBox(fixGrp, 26.8, y, 23.1, 29.9, y+1.6, 24.9, mudWood);
+    addBox(fixGrp, 26.8, y, 23.1, 29.9, y+1.55, 24.85, mudWood);
     if (wallMode === 'full' || showRoof) {
-      addBox(fixGrp, 26.8, y+1.6, 23.08, 29.9, y+6.8, 23.22, trimMat);
-      addBox(fixGrp, 26.8, y+5.8, 23.1, 29.9, y+6.9, 24.45, trimMat);
+      addBox(fixGrp, 26.8, y+1.55, 23.08, 29.9, y+6.75, 23.18, trimMat);
+      addBox(fixGrp, 26.8, y+5.85, 23.1, 29.9, y+6.85, 24.35, trimMat);
       for (const hx of [27.35, 28.0, 28.65, 29.3]) {
-        addBox(fixGrp, hx-0.05, y+4.4, 23.22, hx+0.05, y+4.68, 23.42, darkMet);
+        addBox(fixGrp, hx-0.035, y+4.4, 23.18, hx+0.035, y+4.64, 23.34, darkMet);
       }
       // Upper Shaker Laundry Cabinets above counter + washer/dryer!
-      addShakerCab(fixGrp, 30.4, y+5.0, 23.1, 39.3, y+7.9, 24.3, cabHex, '+z');
+      addShakerCab(fixGrp, 30.4, y+5.0, 23.1, 39.3, y+7.85, 24.25, cabHex, '+z');
     }
-    addShakerCab(fixGrp, 30.4, y, 23.1, 33.4, y+2.9, 25.3, cabHex, '+z');
-    addBox(fixGrp, 30.3, y+2.9, 23.1, 33.5, y+3.04, 25.4, cntMat);
+    addShakerCab(fixGrp, 30.4, y, 23.1, 33.4, y+2.90, 25.3, cabHex, '+z');
+    addBox(fixGrp, 30.32, y+2.90, 23.1, 33.48, y+3.01, 25.38, cntMat);
     // Front-Load Washer & Dryer with recessed circular glass porthole doors & dark control panels
     for (const wx of [35.1, 38.0]) {
       addBox(fixGrp, wx-1.3, y, 23.2, wx+1.3, y+3.2, 25.8, ceramMat);
@@ -1257,12 +1276,18 @@ export function buildKimberScene(state, mats, opts = {}) {
     addBox(sGrp, 5.8, y-0.95, 77.8, 18.6, y-0.02, 80.0, subM, false, true);
 
     const fy = y + 0.02;
-    addBox(sGrp, 5.9, y-0.02, 35.7, 22.8, fy, 46.8, mats.get('carpet', crpHex, 3.5, 2.5, 'Floor_2F_Carpet'), false, true);
-    addBox(sGrp, 17.8, y-0.02, 46.8, 23.0, fy, 50.8, mats.get('carpet', crpHex, 1.5, 1.5, 'Floor_2F_Carpet'), false, true);
-    addBox(sGrp, 0.5, y-0.02, 50.8, 25.7, fy, 68.8, mats.get('carpet', crpHex, 5, 3.5, 'Floor_2F_Carpet'), false, true);
-    addBox(sGrp, 5.9, y-0.02, 68.8, 18.3, fy, 79.8, mats.get('carpet', crpHex, 3, 2.5, 'Floor_2F_Carpet'), false, true);
-    addBox(sGrp, 0.5, y-0.02, 35.7, 5.8, fy, 46.8, mats.get('tile', '#f3f1ed', 2, 3, 'Floor_Bath_Tile'), false, true);
-    addBox(sGrp, 0.5, y-0.02, 62.6, 5.8, fy, 77.6, mats.get('tile', '#f3f1ed', 2, 3.5, 'Floor_Bath_Tile'), false, true);
+    const add2FFloorSlab = (x0, z0, x1, z1, kind, hex, name) => {
+      const w = x1 - x0, d = z1 - z0;
+      const sx = kind === 'tile' ? 4.0 : 2.2;
+      const sy = kind === 'tile' ? 4.0 : 2.2;
+      addBox(sGrp, x0, y-0.02, z0, x1, fy, z1, mats.get(kind, hex, Math.max(0.5, w / sx), Math.max(0.5, d / sy), name), false, true);
+    };
+    add2FFloorSlab(5.9,  35.7, 22.8, 46.8, 'carpet', crpHex,    'Floor_2F_Carpet');
+    add2FFloorSlab(17.8, 46.8, 23.0, 50.8, 'carpet', crpHex,    'Floor_2F_Carpet');
+    add2FFloorSlab(0.5,  50.8, 25.7, 68.8, 'carpet', crpHex,    'Floor_2F_Carpet');
+    add2FFloorSlab(5.9,  68.8, 18.3, 79.8, 'carpet', crpHex,    'Floor_2F_Carpet');
+    add2FFloorSlab(0.5,  35.7, 5.8,  46.8, 'tile',   '#f3f1ed', 'Floor_Bath_Tile');
+    add2FFloorSlab(0.5,  62.6, 5.8,  77.6, 'tile',   '#f3f1ed', 'Floor_Bath_Tile');
 
     addWall(sGrp, 0.25, 35.5, 23.0, 35.5, y, h, 0.55, [{ pos: 18.5, w: 3.4, sill: 2.2, h: 4.5, type: 'window' }], wallHex, sidHex, 'siding', true, true, { id:'W-BED4-N', label:'Bedroom 4 North Wall', floor:'second' });
     addWall(sGrp, 23.0, 35.5, 23.0, 50.8, y, h, 0.55, [
@@ -1293,12 +1318,12 @@ export function buildKimberScene(state, mats, opts = {}) {
 
     // Loft Overlook Railing / Pony Wall (+ Collider so you don't walk off the 2nd floor!)
     if (state.options.openLoftRailing) {
-      addBox(sGrp, 25.55, y, 50.8, 25.85, y+0.2, 68.6, mats.get('lvp', lvpHex));
-      addBox(sGrp, 25.60, y+3.1, 50.8, 25.80, y+3.28, 68.6, darkMet);
-      for (let rz = 51.0; rz <= 68.5; rz += 1.2) addBox(sGrp, 25.66, y+0.2, rz, 25.74, y+3.1, rz+0.07, darkMet);
+      addBox(sGrp, 25.55, y, 50.8, 25.85, y+0.18, 68.6, mats.get('lvp', lvpHex));
+      addBox(sGrp, 25.62, y+3.12, 50.8, 25.78, y+3.26, 68.6, darkMet);
+      for (let rz = 51.0; rz <= 68.5; rz += 0.9) addBox(sGrp, 25.67, y+0.18, rz, 25.73, y+3.12, rz+0.05, darkMet);
     } else {
       addBox(sGrp, 25.4, y, 50.8, 25.85, y+3.15, 68.6, mats.get('drywall', wallHex));
-      addBox(sGrp, 25.30, y+3.15, 50.8, 25.95, y+3.30, 68.6, trimMat);
+      addBox(sGrp, 25.32, y+3.15, 50.8, 25.93, y+3.27, 68.6, trimMat);
     }
     colliders.push({ floor: 'second', x0: 25.3, z0: 50.6, x1: 26.0, z1: 68.8, doorId: null });
     addBox(sGrp, 14.5, y, 50.45, 18.0, y+3.15, 50.75, mats.get('drywall', wallHex));
@@ -1327,88 +1352,83 @@ export function buildKimberScene(state, mats, opts = {}) {
       // Built-in Loft Homework Desk w/ left & right drawer banks, center knee-well, floating wood shelves & desk chair!
       addShakerCab(sGrp, 18.6, y, 66.7, 20.1, y+2.45, 68.5, cabHex, '-z');
       addShakerCab(sGrp, 23.8, y, 66.7, 25.3, y+2.45, 68.5, cabHex, '-z');
-      addBox(sGrp, 18.5, y+2.45, 66.6, 25.4, y+2.58, 68.6, cntMat);
+      addBox(sGrp, 18.52, y+2.45, 66.62, 25.38, y+2.56, 68.58, cntMat);
       if (wallMode === 'full' || showRoof) {
         const hwShelfM = mats.get('lvp', lvpHex, 1, 1, 'Homework_Shelf');
-        addBox(sGrp, 19.0, y+4.4, 67.55, 25.0, y+4.54, 68.52, hwShelfM);
-        addBox(sGrp, 19.0, y+5.7, 67.55, 25.0, y+5.84, 68.52, hwShelfM);
+        addBox(sGrp, 19.0, y+4.4, 67.62, 25.0, y+4.50, 68.52, hwShelfM);
+        addBox(sGrp, 19.0, y+5.7, 67.62, 25.0, y+5.80, 68.52, hwShelfM);
       }
       // Tucked-in sleek modern desk chair
       const chairM = mats.get('flat', '#4b5563', 1, 1, 'Desk_Chair_Seat');
-      addBox(sGrp, 21.15, y+1.48, 65.15, 22.75, y+1.66, 66.55, chairM);
-      addBox(sGrp, 21.22, y+1.66, 65.15, 22.68, y+2.85, 65.34, chairM);
+      addBox(sGrp, 21.15, y+1.48, 65.15, 22.75, y+1.64, 66.55, chairM);
+      addBox(sGrp, 21.22, y+1.64, 65.15, 22.68, y+2.82, 65.32, chairM);
       for (const [lx, lz] of [[21.28,65.28],[22.62,65.28],[21.28,66.42],[22.62,66.42]]) {
-        addBox(sGrp, lx-0.05, y, lz-0.05, lx+0.05, y+1.48, lz+0.05, darkMet);
+        addBox(sGrp, lx-0.04, y, lz-0.04, lx+0.04, y+1.48, lz+0.04, darkMet);
       }
     }
 
     // 2nd Floor Bedroom Closet Shelving & Hanging Rods (Bed 2, Bed 3, Bed 4)
     if (wallMode === 'full' || showRoof) {
       const shelfM = mats.get('trim', '#f2efe9', 1, 1, 'Closet_Shelf');
-      // Bed 2 closet (X=9.0..18.2, Z=66.4..68.8)
-      addBox(sGrp, 9.0, y+5.5, 66.45, 18.15, y+5.62, 67.55, shelfM);
-      addBox(sGrp, 9.1, y+5.12, 67.05, 18.05, y+5.20, 67.13, darkMet);
-      // Bed 3 closet (X=11.7..14.3, Z=50.8..59.8)
-      addBox(sGrp, 13.0, y+5.5, 50.85, 14.28, y+5.62, 59.75, shelfM);
-      addBox(sGrp, 13.45, y+5.12, 50.95, 13.53, y+5.20, 59.65, darkMet);
-      // Bed 4 closet (X=6.0..8.1, Z=35.9..43.3)
-      addBox(sGrp, 6.02, y+5.5, 35.9, 7.25, y+5.62, 43.25, shelfM);
-      addBox(sGrp, 6.72, y+5.12, 36.0, 6.80, y+5.20, 43.15, darkMet);
+      addBox(sGrp, 9.0, y+5.5, 66.45, 18.15, y+5.59, 67.55, shelfM);
+      addBox(sGrp, 9.1, y+5.14, 67.05, 18.05, y+5.20, 67.11, darkMet);
+      addBox(sGrp, 13.0, y+5.5, 50.85, 14.28, y+5.59, 59.75, shelfM);
+      addBox(sGrp, 13.45, y+5.14, 50.95, 13.51, y+5.20, 59.65, darkMet);
+      addBox(sGrp, 6.02, y+5.5, 35.9, 7.25, y+5.59, 43.25, shelfM);
+      addBox(sGrp, 6.72, y+5.14, 36.0, 6.78, y+5.20, 43.15, darkMet);
     }
 
-    // Helper: 2nd Floor Bathroom Fixtures (Sculpted Toilet, Single Vanity w/ Sink+Mirror+Sconce, Alcove Tub/Shower Combo!)
+    // Helper: 2nd Floor Bathroom Fixtures (Sculpted Toilet, Single Vanity w/ 3cm Quartz & Twin Sconce, Crisp Tiled Tub/Shower!)
     const add2FToilet = (tx, tz, rotY) => {
       const tg = new THREE.Group(); tg.position.set(tx, y, tz); tg.rotation.y = rotY;
-      const bowl = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.48, 1.35, 18), ceramMat);
-      bowl.scale.set(1.0, 1.0, 1.32); bowl.position.set(0, 0.68, 0.45); bowl.castShadow = true; tg.add(bowl);
-      addBox(tg, -0.58, 1.32, -0.55, 0.58, 2.52, 0.15, ceramMat);
+      const bowl = new THREE.Mesh(new THREE.CylinderGeometry(0.56, 0.44, 1.32, 18), ceramMat);
+      bowl.scale.set(1.0, 1.0, 1.32); bowl.position.set(0, 0.66, 0.42); bowl.castShadow = true; tg.add(bowl);
+      addBox(tg, -0.50, 1.28, -0.50, 0.50, 2.42, 0.12, ceramMat);
       sGrp.add(tg);
     };
     const add2FSingleVanity = (z0, z1) => {
       const midZ = (z0 + z1) / 2;
-      addShakerCab(sGrp, 0.58, y, z0, 2.38, y + 2.8, z1, cabHex, '+x');
-      addBox(sGrp, 0.58, y + 2.8, z0 - 0.08, 2.48, y + 2.94, z1 + 0.08, cntMat);
-      // Porcelain undermount oval sink + matte black faucet
-      const bowl = new THREE.Mesh(new THREE.CylinderGeometry(0.52, 0.42, 0.14, 18), ceramMat);
-      bowl.scale.set(1.0, 1.0, 1.3); bowl.position.set(1.55, y + 2.92, midZ); sGrp.add(bowl);
-      addBox(sGrp, 0.92, y + 2.94, midZ - 0.04, 1.02, y + 3.38, midZ + 0.04, darkMet);
-      addBox(sGrp, 0.92, y + 3.32, midZ - 0.035, 1.32, y + 3.40, midZ + 0.035, darkMet);
+      addShakerCab(sGrp, 0.58, y, z0, 2.38, y + 2.82, z1, cabHex, '+x');
+      addBox(sGrp, 0.58, y + 2.82, z0 - 0.06, 2.46, y + 2.93, z1 + 0.06, cntMat);
+      const bowl = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.38, 0.12, 18), ceramMat);
+      bowl.scale.set(1.0, 1.0, 1.3); bowl.position.set(1.55, y + 2.91, midZ); sGrp.add(bowl);
+      addBox(sGrp, 0.94, y + 2.93, midZ - 0.025, 1.00, y + 3.34, midZ + 0.025, darkMet);
+      addBox(sGrp, 0.94, y + 3.28, midZ - 0.024, 1.30, y + 3.34, midZ + 0.024, darkMet);
       if (wallMode === 'full' || showRoof) {
-        addBox(sGrp, 0.56, y + 3.6, midZ - 1.05, 0.68, y + 6.2, midZ + 1.05, darkMet);
-        addBox(sGrp, 0.64, y + 3.72, midZ - 0.94, 0.72, y + 6.08, midZ + 0.94, mirrorMat, false, false);
-        const sconce = new THREE.Mesh(new THREE.SphereGeometry(0.18, 12, 8), warmLens);
-        sconce.position.set(0.84, y + 6.55, midZ); sGrp.add(sconce);
+        addBox(sGrp, 0.56, y + 3.62, midZ - 1.00, 0.64, y + 6.16, midZ + 1.00, darkMet);
+        addBox(sGrp, 0.62, y + 3.70, midZ - 0.92, 0.68, y + 6.08, midZ + 0.92, mirrorMat, false, false);
+        addBox(sGrp, 0.56, y + 6.42, midZ - 0.50, 0.66, y + 6.52, midZ + 0.50, darkMet);
+        for (const oz of [-0.32, 0.32]) {
+          const sconce = new THREE.Mesh(new THREE.SphereGeometry(0.11, 12, 8), warmLens);
+          sconce.position.set(0.78, y + 6.58, midZ + oz); sGrp.add(sconce);
+        }
       }
     };
     const add2FTubShower = (z0, z1, openSide) => {
       // 5'-0" Alcove Tub/Shower Combo spanning X=0.6..5.6 along the short bathroom wall!
-      const tubH = 1.55;
+      const tubH = 1.52;
       const shwrH = wallMode === 'low' ? 1.4 : (wallMode === 'cutaway' ? 4.0 : 7.0);
-      const tubTileM = mats.get('tile', '#f0ede7', 3, 2, 'Bath_Tub_Tile');
-      // Sculpted ceramic tub apron + rim + sunken interior floor
-      addBox(sGrp, 0.6, y, z0, 5.6, y + 0.25, z1, ceramMat);
-      addBox(sGrp, 0.6, y, z0, 0.92, y + tubH, z1, ceramMat);
-      addBox(sGrp, 5.28, y, z0, 5.6, y + tubH, z1, ceramMat);
-      addBox(sGrp, 0.6, y, z0, 5.6, y + tubH, z0 + 0.28, ceramMat);
-      addBox(sGrp, 0.6, y, z1 - 0.28, 5.6, y + tubH, z1, ceramMat);
-      // Tiled shower surround on back wall + end walls
+      const tubTileM = mats.get('tile', '#f0ede7', 3.5, 4.0, 'Bath_Tub_Tile');
+      addBox(sGrp, 0.6, y, z0, 5.6, y + 0.24, z1, ceramMat);
+      addBox(sGrp, 0.6, y, z0, 0.88, y + tubH, z1, ceramMat);
+      addBox(sGrp, 5.32, y, z0, 5.6, y + tubH, z1, ceramMat);
+      addBox(sGrp, 0.6, y, z0, 5.6, y + tubH, z0 + 0.24, ceramMat);
+      addBox(sGrp, 0.6, y, z1 - 0.24, 5.6, y + tubH, z1, ceramMat);
       if (shwrH > tubH) {
         const backZ = openSide === '+z' ? z0 : z1;
         addBox(sGrp, 0.6, y + tubH, backZ - 0.04, 5.6, y + shwrH, backZ + 0.04, tubTileM, false, true);
-        addBox(sGrp, 0.58, y + tubH, z0, 0.66, y + shwrH, z1, tubTileM, false, true);
-        addBox(sGrp, 5.54, y + tubH, z0, 5.62, y + shwrH, z1, tubTileM, false, true);
-        // Frameless glass shower splash panel on open side (half-width) + chrome/black rod
+        addBox(sGrp, 0.58, y + tubH, z0, 0.65, y + shwrH, z1, tubTileM, false, true);
+        addBox(sGrp, 5.55, y + tubH, z0, 5.62, y + shwrH, z1, tubTileM, false, true);
         const frontZ = openSide === '+z' ? (z1 - 0.14) : (z0 + 0.14);
-        addBox(sGrp, 0.62, y + tubH, frontZ - 0.04, 3.2, y + shwrH, frontZ + 0.04, shwrGlass, false, false);
-        addBox(sGrp, 0.62, y + tubH, frontZ - 0.06, 0.70, y + shwrH, frontZ + 0.06, darkMet);
-        addBox(sGrp, 3.16, y + tubH, frontZ - 0.06, 3.24, y + shwrH, frontZ + 0.06, darkMet);
-        // Matte black showerhead & tub spout on West plumbing wall
+        addBox(sGrp, 0.62, y + tubH, frontZ - 0.03, 3.2, y + shwrH, frontZ + 0.03, shwrGlass, false, false);
+        addBox(sGrp, 0.62, y + tubH, frontZ - 0.045, 0.68, y + shwrH, frontZ + 0.045, darkMet);
+        addBox(sGrp, 3.16, y + tubH, frontZ - 0.045, 3.22, y + shwrH, frontZ + 0.045, darkMet);
         const midZ = (z0 + z1) / 2;
-        addBox(sGrp, 0.64, y + 2.05, midZ - 0.05, 1.15, y + 2.15, midZ + 0.05, darkMet);
+        addBox(sGrp, 0.64, y + 2.02, midZ - 0.035, 1.10, y + 2.10, midZ + 0.035, darkMet);
         if (shwrH > 6.0) {
-          addBox(sGrp, 0.64, y + 6.35, midZ - 0.04, 1.25, y + 6.43, midZ + 0.04, darkMet);
-          const head = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 0.08, 14), darkMet);
-          head.position.set(1.25, y + 6.28, midZ); sGrp.add(head);
+          addBox(sGrp, 0.64, y + 6.35, midZ - 0.025, 1.20, y + 6.41, midZ + 0.025, darkMet);
+          const head = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 0.06, 14), darkMet);
+          head.position.set(1.20, y + 6.30, midZ); sGrp.add(head);
         }
       }
     };
@@ -1440,9 +1460,9 @@ export function buildKimberScene(state, mats, opts = {}) {
   // =========================================================================
   if (showRoof) {
     const rGrp = new THREE.Group(); rGrp.name = 'Exterior_Roof_Facade'; root.add(rGrp);
-    const roofM = mats.get('shingle', '#45464a', 5, 3, 'Roof_Shingles');
-    const sidM  = mats.get('siding', sidHex, 3, 2, 'Gable_Siding');
-    const brkM  = mats.get('brick', brkHex, 3, 2, 'Gable_Brick');
+    const roofM = mats.get('shingle', '#45464a', 10, 5.5, 'Roof_Shingles');
+    const sidM  = mats.get('siding', sidHex, 4.5, 3.2, 'Gable_Siding');
+    const brkM  = mats.get('brick', brkHex, 4.0, 3.2, 'Gable_Brick');
 
     const addQuadMesh = (p0, p1, p2, p3, mat) => {
       const geo = new THREE.BufferGeometry();

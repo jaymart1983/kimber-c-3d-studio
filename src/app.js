@@ -2,10 +2,10 @@ import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { Sky } from 'three/addons/objects/Sky.js';
 import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
-import { createPBRTextureLibrary, PBRMaterialManager } from './pbrTextures.js?v=7';
-import { CATALOG, getDefaultFurniture } from './furnitureBuilder.js?v=7';
-import { Y_BSMT, Y_MAIN, Y_SEC, ROOMS, fmtFtIn, findRoomAt, buildKimberScene } from './architecturalBuilder.js?v=7';
-import { FirebaseRoomSync, resolveSyncConfig, saveFirebaseDbUrl, getSavedAuthorName, setSavedAuthorName, extractFirebaseDbUrl } from './firebaseSync.js?v=7';
+import { createPBRTextureLibrary, PBRMaterialManager } from './pbrTextures.js?v=8';
+import { CATALOG, getDefaultFurniture } from './furnitureBuilder.js?v=8';
+import { Y_BSMT, Y_MAIN, Y_SEC, ROOMS, fmtFtIn, findRoomAt, buildKimberScene } from './architecturalBuilder.js?v=8';
+import { FirebaseRoomSync, resolveSyncConfig, saveFirebaseDbUrl, getSavedAuthorName, setSavedAuthorName, extractFirebaseDbUrl } from './firebaseSync.js?v=8';
 
 (() => {
   'use strict';
@@ -159,7 +159,7 @@ import { FirebaseRoomSync, resolveSyncConfig, saveFirebaseDbUrl, getSavedAuthorN
     if (Array.isArray(state.furniture)) {
       const stoolZ = { 8: [58.2, 55.4], 9: [60.2, 57.3], 10: [62.2, 59.2], 11: [64.2, 61.1] };
       for (const f of state.furniture) {
-        if (f.id === 4  && f.type === 'wallart'   && f.rot === 270) { f.rot = 90; }
+        if (f.id === 4  && f.type === 'wallart') { if (f.rot === 270) f.rot = 90; if (Math.abs(f.x - 38.95) < 0.2) f.x = 39.40; }
         if (f.id === 7  && f.type === 'dining'    && Math.abs(f.x - 18.2) < 0.2 && Math.abs(f.z - 60.0) < 0.2) { f.x = 18.6; f.z = 58.4; }
         if (f.id === 14 && f.type === 'chair'     && f.rot === 45)  { f.rot = 225; f.x = 8.0; f.z = 77.0; }
         if (f.id === 16 && f.type === 'kingbed'   && f.rot === 90)  { f.rot = 270; f.x = 4.3; }

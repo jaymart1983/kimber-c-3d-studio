@@ -8,7 +8,7 @@
 
 // Once you provide your Firebase Realtime Database URL, we can bake it right here
 // so every visitor on your GitHub Pages link connects automatically with zero setup!
-export const BAKED_FIREBASE_DB_URL = '';
+export const BAKED_FIREBASE_DB_URL = 'https://holmes-homes-kimber-plan-default-rtdb.firebaseio.com';
 
 const DB_STORAGE_KEY = 'kimber_c_fb_db_url';
 const AUTHOR_STORAGE_KEY = 'kimber_c_author_name';

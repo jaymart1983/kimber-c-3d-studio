@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { createArtworkTexture } from './pbrTextures.js?v=7';
+import { createArtworkTexture } from './pbrTextures.js?v=8';
 
 export const CATALOG = [
   { group: 'decor', type: 'wallart',   label: 'Framed Wall Art',  w: 4.0, d: 0.25, h: 2.8, elev: 4.8, defaultColor: '#5d737e' },
@@ -34,7 +34,7 @@ export function getDefaultFurniture() {
     { id: 1,  floor: 'main', type: 'rug',       x: 33.2, z: 59.8, rot: 0,   color: '#e3dcd1' },
     { id: 2,  floor: 'main', type: 'sectional', x: 31.8, z: 59.6, rot: 270, color: '#e8e2d7' },
     { id: 3,  floor: 'main', type: 'coffee',    x: 34.4, z: 59.6, rot: 90,  color: '#a9855e' },
-    { id: 4,  floor: 'main', type: 'wallart',   x: 38.95,z: 59.8, rot: 90,  color: '#5d737e' },
+    { id: 4,  floor: 'main', type: 'wallart',   x: 39.40,z: 59.8, rot: 90,  color: '#5d737e' },
     { id: 5,  floor: 'main', type: 'plant',     x: 38.4, z: 52.8, rot: 0,   color: '#3f6a45' },
     { id: 6,  floor: 'main', type: 'floorlamp', x: 27.6, z: 52.8, rot: 0,   color: '#c9a66b' },
     { id: 7,  floor: 'main', type: 'dining',    x: 18.6, z: 58.4, rot: 90,  color: '#9c7853' },
@@ -190,15 +190,15 @@ export function buildFurnitureItem(item, mats, wallMode, showRoof, isSelected) {
   g.name = `Furn_${item.type}_${item.id}`;
   g.userData.furnId = item.id;
 
-  const fabricMat  = mats.get('carpet', item.color, 2, 2, `Upholstery_${item.type}`);
-  const fabricDark = mats.get('carpet', shiftHex(item.color, 0.86), 2, 2, `UpholsteryDark_${item.type}`);
-  const fabricLit  = mats.get('carpet', shiftHex(item.color, 1.08), 2, 2, `UpholsteryLight_${item.type}`);
-  const woodMat    = mats.get('lvp', item.color, 1.5, 1.5, `Wood_${item.type}`);
-  const oakMat     = mats.get('lvp', '#9e7c58', 1.5, 1.5, 'Natural_Oak');
+  const fabricMat  = mats.get('carpet', item.color, 4, 4, `Upholstery_${item.type}`);
+  const fabricDark = mats.get('carpet', shiftHex(item.color, 0.86), 4, 4, `UpholsteryDark_${item.type}`);
+  const fabricLit  = mats.get('carpet', shiftHex(item.color, 1.08), 4, 4, `UpholsteryLight_${item.type}`);
+  const woodMat    = mats.get('lvp', item.color, 2.5, 2.5, `Wood_${item.type}`);
+  const oakMat     = mats.get('lvp', '#9e7c58', 2.5, 2.5, 'Natural_Oak');
   const darkMet    = mats.get('blackmetal', '#1f2125');
   const brassMat   = mats.get('steel', '#c8a96c');
-  const pillowMat  = mats.get('carpet', '#f5f2eb', 2, 2, 'Linen_Pillow');
-  const accentPil  = mats.get('carpet', '#9e8f7e', 2, 2, 'Taupe_Pillow');
+  const pillowMat  = mats.get('carpet', '#f5f2eb', 4, 4, 'Linen_Pillow');
+  const accentPil  = mats.get('carpet', '#9e8f7e', 4, 4, 'Taupe_Pillow');
   const linenShade = mats.get('emissive', '#fff2d8', 1, 1, 'Lamp_Linen_Shade', { emissiveIntensity: 0.48 });
 
   const addRounded = (w, h, d, x, y, z, mat, rad = 0.12, segs = 3) => {
@@ -234,13 +234,13 @@ export function buildFurnitureItem(item, mats, wallMode, showRoof, isSelected) {
 
   switch (item.type) {
     case 'wallart': {
-      const ey = (wallMode === 'cutaway' && !showRoof) ? 1.7 : 5.35;
-      addRounded(4.1, 2.8, 0.14, 0, ey, 0, oakMat, 0.03, 2);
-      const matBoard = new THREE.Mesh(new THREE.BoxGeometry(3.7, 2.45, 0.16), mats.get('trim', '#f6f3ed'));
-      matBoard.position.set(0, ey + 1.4, 0);
+      const ey = (wallMode === 'cutaway' && !showRoof) ? 1.7 : 5.30;
+      addRounded(3.8, 2.6, 0.09, 0, ey, 0, oakMat, 0.02, 2);
+      const matBoard = new THREE.Mesh(new THREE.BoxGeometry(3.62, 2.42, 0.105), mats.get('trim', '#f6f3ed'));
+      matBoard.position.set(0, ey + 1.3, 0);
       g.add(matBoard);
-      const canvasMesh = new THREE.Mesh(new THREE.BoxGeometry(3.15, 2.05, 0.18), getArtMaterial(item.color));
-      canvasMesh.position.set(0, ey + 1.4, 0);
+      const canvasMesh = new THREE.Mesh(new THREE.BoxGeometry(3.15, 2.02, 0.12), getArtMaterial(item.color));
+      canvasMesh.position.set(0, ey + 1.3, 0);
       g.add(canvasMesh);
       break;
     }
